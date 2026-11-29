@@ -55,7 +55,7 @@ export function Body({ stats, sel, onPick }: { stats: Record<Muscle, MuscleStat>
 
 export function BodyCard({ data, onTrain }: { data: AppData; onTrain?: (m: Muscle) => void }) {
   const today = dateKey()
-  const [period, setPeriod] = useState<Period>('mes')
+  const [period, setPeriod] = useState<Period>('semana')
   const stats = useMemo(() => muscleStats(data, today, period), [data, today, period])
   const bal = useMemo(() => balance(stats, period, today), [stats, period, today])
   // v12: el mapa usa el mismo criterio que la lista (series por semana contra el rango sano), no "comparado con tu músculo más entrenado".

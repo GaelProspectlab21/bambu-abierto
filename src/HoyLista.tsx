@@ -25,6 +25,7 @@ import { anillosDe, cerrados, detalleAnillos } from './lib/anillos'
 import { AnillosDia, AnillosLeyenda } from './Anillos'
 import { ofrecerOro, oroDe, type Ring } from './lib/oro'
 import { OroInvite, OroSheet } from './Oro'
+import { BroteHabito } from './BroteHabito'
 
 type Commit = (update: (d: AppData) => AppData) => void
 
@@ -221,6 +222,7 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
         {kind === 'today' && verAnillos && <AnillosLeyenda a={anillos} oro={oroDe(data, today, anillos)} detalle={detalleAnillos(data, today)} />}
       </header>
       {kind === 'today' && ofrecerOro(data, today, anillos) && <OroInvite ring={ofrecerOro(data, today, anillos)!} onOpen={() => setOro(ofrecerOro(data, today, anillos))} />}
+      {kind === 'today' && <BroteHabito data={data} commit={commit} onMessage={onMessage} />}
       {nodes.map((n, i) => <Node key={n.kind} n={n} x={WAVE[(offset + i) % WAVE.length]} onTap={() => tap(n, day)}
         tip={kind === 'today' && n.state === 'now' ? line.text : undefined}
         mascot={kind === 'today' && n.state === 'now' ? <div className="d-mascot right"><BroteArt mood={line.mood} size={96} /></div> : undefined} />)}

@@ -313,6 +313,33 @@ ok('v9 lectura por llave: validación, formato y minimización')
 }
 
 {
+  // 29-nov: el coach no veía las series de Libre y Redes (se guardan por nombre, no por id).
+  const E = moduleOf('exercises')
+  const C = moduleOf('coach')
+  assert.equal(E.musculosDeSerie('Lagartijas').pecho, 1)
+  assert.equal(E.musculosDeSerie('Wall sit').cuadriceps, 1, 'wall sit es pierna, no "L sit"')
+  assert.equal(E.musculosDeSerie('L sit').core, 1)
+  assert.equal(E.musculosDeSerie('Lagartijas con toque de hombro').pecho, 1)
+  assert.equal(E.musculosDeSerie('Subidas de talones en wall sit').pantorrillas, 1)
+  assert.equal(E.musculosDeSerie('Pike push ups').hombros, 1)
+  assert.equal(E.musculosDeSerie('Elevaciones laterales de hombro').hombros, 1, 'un ejercicio tuyo de hombro')
+  assert.deepEqual(E.musculosDeSerie('Burpees suaves sin lagartija'), {}, 'cardio no carga un músculo')
+  const id = E.EXERCISES[0].id
+  assert.deepEqual(E.musculosDeSerie(id), E.exercise(id).muscles, 'las del coach siguen igual')
+  // Lunes lagartijas en Libre, martes sentadillas en Redes: cuentan como torso y pierna esta semana.
+  const serie = (day, exercise, k) => ({ id: `${day}-${k}`, day, at: Date.parse(`${day}T17:0${k}:00-06:00`), exercise, reps: 12 })
+  const sets = [0, 1, 2, 3].map(k => serie('2026-11-23', 'Lagartijas', k)).concat([0, 1, 2, 3].map(k => serie('2026-11-24', 'Sentadillas', k)))
+  const d = { ...EMPTY_DATA, sets }
+  const w = C.weekSessions(d, '2026-11-25')
+  assert.equal(w.torso, 1); assert.equal(w.pierna, 1)
+  // Y el pecho entrenado ayer está recuperando, con sus series en la semana.
+  const pecho = C.muscleStates(d, Date.parse('2026-11-24T10:00:00-06:00')).find(m => m.id === 'pecho')
+  assert.equal(pecho.status, 'recuperando')
+  assert.ok(pecho.weekSets >= 4)
+  ok('coach: las series de Libre y Redes cuentan para la recuperación y para esta semana')
+}
+
+{
   // 29-nov: racha limpia (sin escudos) y cada racha es un capítulo que queda en el librero.
   const { rachaLectura, hitoAlcanzado } = moduleOf('rachaLectura')
   const { shiftDay } = moduleOf('progress')
@@ -1357,6 +1384,21 @@ ok('Biblia católica: 73 libros en su orden, Tobías sobrevive al guardarse y el
   habData = normalizeData({ ...EMPTY_DATA, settings: { habits }, habits: Object.fromEntries(Object.keys(allDays).slice(0, 4).map(d => [d, ['bible']]).concat([[N.shiftDay(day, -19), []]])) })
   assert.equal(H.habitAdvice(habData, done, now).kind, 'tighten', 'si vas flojo no agrega: afianza')
   assert.equal(H.habitAdvice(habData, done, now).weakest.id, 'english')
+  // v13 Hábitos atómicos: de 50 a 75% Brote ya no se queda callado; te pide afianzar.
+  const doneDe = data => (h, d) => (data.habits[d] ?? []).includes(h.id)
+  const medio = normalizeData({ ...EMPTY_DATA, settings: { habits }, habits: Object.fromEntries(Array.from({ length: 20 }, (_, i) => [N.shiftDay(day, -i), i % 5 < 3 ? ['bible', 'english'] : []])) })
+  const a60 = H.habitAdvice(medio, doneDe(medio), now)
+  assert.ok(a60 && a60.adherence > 0.5 && a60.adherence < 0.75, `adherencia ${a60?.adherence}`)
+  assert.equal(a60.kind, 'tighten')
+  // Cada idea trae identidad (cap. 2) y versión de dos minutos (cap. 13), sin puntuación prohibida.
+  H.HABIT_IDEAS.forEach(i => { assert.ok(i.soy.length > 5 && i.dos.length > 10, i.id); assert.doesNotMatch(i.soy + i.dos + i.cue + i.why, /—|\.\.\.|…/) })
+  // Sin el módulo de Lectura no propone el libro en la almohada.
+  const todasMenos = H.HABIT_IDEAS.filter(i => i.id !== 'libro-almohada').map(i => i.id)
+  const soloLibro = lee => normalizeData({ ...EMPTY_DATA, settings: { habits, modules: { reading: lee, bible: true, training: true, focus: true, food: true }, habitSuggest: { lastDay: N.shiftDay(day, -15), skipped: todasMenos } }, habits: allDays })
+  assert.equal(H.habitAdvice(soloLibro(true), doneDe(soloLibro(true)), now)?.idea?.id, 'libro-almohada')
+  assert.equal(H.habitAdvice(soloLibro(false), doneDe(soloLibro(false)), now), null, 'sin Lectura no propone el libro')
+  // La tarjeta tiene entrada: Hoy la pinta (antes vivía en TodayPage, que ya no se muestra y nadie la veía).
+  assert.match(fs.readFileSync(path.join(__dirname, '../src/HoyLista.tsx'), 'utf8'), /<BroteHabito /)
   // Versículos: 4 por página, texto real, sin puntuación prohibida
   for (const [page, list] of Object.entries(V.PAGE_VERSES)) {
     assert.equal(list.length, 4, page)

@@ -28,7 +28,8 @@ export function TrainingPage({ data, commit, onMessage, embedded = false }: Prop
     <Tabs label="Secciones de entrenamiento" value={tab} onChange={setTab} options={[['hoy', 'Hoy'], ['recuperacion', 'Cuerpo'], ['progreso', 'Progreso'], ['coach', 'Método']]} />
     {/* v11: Hoy es solo tu sesión. Fútbol, check-in y estiramiento viven en Cuerpo (antes todo iba en Hoy y era kilométrico). */}
     {tab === 'hoy' && <TodayTab data={data} commit={commit} onMessage={onMessage} />}
-    {tab === 'recuperacion' && <><BodyCard data={data} /><QuickActivities data={data} commit={commit} onMessage={onMessage} /><StretchCard data={data} mode="entrenar" /><RecoveryTab data={data} /><CheckinCard data={data} commit={commit} onMessage={onMessage} /></>}
+    {/* 29-nov: el mapa y la recuperación juntos (los dos hablan de músculos); lo que registras va después. */}
+    {tab === 'recuperacion' && <><BodyCard data={data} /><RecoveryTab data={data} /><QuickActivities data={data} commit={commit} onMessage={onMessage} /><StretchCard data={data} mode="entrenar" /><CheckinCard data={data} commit={commit} onMessage={onMessage} /></>}
     {tab === 'progreso' && <ProgressTab data={data} commit={commit} onMessage={onMessage} />}
     {tab === 'coach' && <><CoachTab data={data} /><LibraryTab data={data} commit={commit} /></>}
   </>
@@ -193,6 +194,13 @@ export function CheckinCard({ data, commit, onMessage, compact = false }: Props 
 }
 
 // ── Recuperación ────────────────────────────────────────────────────────
+/** "3 por entrenar, 2 recuperando": lo que ves sin abrir la lista. */
+function resumenRecup(states: { status: 'listo' | 'recuperando' | 'pendiente' }[]): string {
+  const n = (k: string) => states.filter(s => s.status === k).length
+  return [[n('pendiente'), 'por entrenar'], [n('recuperando'), 'recuperando'], [n('listo'), n('listo') === 1 ? 'listo' : 'listos']]
+    .filter(([c]) => c).map(([c, t]) => `${c} ${t}`).join(', ')
+}
+
 function RecoveryTab({ data }: { data: AppData }) {
   const now = useNow(true, 60000)
   const states = useMemo(() => muscleStates(data, now), [data, now])
@@ -204,18 +212,19 @@ function RecoveryTab({ data }: { data: AppData }) {
       <div className="stat-row"><div><strong>{week.torso}<small>/3</small></strong><span>torso</span></div><div><strong>{week.pierna}<small>/{legTarget}</small></strong><span>pierna</span></div><div><strong>{week.football}</strong><span>fútbol</span></div></div>
       <p className="hint">Juanma: torso 3 y pierna 2 por semana. Con tres días de fútbol, pierna baja a 1.</p>
     </Card>
-    {(['torso', 'pierna', 'extra'] as const).map(group => <Card key={group}>
-      <h2>{group === 'torso' ? 'Torso' : group === 'pierna' ? 'Piernas' : 'Cuello, antebrazo y core'}</h2>
-      <div className="muscle-grid">{states.filter(s => s.group === group).map(s => {
-        const pct = Math.min(100, s.weekSets / s.target[1] * 100)
-        return <div key={s.id} className={`muscle muscle-${s.status}`}>
-          <div className="muscle-top"><strong>{s.label}</strong><span className="muscle-status">{s.status === 'recuperando' ? `Recuperando` : s.status === 'pendiente' ? 'Toca entrenar' : 'Listo'}</span></div>
-          <small>{s.readyAt ? `Listo ${readyLabel(s.readyAt, now)}. ${s.reason}` : s.reason}</small>
-          <div className="bar" aria-label={`${plural(s.weekSets, 'serie', 'series')} duras en 7 días; rango ${s.target[0]} a ${s.target[1]}`}><span style={{ width: `${pct}%` }} /><i style={{ left: `${s.target[0] / s.target[1] * 100}%` }} /></div>
-          <small>{s.weekSets} series duras en 7 días · meta {s.target[0]} a {s.target[1]}</small>
-        </div>
-      })}</div>
-    </Card>)}
+    {/* 29-nov: antes eran tres tarjetas con 13 músculos (unos 1,900 px) que repetían el mapa de arriba.
+        Ahora una lista de una línea por músculo, plegada, con el resumen a la vista (como la recuperación de Fitbod). */}
+    <div className="d-card mu-recup">
+      <details className="d-more">
+        <summary>Recuperación por músculo<small>{resumenRecup(states)}</small></summary>
+        <ul className="mu-recup-list">{states.map(s => <li key={s.id} className={s.status}>
+          <span className="mu-n">{s.label}</span>
+          <span className="mu-est">{s.status === 'recuperando' && s.readyAt ? `Listo ${readyLabel(s.readyAt, now)}` : s.status === 'pendiente' ? 'Toca entrenar' : 'Listo'}</span>
+          <b aria-label={`${plural(s.weekSets, 'serie', 'series')} duras en 7 días; rango ${s.target[0]} a ${s.target[1]}`}>{Math.round(s.weekSets * 10) / 10}<small> de {s.target[0]} a {s.target[1]}</small></b>
+        </li>)}</ul>
+        <p className="d-hint left">Series duras en 7 días contra el rango de Juanma. Cuentan también las de Libre y Redes.</p>
+      </details>
+    </div>
   </>
 }
 

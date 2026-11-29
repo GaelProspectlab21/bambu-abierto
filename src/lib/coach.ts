@@ -5,7 +5,7 @@
  */
 import { dateKey, type AppData, type TrainingSet } from './model'
 import { proteinMealsOn } from './nutrition'
-import { exercise, ladder, MUSCLES, nextInLadder, prevInLadder, SHIELD_SLOTS, TEMPLATES, type Exercise, type Muscle, type Slot } from './exercises'
+import { exercise, grupoDeSerie, ladder, musculosDeSerie, MUSCLES, nextInLadder, prevInLadder, SHIELD_SLOTS, TEMPLATES, type Exercise, type Muscle, type Slot } from './exercises'
 
 const HOUR = 3600_000
 const DAY = 24 * HOUR
@@ -41,8 +41,7 @@ export function muscleStates(data: AppData, now = Date.now()): MuscleState[] {
     let lastAt: number | null = null
     const perDay = new Map<string, { sets: number; failures: number; last: number }>()
     for (const set of recent) {
-      const ex = exercise(set.exercise)
-      const weight = ex?.muscles[m.id] ?? 0
+      const weight = musculosDeSerie(set.exercise)[m.id] ?? 0
       if (!weight) continue
       if (set.day >= weekStart) weekSets += weight
       if (weight === 1) {
@@ -181,7 +180,13 @@ export function sessionKind(sets: TrainingSet[]): 'torso' | 'pierna' | null {
   const counts = { torso: 0, pierna: 0 }
   sets.forEach(s => {
     const slot = exercise(s.exercise)?.slot
-    if (!slot) return
+    if (!slot) {
+      // Series de Libre y Redes (por nombre): cuentan por su músculo principal.
+      const g = grupoDeSerie(s.exercise)
+      if (g === 'torso') counts.torso++
+      if (g === 'pierna') counts.pierna++
+      return
+    }
     if (TEMPLATES[0].slots.includes(slot)) counts.torso++
     if (TEMPLATES[1].slots.includes(slot)) counts.pierna++
   })

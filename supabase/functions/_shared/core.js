@@ -2038,6 +2038,69 @@ var BY_ID = new Map(EXERCISES.map((e) => [e.id, e]));
 function exercise(id) {
 	return BY_ID.get(id);
 }
+/**
+* 29-nov: Libre, Redes y Mi rutina guardan la serie con el NOMBRE del catálogo ("Lagartijas"), no con
+* el id del coach. El coach solo buscaba por id, así que esas series no contaban para la recuperación
+* ni para "Esta semana": podía decir "te toca torso" con el pecho recién entrenado. El orden importa:
+* lo más específico primero ("talones en wall sit" es pantorrilla, "pike push up" es hombro).
+*/
+var POR_NOMBRE = [
+	[/burpee|jumping|climber|cuerda|cindy|wod/, {}],
+	[/talon/, { pantorrillas: 1 }],
+	[/nordic|isquio|femoral/, {
+		isquios: 1,
+		gluteos: .5
+	}],
+	[/puente|gluteo|hip thrust/, {
+		gluteos: 1,
+		isquios: .5
+	}],
+	[/aductor|copenhag/, { aductores: 1 }],
+	[/cuello/, { cuello: 1 }],
+	[/abs|abdom|plancha|hollow|russian|crunch|\bl sit|dragon|v-up|toes|core|elevaciones? de piernas|leg raise|bicicleta|escalador/, { core: 1 }],
+	[/handstand|pike|parado de cabeza|planche/, {
+		hombros: 1,
+		triceps: .5
+	}],
+	[/diamante|tricep|fondos en banco/, {
+		triceps: 1,
+		pecho: .5
+	}],
+	[/lagartij|push|fondo|pecho/, {
+		pecho: 1,
+		triceps: .5,
+		hombros: .5
+	}],
+	[/hombro/, {
+		hombros: 1,
+		triceps: .5
+	}],
+	[/bicep|curl/, {
+		biceps: 1,
+		antebrazo: .5
+	}],
+	[/domin|chin|pull|remo|australian|lever|muscle up|espalda|toalla/, {
+		espalda: 1,
+		biceps: .5
+	}],
+	[/antebrazo|colgar|agarre/, { antebrazo: 1 }],
+	[/sentadill|squat|desplante|zancada|wall sit|pierna|pistol|step|salto/, {
+		cuadriceps: 1,
+		gluteos: .5
+	}]
+];
+/** Qué músculos trabaja una serie, venga del coach (por id) o de Libre y Redes (por nombre). */
+function musculosDeSerie(name) {
+	const ex = exercise(name);
+	if (ex) return ex.muscles;
+	const n = name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+	return POR_NOMBRE.find(([re]) => re.test(n))?.[1] ?? {};
+}
+/** Si una serie es de torso o de pierna, por su músculo principal. */
+function grupoDeSerie(name) {
+	const principal = Object.entries(musculosDeSerie(name)).find(([, w]) => w === 1)?.[0];
+	return MUSCLES.find((m) => m.id === principal)?.group ?? null;
+}
 function ladder(slot) {
 	return EXERCISES.filter((e) => e.slot === slot).sort((a, b) => a.level - b.level);
 }
@@ -2094,7 +2157,7 @@ function muscleStates(data, now = Date.now()) {
 		let lastAt = null;
 		const perDay = /* @__PURE__ */ new Map();
 		for (const set of recent) {
-			const weight = exercise(set.exercise)?.muscles[m.id] ?? 0;
+			const weight = musculosDeSerie(set.exercise)[m.id] ?? 0;
 			if (!weight) continue;
 			if (set.day >= weekStart) weekSets += weight;
 			if (weight === 1) {
@@ -2274,7 +2337,12 @@ function sessionKind(sets) {
 	};
 	sets.forEach((s) => {
 		const slot = exercise(s.exercise)?.slot;
-		if (!slot) return;
+		if (!slot) {
+			const g = grupoDeSerie(s.exercise);
+			if (g === "torso") counts.torso++;
+			if (g === "pierna") counts.pierna++;
+			return;
+		}
 		if (TEMPLATES[0].slots.includes(slot)) counts.torso++;
 		if (TEMPLATES[1].slots.includes(slot)) counts.pierna++;
 	});
