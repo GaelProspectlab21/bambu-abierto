@@ -581,6 +581,10 @@
 .d-unit2 .d-node2 .duo-icon { position: relative; z-index: 2; }
 .d-unit2 .d-node2.now { overflow: visible; }
 .d-unit2 .d-node2.now::after { inset: -10px; border-radius: 30px; border-width: 6px; }
+/* 29-nov · pendiente 3: el marco abraza al cuadro CON su labio de 8 px (antes el verde quedaba pegado abajo y se veía
+   fuera de su celda). Al tocar, el cuadro baja 8 px y pierde el labio: el marco sube lo mismo para quedarse quieto. */
+.d-unit2 .d-node2.now::after { inset: -10px -10px -18px; }
+.d-unit2 .d-node2.now:active::after { transform: translateY(-8px); }
 /* Lo que llevas llena el segmento desde abajo, como agua. */
 .d-node-llena { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--p) * 100%); background: var(--d-green-lip); z-index: 1; border-radius: 0 0 22px 22px; transition: height 420ms cubic-bezier(.2, .9, .3, 1.2); }
 .d-node2.now .d-node-llena { background: var(--d-green-ink); opacity: .55; }
@@ -605,3 +609,10 @@
 /* v12 · "No" en la hoja de la mañana: neutro, no rojo. Decir que no hoy no es un error (el rojo es solo para borrar). */
 .d-big-choice.neutro { background: var(--d-surface); border: 2px solid var(--d-line-2); color: var(--d-ink); box-shadow: 0 6px 0 var(--d-line); }
 .d-big-choice.neutro .d-no { color: var(--d-dim); }
+
+/* 29-nov · pendiente 4: en iPhone de 320 la lista de etiquetas NFC se salía 20 px y cortaba "Probar". La rejilla
+   estiraba su columna al ancho mínimo del contenido; minmax(0, 1fr) la obliga a caber, y el botón va debajo del texto
+   para que el nombre no quede en una columna de 70 px. */
+.d-nfc { grid-template-columns: minmax(0, 1fr); }
+.d-nfc li { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 10px; align-items: center; min-width: 0; }
+.d-nfc li > .d-btn { grid-column: 2; justify-self: start; }
