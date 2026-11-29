@@ -8,7 +8,7 @@ const WEEK = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 
 function DayRow({ h }: { h: DayHit }) {
   const bits = [h.sets ? `${h.sets} ${h.sets === 1 ? 'serie' : 'series'}${h.armor ? ' (armadura)' : ''}` : '', h.walk ? 'caminaste' : '', h.read ? 'leíste' : '', h.routine ? 'rutina' : '', h.dungeon ? 'mazmorra' : ''].filter(Boolean)
-  return <li><span>{WEEK[(new Date(`${h.day}T12:00:00`).getDay() + 6) % 7]}</span><b>{bits.length ? bits.join(' · ') : 'Nada'}{h.crit ? ' · ¡crítico!' : ''}</b><em>{h.total ? `−${h.total}` : '—'}</em></li>
+  return <li><span>{WEEK[(new Date(`${h.day}T12:00:00`).getDay() + 6) % 7]}</span><b>{bits.length ? bits.join(' · ') : 'Nada'}{h.crit ? ' · ¡crítico!' : ''}</b><em>{h.total ? `−${h.total}` : '0'}</em></li>
 }
 
 export function BossSheet({ wb, onClose }: { wb: WeekBoss & { history: BossWeek[]; wins: number }; onClose: () => void }) {

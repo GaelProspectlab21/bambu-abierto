@@ -10,6 +10,7 @@ import { dungeonXpOn } from './mazmorra'
 import { seasonXpOn } from './temporada'
 import { bossXpOn } from './jefe'
 import type { Mood } from './brote'
+import { porDatos } from './memo'
 
 export const XP = { habit: 10, task: 10, set: 2, routine: 30, goodDay: 20, read: 10, sapo: 20 }
 export const DAILY_GOAL = 50
@@ -21,7 +22,9 @@ export function routineDone(data: AppData, day: string): boolean {
   return p.total > 0 && p.done >= p.total
 }
 
-export function xpOn(data: AppData, day: string): number {
+// Por día y por objeto de datos: totalXp la pide para cada día del historial en cada pantalla (auditoría 28-nov).
+export const xpOn = porDatos(xpDelDia)
+function xpDelDia(data: AppData, day: string): number {
   const habits = activeHabits(data.settings).filter(h => habitOn(data, h, day)).length * XP.habit
   const hechas = data.tasks.filter(t => t.status === 'done' && t.completedOn === day)
   // El sapo vale doble más: comértelo el día que lo elegiste.

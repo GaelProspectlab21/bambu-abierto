@@ -43,7 +43,7 @@ import { clearNfcFromUrl, isRepeatScan, parseNfc, type NfcAction } from './lib/n
 import { PauseQuick } from './PauseQuick'
 import { game, rankOf } from './lib/gamification'
 import { keptToday } from './lib/vara'
-import { CelebrationLayer, celebrate, rewardSound, useWakeLock } from './ui'
+import { CelebrationLayer, celebrate, rewardSound, useDia, useWakeLock } from './ui'
 import { XP } from './lib/xp'
 import { LoadingScreen, NotFound, ProblemScreen, Recovering, ScreenCrash, type Envio } from './StatusScreens'
 import { OfflineBanner, useOnline } from './Offline'
@@ -201,6 +201,8 @@ export default function App() {
   const fail = useCallback((text: string, retry?: () => void) => message(text, retry, { tone: 'error', action: 'Reintentar' }), [message])
   const online = useOnline()
   useWakeLock(!!data.activeReading && !data.activeReading.endedAt && !data.activeReading.pausedAt)
+  // Si cambia el día con la app abierta o suspendida, la sección se vuelve a montar con el día nuevo.
+  const dia = useDia()
   const [update, setUpdate] = useState(false)
 
   // Red de seguridad: un error suelto (fuera de una pantalla) no debe pasar en silencio ni asustar.
@@ -646,7 +648,7 @@ export default function App() {
         {!online && <OfflineBanner pending={status?.pending ?? 0} cloud={cloudConfigured} />}
         <PaseAbierto data={data} commit={commit} onMessage={t => message(t)} />
         {update && <button type="button" className="update-banner" onClick={() => window.location.reload()}><span><strong>Versión nueva lista.</strong> Toca para estrenarla.</span><i aria-hidden="true">↻</i></button>}
-        {lost ? <NotFound onHome={goHome} onGo={s => go(s)} /> : <Guard onReport={reportar} where={page} key={page}><div className="section-in">
+        {lost ? <NotFound onHome={goHome} onGo={s => go(s)} /> : <Guard onReport={reportar} where={page} key={`${page}:${dia}`}><div className="section-in">
           <CrashProbe />
           <Suspense fallback={<Cargando />}>
           {page === 'Hoy' && <HoyLista data={data} commit={commit} go={go} onMessage={message} />}

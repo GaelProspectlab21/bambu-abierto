@@ -42,7 +42,19 @@ export function damage(set: Pick<TrainingSet, 'reps' | 'seconds'>, weak: boolean
 }
 
 export type Battle = { monster: Monster; dealt: number; dodged: number; defeatedDay: string | null }
+// Cada pista (aventura o una temporada) se identifica por su prefijo: misma data y mismo prefijo, mismas batallas.
+// Se guarda por objeto de datos porque xpOn la pide una vez por cada día del historial (auditoría 28-nov).
+const pistas = new WeakMap<AppData, Map<string, { battles: Battle[]; current: number }>>()
 export function track(data: AppData, monsters: Monster[], prefix: string): { battles: Battle[]; current: number } {
+  let porPrefijo = pistas.get(data)
+  if (!porPrefijo) { porPrefijo = new Map(); pistas.set(data, porPrefijo) }
+  const hecha = porPrefijo.get(prefix)
+  if (hecha) return hecha
+  const out = pista(data, monsters, prefix)
+  porPrefijo.set(prefix, out)
+  return out
+}
+function pista(data: AppData, monsters: Monster[], prefix: string): { battles: Battle[]; current: number } {
   const groups = new Map(exerciseList(data).map(e => [e.name, e.group]))
   const battles: Battle[] = monsters.map(m => ({ monster: m, dealt: 0, dodged: 0, defeatedDay: null }))
   const sets = data.sets.filter(s => s.note?.startsWith(prefix)).sort((a, b) => a.at - b.at)

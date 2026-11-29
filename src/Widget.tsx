@@ -78,7 +78,7 @@ export function WidgetSetup({ data, commit, onMessage, cloud }: { data: AppData;
       <b>{e.nombre}</b><small>{e.texto}</small>
     </button>)}</div>
     {!cloud ? <p className="d-hint left red">Necesitas una cuenta para el widget.</p>
-      : !llave ? <button type="button" className="d-btn green wide" disabled={busy} onClick={() => void prender()}>{busy ? 'Activando…' : 'Activar widget'}</button>
+      : !llave ? <button type="button" className="d-btn green wide" disabled={busy} onClick={() => void prender()}>{busy ? 'Activando' : 'Activar widget'}</button>
         : <>
           <button type="button" className="d-btn white wide" onClick={() => setVer(!ver)}>{ver ? 'Ocultar los pasos' : 'Ver cómo ponerlo'}</button>
           {ver && <ol className="d-steps-guide">
@@ -131,7 +131,7 @@ export function AvisosSetup({ data, commit, onMessage, cloud }: { data: AppData;
       <div className="d-chips">{HORAS.map(h => <button key={h} type="button" className={hora === h ? 'on' : ''} disabled={busy} onClick={() => { if (prendidos) void prender(h); else commit(d => ({ ...d, settings: { ...d.settings, avisos: d.settings.avisos ? { hora: h } : undefined } })) }}>{Number(h.slice(0, 2)) > 12 ? `${Number(h.slice(0, 2)) - 12} pm` : `${Number(h.slice(0, 2))} ${h === '12:00' ? 'pm' : 'am'}`}</button>)}</div>
       {st && st !== 'on' && st !== 'off' && <p className="d-hint left">{TEXTO[st]}</p>}
       {prendidos ? <button type="button" className="d-btn white wide" disabled={busy} onClick={() => void apagarlos()}>Apagar avisos</button>
-        : <button type="button" className="d-btn green wide" disabled={busy || st === 'install' || st === 'unsupported' || st === 'denied'} onClick={() => void prender()}>{busy ? 'Prendiendo…' : 'Prender avisos'}</button>}
+        : <button type="button" className="d-btn green wide" disabled={busy || st === 'install' || st === 'unsupported' || st === 'denied'} onClick={() => void prender()}>{busy ? 'Prendiendo' : 'Prender avisos'}</button>}
     </>}
   </div>
 }

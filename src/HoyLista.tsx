@@ -1,3 +1,4 @@
+import { nowIndex } from './lib/pasoAhora'
 import { useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { Sheet } from './Sheet'
 import { activeHabits, dateKey, makeId, modulesOf, type AppData } from './lib/model'
@@ -105,7 +106,7 @@ function dayNodes(data: AppData, day: string, today: string): PathNode[] {
     out.push({ kind: 'night', label: 'Noche', sub: done ? 'Cerraste el día' : '¿Diste lo que traías?', icon: 'luna', state: future ? 'locked' : done ? 'done' : day < today ? 'missed' : 'todo', xp: XP.habit })
   }
   if (day === today) {
-    const i = out.findIndex(n => n.state === 'todo')
+    const i = nowIndex(out, new Date().getHours())
     if (i >= 0) out[i] = { ...out[i], state: 'now' }
   }
   return out

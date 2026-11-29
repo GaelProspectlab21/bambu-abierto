@@ -3117,3 +3117,45 @@ async function audioChecks() {
   for (const p of AUDIO_PRESETS) assert.ok(binauralWav(p.beat).byteLength > 1000, `${p.name} genera audio`)
   ok('sonido: cada modo ofrecido genera audio de verdad')
 }
+
+// Auditoría 28-nov: de noche "Te toca" no manda a contestar las preguntas de la mañana.
+{
+  const { nowIndex } = moduleOf('pasoAhora')
+  const n = (kind, state = 'todo') => ({ kind, state })
+  const dia = [n('manana'), n('walk'), n('read'), n('night')]
+  assert.equal(nowIndex(dia, 9), 0, 'en la mañana va primero Buenos días')
+  assert.equal(nowIndex(dia, 21), 1, 'de noche salta Buenos días')
+  assert.equal(nowIndex([n('manana'), n('walk', 'done')], 21), 0, 'si es lo único pendiente, sí toca')
+  assert.equal(nowIndex([n('manana', 'done'), n('walk', 'done')], 21), -1)
+  ok('Hoy de noche: Te toca salta las preguntas de la mañana salvo que sean lo único')
+}
+
+// Auditoría 28-nov: puntuación humana en TODO texto del código, no solo en lo que sale en pantalla
+// (estados de carga y celdas vacías usaban "…" y "—"). Los comentarios no cuentan.
+{
+  const dir = path.join(__dirname, '../src'), malos = []
+  const walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
+    const p = path.join(d, e.name)
+    if (e.isDirectory()) return walk(p)
+    if (!/\.tsx?$/.test(e.name)) return
+    fs.readFileSync(p, 'utf8').split('\n').forEach((line, i) => {
+      const code = line.replace(/\/\/.*$/, '').replace(/\/\*.*?\*\//g, '')
+      if (/^\s*\*/.test(line)) return
+      if (/…|['"`>]—|—['"`<]/.test(code)) malos.push(`${path.relative(dir, p)}:${i + 1}`)
+    })
+  })
+  walk(dir)
+  assert.deepEqual(malos, [], 'puntos suspensivos o guion largo en texto de la interfaz')
+  ok('puntuación humana en todo el código: sin "…" ni "—" en textos')
+}
+
+// Auditoría 28-nov: una copia local cortada no deja la app en "cargando" para siempre.
+{
+  const { parseMirror } = moduleOf('storage')
+  const warn = console.warn; console.warn = () => {}
+  try {
+    assert.equal(parseMirror('{"reading":[{"id":"r1","day":"2026-11-2').reading.length, 0, 'copia cortada cuenta como vacía')
+    assert.equal(parseMirror(JSON.stringify({ ...EMPTY_DATA, savedAt: 5 })).savedAt, 5, 'copia sana se lee igual')
+  } finally { console.warn = warn }
+  ok('arranque: copia local ilegible cuenta como vacía y gana IndexedDB')
+}

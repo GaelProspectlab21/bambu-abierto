@@ -284,9 +284,9 @@ export function CandadoSetup({ data, commit, onMessage, cloud }: { data: AppData
       <table className="d-rec-table"><tbody>{CAMARA_BASICOS.map(e => e.name).map(n => <tr key={n}><td><b>{n}</b></td><td>{tasaTexto(n).split(' = ')[0]}</td><td className="rec">{tasaTexto(n).split(' = ')[1]}</td></tr>)}</tbody></table>
     </details>
     {!cloud ? <p className="d-hint left red">Necesitas una cuenta para el candado.</p>
-      : !llave ? <button type="button" className="d-btn green wide" disabled={busy} onClick={() => void activar()}>{busy ? 'Activando…' : 'Activar candado'}</button>
+      : !llave ? <button type="button" className="d-btn green wide" disabled={busy} onClick={() => void activar()}>{busy ? 'Activando' : 'Activar candado'}</button>
         : <>
-          <button type="button" className="d-btn blue wide" disabled={busy} onClick={() => void probar()}>{busy ? 'Abriendo…' : 'Probar mi atajo (1 min gratis)'}</button>
+          <button type="button" className="d-btn blue wide" disabled={busy} onClick={() => void probar()}>{busy ? 'Abriendo' : 'Probar mi atajo (1 min gratis)'}</button>
           <button type="button" className="d-btn white wide" onClick={() => setVer(!ver)}>{ver ? 'Ocultar los pasos' : 'Ver cómo armar el atajo'}</button>
           {ver && <ol className="d-steps-guide">
             <li><span>Abre <b>Atajos</b>, toca <b>+</b> y ponle de nombre <b>Bambú Candado</b>.</span></li>

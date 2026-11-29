@@ -16,7 +16,13 @@ pnpm install --frozen-lockfile
 pnpm build                 # tsc + vite build: tiene que pasar
 node checks/features.cjs   # pruebas de lógica pura: tienen que pasar
 pnpm dev                   # sin variables VITE_* corre en modo local
+node scripts/auditoria.mjs <carpeta>        # todas las secciones: consola, desborde, puntuación, a11y, zoom iPhone
+pnpm build && node scripts/sin_senal.mjs x.png   # obligatorio si tocas sw.js o el HTML: sin red no debe salir en blanco
+node scripts/carga_pesada.mjs               # un año de datos; falla si una sección vuelve a trabarse
+node scripts/cambio_de_dia.mjs              # la app suspendida de noche abre en el día nuevo
+node checks/xp-equivalencia.cjs > a.json    # huella del XP: compárala antes y después de optimizar
 ```
+Pruebas contra producción: `export SB_HELPER_DIR='C:\dev\_tools\bambu'` y corre `scripts/prueba_aislamiento.py`, `prueba_social.py` y `prueba_retos.py`.
 
 No hay otra suite. Si agregas lógica, agrega su grupo en `checks/features.cjs` y comprueba que la prueba **falla** si rompes la lógica a propósito (mutación) antes de darla por buena.
 
@@ -35,7 +41,7 @@ No hay otra suite. Si agregas lógica, agrega su grupo en `checks/features.cjs` 
 - Coach de fuerza: método de Juanma Arbeláez adaptado a 13 años y fútbol. Sin contar calorías, sin creatina, al fallo técnico solo la última serie. El check-in con dolor de pecho bloquea el plan del día y pide avisar a un adulto.
 - Gamificación: celebraciones solo por lo ganado, nunca recompensas al azar.
 - Nada de imágenes de ejercicios hechas con IA (deforman la técnica).
-- No partir el bundle para cargar más rápido (pesa ~180 KB y el iPhone lo cachea).
+- No partir el bundle para cargar más rápido (el service worker lo guarda completo). Pesa ~1 MB (305 KB comprimido) al 28-nov.
 
 ## Cuentas para amigos (v5, 21-nov-2026)
 

@@ -59,7 +59,7 @@ function Setup({ data, commit, preset, onPresetUsed }: Props) {
         : <div className="fb-tasks later">{despues.map(t => <button key={t.id} type="button" className={has(t.id) ? 'on' : ''} aria-pressed={has(t.id)} onClick={() => toggle(t.id, t.text)}><i aria-hidden="true">{has(t.id) ? '✓' : ''}</i><span>{t.text}<small>{t.dueDate ? fmtDay(t.dueDate) : 'Sin fecha'}</small></span></button>)}</div>)}
       {picks.filter(p => !p.id).map((p, i) => <div key={i} className="fb-loose"><span>{p.text}</span><button type="button" className="d-x small" aria-label={`Quitar ${p.text}`} onClick={() => setPicks(x => x.filter(y => y !== p))}>×</button></div>)}
       <form className="fb-add" onSubmit={e => { e.preventDefault(); addText() }}>
-        <input className="d-input" value={text} maxLength={200} onChange={e => setText(e.target.value)} placeholder={open.length ? 'U otra cosa' : 'Ej. grabar la intro del video'} />
+        <input className="d-input" aria-label="En qué te vas a enfocar" value={text} maxLength={200} onChange={e => setText(e.target.value)} placeholder={open.length ? 'U otra cosa' : 'Ej. grabar la intro del video'} />
         {text.trim() && <button type="submit" className="d-btn white">Agregar</button>}
       </form>
       <div className="fb-label">Minutos</div>
@@ -67,7 +67,7 @@ function Setup({ data, commit, preset, onPresetUsed }: Props) {
       <details className="d-more"><summary>Más opciones</summary>
         <div className="fb-label">Qué tanto mueve tu semana</div>
         <div className="d-seg">{[4, 3, 2, 1].map(n => <button key={n} type="button" className={level === n ? 'on' : ''} title={data.settings.leverageLabels[String(n)]} onClick={() => setLevel(level === n ? undefined : n)}>N{n}</button>)}</div>
-        <input className="d-input" value={goal} maxLength={300} onChange={e => setGoal(e.target.value)} placeholder="Meta concreta, ej. 3 escenas grabadas" />
+        <input className="d-input" aria-label="Meta de esta sesión" value={goal} maxLength={300} onChange={e => setGoal(e.target.value)} placeholder="Meta concreta, ej. 3 escenas grabadas" />
       </details>
       <button type="button" className="d-btn green wide" disabled={!picks.length && !text.trim()} onClick={begin}>Empezar {minutes} min</button>
       <p className="d-hint">Antes: celular lejos, una sola pestaña, agua a la mano.</p>

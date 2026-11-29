@@ -153,7 +153,7 @@ export function AmigosPage({ data, commit, onMessage }: { data: AppData; commit:
       <div className="d-am-title"><h2>Liga de amigos</h2><button type="button" className="d-link" onClick={reload}>Actualizar</button></div>
       <div className="d-chips scroll">{LIGA.map(id => <button key={id} type="button" className={liga === id ? 'on' : ''} onClick={() => setLiga(id)}>{LIGA_LABEL[id]}</button>)}</div>
       {failed && <p className="d-hint">No se pudo cargar. Revisa tu señal.</p>}
-      {!failed && !social && <p className="d-hint">Cargando…</p>}
+      {!failed && !social && <p className="d-hint">Cargando</p>}
       {social && (visibles.length
         ? <RankList rows={rows} uid={uid} unit={board.unit} onOpen={p => setOpen(p.uid)} />
         : <p className="d-hint left">Todavía no tienes amigos. Invita a alguien con tu código o búscalo aquí abajo.</p>)}

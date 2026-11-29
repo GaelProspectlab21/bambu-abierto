@@ -163,7 +163,8 @@ def main():
             endpoint = '/functions/v1/bambu-llave?' + urllib.parse.urlencode({'tipo': kind, 'k': key})
             status, public = http('GET', endpoint, anonymous=True)
             expected = {'fields': {'hasta': {'stringValue': '2099-01-01T00:00:00.000Z'}}} if kind == 'pase' else {
-                'fields': {k: {'integerValue': str(v)} if isinstance(v, int) else {'stringValue': v} for k, v in widget.items()}}
+                # retos (v11): el widget sin retos manda 0, nunca falta el campo.
+                'fields': {**{k: {'integerValue': str(v)} if isinstance(v, int) else {'stringValue': v} for k, v in widget.items()}, 'retos': {'integerValue': '0'}}}
             check('llave de ' + kind + ' funciona sin sesión y solo revela lo mínimo', status == 200 and public == expected)
         for query in ('tipo=pase&k=', 'tipo=widget&k=' + uuid.uuid4().hex, 'tipo=pase&k=' + uuid.uuid4().hex, 'tipo=perfil&k=' + uuid.uuid4().hex):
             status, public = http('GET', '/functions/v1/bambu-llave?' + query, anonymous=True)

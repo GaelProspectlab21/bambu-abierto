@@ -65,7 +65,7 @@ export function TareasSimple({ data, commit, onFocus }: { data: AppData; commit:
     <SapoCard data={data} commit={commit} today={today} eligiendo={eligiendo} onElegir={() => setEligiendo(!eligiendo)} onComer={onFocus} onHecho={hecho} />
 
     <form className="d-card d-form" onSubmit={e => { e.preventDefault(); add() }}>
-      <input className="d-input" value={text} onChange={e => setText(e.target.value)} maxLength={200} placeholder="Escribe una tarea" />
+      <input className="d-input" aria-label="Nueva tarea" value={text} onChange={e => setText(e.target.value)} maxLength={200} placeholder="Escribe una tarea" />
       <DiaPicker today={today} value={due} onPick={setDue} />
       <button type="submit" className="d-btn green wide" disabled={!text.trim()}>{due === today ? 'Agregar para hoy' : due ? `Agregar para ${fmtDay(due)}` : 'Agregar sin fecha'}</button>
     </form>

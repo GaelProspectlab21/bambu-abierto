@@ -34,10 +34,10 @@ export function PaseAbierto({ data, commit, onMessage, boton = false }: { data: 
     setBusy(false)
     onMessage(devueltos > 0 ? `Pase cerrado. Te devolví ${devueltos} min.` : 'Pase cerrado.')
   }
-  if (boton) return <button type="button" className="d-btn white wide" disabled={busy} onClick={() => void terminar()}>{busy ? 'Cerrando…' : sobran > 0 ? `Ya terminé · +${sobran} min` : 'Ya terminé: cerrar pase'}</button>
+  if (boton) return <button type="button" className="d-btn white wide" disabled={busy} onClick={() => void terminar()}>{busy ? 'Cerrando' : sobran > 0 ? `Ya terminé · +${sobran} min` : 'Ya terminé: cerrar pase'}</button>
   return <div className="d-pase-abierto" role="status">
     <DuoIcon name="reloj" size={26} />
     <span><b>Redes abiertas: {quedan} min</b><small>{sobran > 0 ? `¿Ya terminaste? Te devuelvo ${sobran}` : `Hasta las ${hora(c.hasta)}`}</small></span>
-    <button type="button" className="d-btn green small" disabled={busy} onClick={() => void terminar()}>{busy ? '…' : 'Ya terminé'}</button>
+    <button type="button" className="d-btn green small" disabled={busy} onClick={() => void terminar()}>{busy ? 'Cerrando' : 'Ya terminé'}</button>
   </div>
 }

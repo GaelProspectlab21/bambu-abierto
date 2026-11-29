@@ -58,7 +58,7 @@ export function AdminAccounts({ onMessage }: { onMessage: (t: string) => void })
     <div className="d-card-head"><h2>Invita a un amigo</h2><DuoIcon name="amigos" size={36} /></div>
     <p className="d-hint left">Cada código sirve una vez y dura 30 días. Se copia un mensaje con el enlace listo para mandar.</p>
     {code && <button type="button" className="admin-code" onClick={() => copiar(code)} aria-label={`Código ${code}. Toca para copiar otra vez.`}>{code}</button>}
-    <button type="button" className="d-btn green wide" disabled={busy} onClick={() => void invitar()}>{busy ? 'Creando…' : code ? 'Crear otro código' : 'Crear invitación'}</button>
+    <button type="button" className="d-btn green wide" disabled={busy} onClick={() => void invitar()}>{busy ? 'Creando' : code ? 'Crear otro código' : 'Crear invitación'}</button>
     {amigos.length > 0 && <>
       <p className="d-tb-sub">{plural(amigos.length, 'cuenta de amigo', 'cuentas de amigos')}</p>
       <ul className="admin-list">{amigos.map(a => <li key={a.id}>

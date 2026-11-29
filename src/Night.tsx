@@ -144,7 +144,7 @@ export function NightPage({ data, commit, onMessage, go }: { data: AppData; comm
       <span className="eyebrow">TU LÍNEA</span>
       <h2>¿Qué hice hoy por {north}?</h2>
       {votesToday.total > 0 && <p className="night-votes">Hoy registraste <b>{plural(votesToday.total, 'hecho', 'hechos')}</b> a favor de esa persona. Los hechos ya hablaron; tu línea dice lo que sentiste.</p>}
-      <textarea className="text-input" rows={3} maxLength={600} value={text} onChange={e => setText(e.target.value)} placeholder="Una línea basta. Escríbela tú." />
+      <textarea className="text-input" aria-label="Tu línea de hoy" rows={3} maxLength={600} value={text} onChange={e => setText(e.target.value)} placeholder="Una línea basta. Escríbela tú." />
       <p className="hint">Esta parte es solo tuya: Bambú no la escribe ni la corrige.</p>
     </Card>
     <GivenHistory data={data} today={today} />

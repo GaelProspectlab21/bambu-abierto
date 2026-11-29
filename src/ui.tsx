@@ -3,6 +3,7 @@ import { playSound, type SoundKind } from './lib/sounds'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { haptic } from './lib/haptic'
 import type { Light } from './lib/focusStats'
+import { dateKey } from './lib/model'
 
 export function Heading({ eyebrow, title, text, aside }: { eyebrow?: string; title: string; text?: string; aside?: ReactNode }) {
   return <div className="page-heading"><div>{eyebrow && <div className="eyebrow">{eyebrow}</div>}<h1>{title}</h1>{text && <p>{text}</p>}</div>{aside}</div>
@@ -53,6 +54,21 @@ export function useNow(active = true, every = 1000): number {
     return () => window.clearInterval(timer)
   }, [active, every])
   return now
+}
+
+/** El día de hoy, que SÍ cambia aunque la app siga abierta (auditoría 28-nov). iOS congela la PWA en segundo plano y la
+ *  reanuda igual: sin esto, al abrirla en la mañana Hoy seguía en el día de ayer. Revisa al volver al frente y cada minuto. */
+export function useDia(): string {
+  const [dia, setDia] = useState(dateKey)
+  useEffect(() => {
+    const revisa = () => { if (document.visibilityState !== 'hidden') setDia(dateKey()) }
+    const timer = window.setInterval(revisa, 60000)
+    document.addEventListener('visibilitychange', revisa)
+    window.addEventListener('focus', revisa)
+    window.addEventListener('pageshow', revisa)
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', revisa); window.removeEventListener('focus', revisa); window.removeEventListener('pageshow', revisa) }
+  }, [])
+  return dia
 }
 
 /** Campana suave con Web Audio y vibración, sin archivos de sonido. */

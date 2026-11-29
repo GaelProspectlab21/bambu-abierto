@@ -186,7 +186,7 @@ export function DuelosPage({ data, commit, onMessage, onAmigos }: { data: AppDat
   const mutuos = (social?.dir ?? []).filter(d => d.uid !== uid && amigos.includes(d.uid) && relDe(uid, amigos, d, social, aceptados) === 'amigos')
   return <section className="d-redes">
     {failed && <p className="d-hint">No se pudo cargar. Revisa tu señal.</p>}
-    {!social && !failed && <p className="d-hint">Cargando…</p>}
+    {!social && !failed && <p className="d-hint">Cargando</p>}
     {social && <RetosCard uid={uid} amigos={mutuos} dirOf={id => social.dir.find(d => d.uid === id)} commit={commit} onMessage={onMessage} />}
     {social && !mutuos.length && onAmigos && <button type="button" className="d-btn white wide" onClick={onAmigos}>Agregar amigos</button>}
     {como}

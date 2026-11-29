@@ -68,7 +68,7 @@ export function Recovering() {
 
 /** Una pantalla que se cayó dos veces: el resto de la app sigue vivo y nada se borró. */
 type Envio = 'listo' | 'enviando' | 'enviado' | 'error'
-const TEXTO_ENVIO: Record<Envio, string> = { listo: 'Reportar', enviando: 'Enviando…', enviado: 'Reporte enviado', error: 'Reportar otra vez' }
+const TEXTO_ENVIO: Record<Envio, string> = { listo: 'Reportar', enviando: 'Enviando', enviado: 'Reporte enviado', error: 'Reportar otra vez' }
 
 export function ScreenCrash({ where, onRetry, onReport }: { where: string; onRetry: () => void; onReport: () => Promise<Envio> }) {
   const [envio, setEnvio] = useState<Envio>('listo')

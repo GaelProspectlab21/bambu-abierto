@@ -24,9 +24,12 @@ function Barra({ label, value, meta, unidad = '' }: { label: string; value: numb
 }
 
 function nombreComida(m: Meal): string {
-  const t = m.items.slice(0, 3).map(i => i.name.toLowerCase()).join(', ')
-  const c = t.charAt(0).toUpperCase() + t.slice(1)
-  return c.length > 42 ? `${c.slice(0, 40).trimEnd()}…` : c
+  // Alimentos completos mientras quepan en ~40 letras; el resto se cuenta ("y 2 más"), sin cortar palabras.
+  const names = m.items.map(i => i.name.toLowerCase())
+  let n = 1
+  while (n < names.length && names.slice(0, n + 1).join(', ').length <= 40) n++
+  const t = names.slice(0, n).join(', ') + (names.length > n ? ` y ${names.length - n} más` : '')
+  return t.charAt(0).toUpperCase() + t.slice(1)
 }
 
 function useFotos(meals: Meal[]): Record<string, string> {
