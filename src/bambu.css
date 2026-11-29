@@ -471,11 +471,22 @@
 .dia-extra { display: flex; gap: 8px; flex-wrap: wrap; }
 .dia-extra .d-btn { min-height: 44px; flex: 1 1 auto; }
 .dia-extra .d-btn.on { border-color: var(--d-green); color: var(--d-green-ink); }
-.dia-cal { position: relative; overflow: hidden; }
-.dia-cal input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.dia-cal, .dia-repite { position: relative; overflow: hidden; }
+.dia-cal input, .dia-repite select { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 16px; }
 .d-tasks li:has(.dia-mover-panel) { flex-wrap: wrap; }
 .dia-mover-panel { flex: 1 0 100%; padding: 6px 2px 2px; min-width: 0; }
 .dia-mover.on { color: var(--d-green-ink); }
+/* v13 Tareas: el texto manda. Se parte por palabras, nunca a media palabra; un solo botón de opciones por fila. */
+.d-task-text { overflow-wrap: break-word; }
+.tarea-mas.on { color: var(--d-green-ink); background: var(--d-soft); }
+.tarea-panel { display: grid; gap: 10px; }
+.tarea-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+.tarea-acciones .d-btn { flex: 1 1 auto; min-height: 44px; }
+.tarea-acciones .tarea-borrar { color: var(--d-red); }
+.d-tasks .tareas-sep { display: block; padding: 8px 6px 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--d-faint); font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
+.d-tasks .tareas-sep:first-child { padding-top: 0; }
+.tareas-otras { justify-self: center; }
+.tareas-nota { margin: 0; color: var(--d-dim); font-size: 15px; font-weight: 700; }
 
 /* 29-nov · Lectura con la forma de Tareas: cabecera brasa (la racha), un botón verde y el librero de capítulos. */
 .d-hero.brasa { background: var(--d-orange); box-shadow: 0 6px 0 var(--brasa-600); color: var(--d-on-bright); }

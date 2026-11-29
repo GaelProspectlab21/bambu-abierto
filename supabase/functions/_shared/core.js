@@ -40,6 +40,11 @@ function finishReading(session, now = Date.now()) {
 	};
 }
 // src/lib/personal.ts
+var REPITE = [
+	"semana",
+	"quincena",
+	"mes"
+];
 function provenance(value) {
 	const source = typeof value.source === "string" && [
 		"bambu",
@@ -89,7 +94,9 @@ function normalizeTasks(value) {
 				done: s.done === true
 			})) : [],
 			updatedAt: Number.isFinite(row.updatedAt) ? Number(row.updatedAt) : 0,
-			...typeof row.sourceId === "string" ? { sourceId: row.sourceId.slice(0, 160) } : {}
+			...typeof row.sourceId === "string" ? { sourceId: row.sourceId.slice(0, 160) } : {},
+			...REPITE.includes(row.repite) ? { repite: row.repite } : {},
+			...typeof row.serie === "string" && row.serie ? { serie: row.serie.slice(0, 160) } : {}
 		}];
 	});
 }

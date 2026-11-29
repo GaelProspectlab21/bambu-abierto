@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { dateKey, makeId, type ActiveFocus, type AppData, type Focus, type Micro } from './lib/model'
 import { BINAURAL, BLOCKER_TAGS, PAUSE_REASONS, activeSeconds, byTimeOfDay, counts, hm, lastImprovement, summarize, topInterruptions, verdict, weekPace, weeks } from './lib/focusStats'
 import { mondayOf, shift } from './lib/coach'
+import { completarTareas } from './lib/tareas'
 import { BinauralAudio } from './BinauralAudio'
 import { Card, Chips, Empty, LightBadge, chime, fmtDay, mmss, useNow, useWakeLock } from './ui'
 
@@ -149,7 +150,7 @@ function Closing({ data, commit, onMessage, active }: Props & { active: ActiveFo
     const now = Date.now()
     commit(d => ({ ...d, activeFocus: null, focus: [...d.focus, row],
       settings: nextCue.trim() ? { ...d.settings, pendingCue: nextCue.trim() } : d.settings,
-      tasks: [...d.tasks.map(t => finished.includes(t.id) ? { ...t, status: 'done' as const, completedOn: dateKey(), updatedAt: now } : t), ...toTasks.map(text => ({ id: makeId(), text, status: 'pending' as const, minutes: 25, level: null, updatedAt: now, notes: '', project: '', subtasks: [] }))] }))
+      tasks: [...completarTareas(d.tasks, finished, dateKey(), now), ...toTasks.map(text => ({ id: makeId(), text, status: 'pending' as const, minutes: 25, level: null, updatedAt: now, notes: '', project: '', subtasks: [] }))] }))
     onMessage(`Bloque guardado: ${hm(row.minutes)} de ${hm(planned)} planeados.`)
   }
   return <Card tone="accent" className="closing">

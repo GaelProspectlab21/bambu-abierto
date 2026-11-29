@@ -242,6 +242,77 @@ ok('v9 lectura por llave: validación, formato y minimización')
 }
 
 {
+  // v13: tareas que se repiten (cada semana, cada 2 semanas, cada mes) y la vista de Hoy.
+  const T = moduleOf('tareas')
+  const { dateKey } = moduleOf('model')
+  const { shiftDay } = moduleOf('jardin')
+  assert.equal(T.sumarRepite('2026-11-28', 'semana'), '2026-12-05')
+  assert.equal(T.sumarRepite('2026-11-28', 'quincena'), '2026-12-12')
+  assert.equal(T.sumarRepite('2026-01-31', 'mes'), '2026-02-28', 'el 31 cae en el último día de un mes corto')
+  assert.equal(T.sumarRepite('2026-12-15', 'mes'), '2027-01-15', 'cruza el año')
+  const tarea = (extra = {}) => ({ id: 'a', text: 'Limpiar un cajón', status: 'pending', minutes: 25, level: null, updatedAt: 1, notes: '', project: '', subtasks: [{ id: 's', text: 'sacar todo', done: true }], dueDate: '2026-11-28', repite: 'semana', ...extra })
+  const d0 = { ...EMPTY_DATA, tasks: [tarea()] }
+  // A tiempo: nace la del próximo sábado con id fijo, sin sapo y con subtareas sin palomear.
+  const d1 = T.alternarTarea(d0, 'a', '2026-11-28', 5)
+  const sig = d1.tasks.find(t => t.id === 'a@2026-12-05')
+  assert.ok(sig, 'nace la siguiente vez')
+  assert.equal(sig.status, 'pending'); assert.equal(sig.dueDate, '2026-12-05'); assert.equal(sig.serie, 'a'); assert.equal(sig.repite, 'semana')
+  assert.equal(sig.subtasks[0].done, false)
+  assert.equal(d1.tasks.find(t => t.id === 'a').status, 'done'); assert.equal(d1.tasks.find(t => t.id === 'a').completedOn, '2026-11-28')
+  // Tarde (la del sábado 21 hecha el 28) o antes (hecha el jueves): sigue cayendo en sábado y después del día en que la hiciste.
+  assert.equal(T.proximaVez(tarea({ dueDate: '2026-11-21' }), '2026-11-28'), '2026-12-05')
+  assert.equal(T.proximaVez(tarea({ dueDate: '2026-11-21' }), '2026-11-24'), '2026-11-28')
+  assert.equal(T.proximaVez(tarea(), '2026-11-26'), '2026-12-05')
+  assert.equal(T.proximaVez(tarea({ dueDate: undefined }), '2026-11-28'), '2026-12-05', 'sin fecha cuenta desde el día en que la hiciste')
+  // La serie sigue con el mismo id base: la tercera vez es a@2026-12-12, no a@2026-12-05@2026-12-12.
+  const d2 = T.alternarTarea(d1, 'a@2026-12-05', '2026-12-05', 6)
+  assert.ok(d2.tasks.some(t => t.id === 'a@2026-12-12'))
+  // Deshacer se lleva la siguiente vez; volver a marcar la revive sin duplicarla.
+  const d3 = T.alternarTarea(d1, 'a', '2026-11-28', 7)
+  assert.equal(d3.tasks.find(t => t.id === 'a').status, 'pending')
+  assert.equal(d3.tasks.find(t => t.id === 'a@2026-12-05').status, 'archived')
+  const d4 = T.alternarTarea(d3, 'a', '2026-11-28', 8)
+  assert.equal(d4.tasks.filter(t => t.id === 'a@2026-12-05').length, 1)
+  assert.equal(d4.tasks.find(t => t.id === 'a@2026-12-05').status, 'pending')
+  // Marcar dos veces la misma en una sola llamada no duplica; una que no se repite no deja nada.
+  assert.equal(T.completarTareas(d0.tasks, ['a', 'a'], '2026-11-28', 9).length, 2)
+  assert.equal(T.completarTareas([tarea({ repite: undefined })], ['a'], '2026-11-28', 9).length, 1)
+  // Repetir pide fecha; quitarlo borra el campo.
+  const sinFecha = { ...EMPTY_DATA, tasks: [tarea({ repite: undefined, dueDate: undefined })] }
+  const r1 = T.repetirTarea(sinFecha, 'a', 'mes', '2026-11-28', 10)
+  assert.equal(r1.tasks[0].repite, 'mes'); assert.equal(r1.tasks[0].dueDate, '2026-11-28')
+  assert.equal('repite' in T.repetirTarea(r1, 'a', undefined, '2026-11-28', 11).tasks[0], false)
+  // La forma nueva sobrevive a la limpieza (app y servidor usan normalizeTasks); la vieja sigue entrando sin el campo.
+  const { normalizeTasks } = moduleOf('personal')
+  const [n1] = normalizeTasks([{ ...sig }])
+  assert.equal(n1.repite, 'semana'); assert.equal(n1.serie, 'a')
+  const [n2] = normalizeTasks([{ id: 'b', text: 'vieja', status: 'pending', repite: 'diario', serie: 3 }])
+  assert.equal('repite' in n2, false); assert.equal('serie' in n2, false)
+  const { toRecords, applyRecords } = moduleOf('records')
+  const ida = applyRecords(EMPTY_DATA, toRecords({ ...EMPTY_DATA, tasks: [sig] }))
+  assert.equal(ida.tasks[0].repite, 'semana', 'el registro de la nube conserva la repetición')
+  // Cerrar un bloque de enfoque con una tarea que se repite también deja lista la siguiente vez.
+  const B = moduleOf('bloque')
+  const hoy = dateKey()
+  let b = B.startBlock({ ...EMPTY_DATA, tasks: [tarea({ dueDate: hoy })] }, [{ id: 'a', text: 'Limpiar un cajón' }], 25, 1000)
+  b = B.toggleItem(b, `${B.TASK_ID}a`)
+  b = B.closeBlock(b, { score: 4 }, 2000)
+  assert.equal(b.tasks.find(t => t.id === 'a').status, 'done')
+  assert.ok(b.tasks.some(t => t.id === `a@${shiftDay(hoy, 7)}` && t.status === 'pending'), 'el bloque deja la siguiente vez')
+  // Hoy: sapo, atrasadas y lo de hoy. Todas: separadores en orden.
+  assert.equal(T.esDeHoy(tarea({ dueDate: '2026-11-29' }), '2026-11-28'), false)
+  assert.equal(T.esDeHoy(tarea({ dueDate: '2026-11-20' }), '2026-11-28'), true)
+  assert.equal(T.esDeHoy(tarea({ dueDate: undefined, sapo: '2026-11-28' }), '2026-11-28'), true)
+  const gs = T.enGrupos([tarea({ id: '1', dueDate: undefined }), tarea({ id: '2', dueDate: '2026-12-20' }), tarea({ id: '3', dueDate: '2026-11-29' }), tarea({ id: '4', dueDate: '2026-11-20' }), tarea({ id: '5', dueDate: '2026-11-26' }), tarea({ id: '6', dueDate: '2026-11-27' })], '2026-11-26')
+  assert.deepEqual(gs.map(g => g.titulo), ['Atrasadas', 'Hoy', 'Mañana', 'Esta semana', 'Más adelante', 'Sin fecha'])
+  assert.deepEqual(gs.map(g => g.tareas.map(t => t.id).join()), ['4', '5', '6', '3', '2', '1'])
+  assert.equal(T.cuandoToca(tarea({ dueDate: '2026-11-26' }), '2026-11-28', d => `jue ${d.slice(8)}`), 'Cada semana, atrasada, jue 26')
+  assert.equal(T.cuandoToca(tarea(), '2026-11-28', d => d), 'Cada semana')
+  assert.equal(T.cuandoToca(tarea({ repite: undefined }), '2026-11-28', d => d), '')
+  ok('v13 tareas que se repiten: semana, 2 semanas y mes, deshacer sin duplicar, bloque de enfoque, forma vieja y nueva, y la vista de Hoy')
+}
+
+{
   // 29-nov: racha limpia (sin escudos) y cada racha es un capítulo que queda en el librero.
   const { rachaLectura, hitoAlcanzado } = moduleOf('rachaLectura')
   const { shiftDay } = moduleOf('progress')

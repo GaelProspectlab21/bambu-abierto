@@ -129,7 +129,7 @@ type ToastOptions = { tone?: 'error'; action?: string }
 type Toast = { text: string; undo?: () => void; id: number } & ToastOptions
 
 /** Súbelo cuando cambie cómo se limpian los registros (model.ts / records.ts): cada teléfono baja todo una vez. */
-const DATA_VERSION = '2026-11-22-comida'
+const DATA_VERSION = '2026-11-28-repite'
 const DATA_VERSION_KEY = 'bambu.dataVersion'
 
 const storedSession = () => cuenta.guardada()

@@ -7,6 +7,7 @@
  */
 import { dateKey, makeId, type ActiveFocus, type AppData, type Focus, type Micro } from './model'
 import { activeSeconds } from './focusStats'
+import { completarTareas } from './tareas'
 
 export const TASK_ID = 'tarea:'
 
@@ -68,8 +69,9 @@ export function closeBlock(data: AppData, opts: { score: number; result?: string
   }
   const linked = a.taskIds ?? (a.taskId ? [a.taskId] : [])
   const leftovers = opts.leftoversToTasks ? micro.filter(m => !m.done && !m.id.startsWith(TASK_ID)) : []
-  const tasks = data.tasks.map(t => doneIds.includes(t.id) ? { ...t, status: 'done' as const, completedOn: dateKey(), updatedAt: now }
-    : linked.includes(t.id) && t.status === 'in_progress' ? { ...t, status: 'pending' as const, updatedAt: now } : t)
+  // Las hechas pasan por completarTareas: si se repiten, dejan lista la siguiente vez.
+  const tasks = completarTareas(data.tasks, doneIds, dateKey(), now)
+    .map(t => linked.includes(t.id) && t.status === 'in_progress' ? { ...t, status: 'pending' as const, updatedAt: now } : t)
   const extra = leftovers.map(m => ({ id: makeId(), text: m.text, status: 'pending' as const, minutes: 25, level: null, updatedAt: now, notes: '', project: '', subtasks: [], dueDate: dateKey() }))
   return { ...data, activeFocus: null, focus: [...data.focus, row], tasks: [...extra, ...tasks] }
 }

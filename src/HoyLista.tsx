@@ -2,7 +2,7 @@ import { nowIndex } from './lib/pasoAhora'
 import { useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { Sheet } from './Sheet'
 import { activeHabits, dateKey, makeId, modulesOf, type AppData } from './lib/model'
-import type { PersonalTask } from './lib/personal'
+import type { PersonalTask, Repite } from './lib/personal'
 import { dayScore, firstDay, GOOD, habitOn, shiftDay, tasksFor } from './lib/jardin'
 import { clockOf, COACH_FUTURE, lockActive, routineFor, routineProgress } from './lib/rutina'
 import { readOn } from './lib/lectura'
@@ -17,6 +17,7 @@ import { DuoIcon, type DuoIconName } from './DuoIcons'
 import { ReadSheet } from './LeerSheet'
 import { MorningSheet, morningAnswered, morningDone } from './Manana'
 import { setupMorning } from './lib/manana'
+import { alternarTarea } from './lib/tareas'
 import { removeWalkFromRoutine, walkDone, walkLabel, walkProgress, WALK_KM, WALK_MIN } from './lib/cardio'
 import { CardioSheet } from './Cardio'
 import type { Section } from './TodayPage'
@@ -27,14 +28,14 @@ import { OroInvite, OroSheet } from './Oro'
 
 type Commit = (update: (d: AppData) => AppData) => void
 
-export function newTask(text: string, dueDate?: string): PersonalTask {
-  return { id: `t-${makeId()}`, text: text.trim().slice(0, 200), status: 'pending', minutes: 25, level: null, updatedAt: Date.now(), notes: '', project: '', subtasks: [], ...(dueDate ? { dueDate } : {}) }
+/** Repetir pide fecha: una tarea que se repite sin fecha queda para `hoy`. */
+export function newTask(text: string, dueDate?: string, repite?: Repite, hoy = dateKey()): PersonalTask {
+  const day = dueDate ?? (repite ? hoy : undefined)
+  return { id: `t-${makeId()}`, text: text.trim().slice(0, 200), status: 'pending', minutes: 25, level: null, updatedAt: Date.now(), notes: '', project: '', subtasks: [], ...(day ? { dueDate: day } : {}), ...(repite ? { repite } : {}) }
 }
 export function toggleTask(commit: Commit, id: string, day = dateKey()) {
   haptic()
-  commit(d => ({ ...d, tasks: d.tasks.map(t => t.id !== id ? t : t.status === 'done'
-    ? { ...t, status: 'pending', completedOn: undefined, updatedAt: Date.now() }
-    : { ...t, status: 'done', completedOn: day, updatedAt: Date.now() }) }))
+  commit(d => alternarTarea(d, id, day))
 }
 export function removeTask(commit: Commit, id: string) {
   commit(d => ({ ...d, tasks: d.tasks.map(t => t.id === id ? { ...t, status: 'archived', updatedAt: Date.now() } : t) }))
