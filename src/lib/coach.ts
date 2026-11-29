@@ -221,7 +221,10 @@ export function todayPlan(data: AppData, now = Date.now()): TodayPlan {
       summary: 'Reportaste dolor en el pecho. Avísale hoy a tu mamá, papá o un adulto. Si te falta el aire, te mareas o el dolor es fuerte, es urgencia: pide ayuda ya.',
       reasons: [{ text: 'El dolor de pecho no es agujeta. Un adulto y un médico deciden cuándo vuelves.' }] }
   }
-  const states = muscleStates(data, now)
+  // El plan del día no cambia con la hora: un grupo está listo si termina de recuperar en algún momento de hoy.
+  // Con `now` el torso del jueves a las 6 pm salía "descanso" el sábado en la mañana y "torso" a las 6 pm (28-nov).
+  // Es la misma regla de días que usa weekPlan, así que Hoy y el mapa de la semana ya no se contradicen.
+  const states = muscleStates(data, new Date(`${today}T23:59:59`).getTime())
   const ready = (group: string) => states.filter(s => s.group === group).every(s => s.status !== 'recuperando')
   const week = weekSessions(data, today)
   const footballToday = data.settings.footballDays.includes(weekday(today)) || data.activities.some(a => a.day === today && a.kind === 'football')
@@ -260,6 +263,11 @@ export function todayPlan(data: AppData, now = Date.now()): TodayPlan {
       reasons: [...reasons, { text: 'Entrenar un músculo que no se ha recuperado no lo hace crecer más rápido.' }] }
   }
   reasons.push({ text: kind === 'torso' ? `Llevas ${week.torso} de 3 sesiones de torso esta semana.` : `Llevas ${week.pierna} de ${legTarget} de pierna esta semana.`, source: 'J009' })
+  const later = muscleStates(data, now).filter(s => s.group === kind && s.readyAt).sort((a, b) => b.readyAt! - a.readyAt!)[0]
+  if (later) {
+    const hora = new Date(later.readyAt!).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })
+    reasons.push({ text: `${kind === 'torso' ? 'Tu torso termina' : 'Tus piernas terminan'} de recuperar hoy a las ${hora}${hora.endsWith('.') ? '' : '.'} Si puedes, entrena de esa hora en adelante.` })
+  }
   if (kind === 'pierna' && nextFootball) reasons.push({ text: 'Hay fútbol pronto: haz las series limpias, sin llegar al fallo en pierna.' })
   if (kind === 'torso') reasons.push({ text: 'El cuello va con torso: dos series de 10 a 20 en flexión y extensión.', source: 'J004' })
   const title = kind === 'torso' ? 'Hoy toca torso.' : 'Hoy toca pierna y core.'

@@ -450,7 +450,15 @@ assert.notEqual(todayPlan(torsoYesterday, at(wed, 9)).kind, 'torso')
 const football = { ...fresh, activities: [{ id: 'f', day: '2026-11-03', kind: 'football', minutes: 90 }] }
 assert.equal(muscleStates(football, at(wed, 9)).find(s => s.id === 'cuadriceps').status, 'recuperando')
 assert.equal(weekSessions(torsoYesterday, wed).torso, 1)
-ok('plan: torso en día libre, fútbol en día de partido, dolor de pecho para todo, recuperación de 48 h y fútbol carga pierna')
+// 28-nov: torso el lunes a las 6 pm. El miércoles decía descanso a las 9 am y torso a las 7 pm sin registrar nada.
+const torsoMonday = { ...fresh, sets: ['pushup', 'row-backpack-1arm', 'pike', 'curl-backpack'].flatMap((e, i) => [mk(`m${i}a`, '2026-11-02', 10, 18, e), mk(`m${i}b`, '2026-11-02', 9, 18, e)]) }
+const morning = todayPlan(torsoMonday, at(wed, 9)), evening = todayPlan(torsoMonday, at(wed, 19))
+assert.equal(morning.kind, 'torso')
+assert.equal(evening.kind, 'torso')
+assert.ok(morning.reasons.some(r => /termina de recuperar hoy a las 6:00/.test(r.text)), 'en la mañana avisa desde qué hora conviene')
+assert.ok(!evening.reasons.some(r => /termina de recuperar/.test(r.text)), 'en la noche ya no hay nada que esperar')
+assert.equal(weekPlan(torsoMonday, at(wed, 9)).find(d => d.day === wed).plan, 'torso')
+ok('plan: torso en día libre, fútbol en día de partido, dolor de pecho para todo, recuperación de 48 h, fútbol carga pierna y el plan no cambia con la hora')
 
 // Coach: masa
 const body = { ...fresh, body: [...Array.from({ length: 5 }, (_, i) => ({ id: `w${i}`, day: `2026-10-0${i + 1}`, weightKg: 45 })), ...Array.from({ length: 5 }, (_, i) => ({ id: `n${i}`, day: `2026-11-0${i}`.replace('-0', '-0'), weightKg: 45.1 })).filter(b => /^\d{4}-\d{2}-\d{2}$/.test(b.day))] }

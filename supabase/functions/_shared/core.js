@@ -2318,7 +2318,7 @@ function todayPlan(data, now = Date.now()) {
 		summary: "Reportaste dolor en el pecho. Avísale hoy a tu mamá, papá o un adulto. Si te falta el aire, te mareas o el dolor es fuerte, es urgencia: pide ayuda ya.",
 		reasons: [{ text: "El dolor de pecho no es agujeta. Un adulto y un médico deciden cuándo vuelves." }]
 	};
-	const states = muscleStates(data, now);
+	const states = muscleStates(data, (/* @__PURE__ */ new Date(`${today}T23:59:59`)).getTime());
 	const ready = (group) => states.filter((s) => s.group === group).every((s) => s.status !== "recuperando");
 	const week = weekSessions(data, today);
 	const footballToday = data.settings.footballDays.includes(weekday(today)) || data.activities.some((a) => a.day === today && a.kind === "football");
@@ -2386,6 +2386,14 @@ function todayPlan(data, now = Date.now()) {
 		text: kind === "torso" ? `Llevas ${week.torso} de 3 sesiones de torso esta semana.` : `Llevas ${week.pierna} de ${legTarget} de pierna esta semana.`,
 		source: "J009"
 	});
+	const later = muscleStates(data, now).filter((s) => s.group === kind && s.readyAt).sort((a, b) => b.readyAt - a.readyAt)[0];
+	if (later) {
+		const hora = new Date(later.readyAt).toLocaleTimeString("es-MX", {
+			hour: "numeric",
+			minute: "2-digit"
+		});
+		reasons.push({ text: `${kind === "torso" ? "Tu torso termina" : "Tus piernas terminan"} de recuperar hoy a las ${hora}${hora.endsWith(".") ? "" : "."} Si puedes, entrena de esa hora en adelante.` });
+	}
 	if (kind === "pierna" && nextFootball) reasons.push({ text: "Hay fútbol pronto: haz las series limpias, sin llegar al fallo en pierna." });
 	if (kind === "torso") reasons.push({
 		text: "El cuello va con torso: dos series de 10 a 20 en flexión y extensión.",
