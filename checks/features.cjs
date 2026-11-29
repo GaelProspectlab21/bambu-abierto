@@ -242,27 +242,30 @@ ok('v9 lectura por llave: validación, formato y minimización')
 }
 
 {
-  // v12: racha de lectura con escudos ganados.
+  // 29-nov: racha limpia (sin escudos) y cada racha es un capítulo que queda en el librero.
   const { rachaLectura, hitoAlcanzado } = moduleOf('rachaLectura')
   const { shiftDay } = moduleOf('progress')
   const seguidos = (desde, n) => Array.from({ length: n }, (_, i) => shiftDay(desde, i))
-  // 7 días seguidos ganan un escudo; un día fallado lo gasta y la racha sigue.
+  // Un día sin leer cierra la racha aunque llevaras 7: nada la cubre.
   let r = rachaLectura([...seguidos('2026-11-01', 7), ...seguidos('2026-11-09', 3)], '2026-11-11')
-  assert.equal(r.actual, 10); assert.equal(r.escudos, 0); assert.deepEqual(r.protegidos, ['2026-11-08'])
-  // Sin escudo, el día fallado sí rompe.
-  r = rachaLectura([...seguidos('2026-11-01', 6), ...seguidos('2026-11-08', 2)], '2026-11-09')
-  assert.equal(r.actual, 2); assert.equal(r.mejor, 6)
-  // Hoy sin leer no rompe: la racha sigue viva y avisa si ya no hay escudo.
+  assert.equal(r.actual, 3); assert.equal(r.mejor, 7)
+  assert.equal(r.escudos, undefined, 'ya no hay escudos')
+  // El capítulo cerrado no se pierde: queda con sus días y el nuevo está abierto.
+  assert.deepEqual(r.capitulos.map(c => [c.numero, c.dias, c.abierto]), [[1, 7, false], [2, 3, true]])
+  assert.equal(r.recienCerrado, null)
+  // Hoy sin leer no cierra: la racha sigue viva y está en riesgo.
   r = rachaLectura(seguidos('2026-11-01', 5), '2026-11-06')
   assert.equal(r.actual, 5); assert.equal(r.hoyHecho, false); assert.equal(r.enRiesgo, true)
-  assert.equal(r.semana.at(-1).estado, 'hoy')
-  // Tope de 2 escudos y dos días seguidos cubiertos.
-  r = rachaLectura([...seguidos('2026-11-01', 21), ...seguidos('2026-11-24', 1)], '2026-11-24')
-  assert.deepEqual(r.protegidos, ['2026-11-22', '2026-11-23']); assert.equal(r.actual, 22)
-  assert.equal(rachaLectura(seguidos('2026-11-01', 21), '2026-11-21').escudos, 2)
+  assert.equal(r.semana.at(-1).estado, 'hoy'); assert.equal(r.capitulos.at(-1).abierto, true)
+  // Ayer no leíste: el capítulo se cerró ayer y se menciona; a la semana ya no.
+  r = rachaLectura(seguidos('2026-11-01', 9), '2026-11-11')
+  assert.equal(r.actual, 0); assert.equal(r.recienCerrado.dias, 9); assert.equal(r.capitulos[0].abierto, false)
+  assert.equal(rachaLectura(seguidos('2026-11-01', 9), '2026-11-20').recienCerrado, null)
+  assert.ok(!r.semana.some(d => d.estado === 'protegido'))
+  r = rachaLectura(seguidos('2026-11-01', 22), '2026-11-22')
   assert.equal(r.hito, 30); assert.equal(r.faltan, 8)
   assert.equal(hitoAlcanzado(16), 14); assert.equal(hitoAlcanzado(2), 0)
-  ok('v12 racha de lectura: escudos ganados cada 7 días, tope 2, hoy no rompe e hitos')
+  ok('racha de lectura limpia: un día sin leer la cierra, cada racha queda como capítulo, hoy no cierra e hitos')
 }
 
 {

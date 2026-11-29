@@ -15,8 +15,10 @@ import { ADAPTATIONS, PRINCIPLES, SOURCES } from './lib/juanma'
 import { Card, Chips, Empty, Heading, Sparkline, Stepper, Tabs, mmss, useNow, useWakeLock } from './ui'
 import { plural } from './lib/text'
 import { DiagnosticoCard, DiagnosticoSheet } from './Diagnostico'
+import { BroteArt } from './BroteArt'
 
 type Props = { data: AppData; commit: Commit; onMessage: (text: string, undo?: () => void) => void; embedded?: boolean }
+const DIA: Record<DayKind, string> = { torso: 'Torso', pierna: 'Pierna y core', futbol: 'Día de fútbol', descanso: 'Descanso activo', dolor: 'Hoy no entrenes' }
 type Tab = 'hoy' | 'recuperacion' | 'progreso' | 'coach' | 'ejercicios'
 
 export function TrainingPage({ data, commit, onMessage, embedded = false }: Props) {
@@ -70,29 +72,33 @@ function TodayTab({ data, commit, onMessage }: Props) {
   }
   const guided = !!workout && !list && fitted.items.length > 0
   const [diag, setDiag] = useState(false)
+  // 29-nov, con la forma de Tareas: cabecera con el día, UN botón verde y el tiempo. Las razones se doblan en "Por qué"
+  // (antes salían en viñetas, en Tu coach dice y en el resumen) y el diagnóstico ya no tapa el plan.
+  const later = plan.reasons.find(r => r.text.includes('termina de recuperar'))
+  const ya = plan.title.startsWith('Hoy ya')
+  const hechas = fitted.items.reduce((s, i) => s + Math.min(i.doneToday, i.sets), 0), total = fitted.items.reduce((s, i) => s + i.sets, 0)
+  const linea = plan.urgent || !plan.items.length ? plan.summary : ya ? `${hechas} de ${plural(total, 'serie', 'series')}` : `${plural(fitted.items.length, 'ejercicio', 'ejercicios')} · unos ${fitted.minutes} min`
   return <>
-    <FootballAsk data={data} commit={commit} onMessage={onMessage} />
-    {!workout && !data.settings.diagnostico && <DiagnosticoCard data={data} onOpen={() => setDiag(true)} />}
     {diag && <DiagnosticoSheet data={data} commit={commit} onClose={() => setDiag(false)} onMessage={t => onMessage(t)} />}
     {guided ? <SessionRunner data={data} commit={commit} onMessage={onMessage} grouped={fitted.grouped} express={fitted.express} now={now} onList={() => setList(true)} onEnd={endWorkout} onSwap={swap} />
-      : <Card tone={plan.urgent ? 'warn' : 'accent'} className="coach-card">
-        <span className="eyebrow">TU PLAN DE HOY</span>
-        <h2>{plan.title}</h2>
-        {plan.reasons.length > 0 && <ul className="reasons">{plan.reasons.map(r => <li key={r.text}>{r.text}</li>)}</ul>}
-        {plan.items.length > 0 && <div className="time-pick">
-          <span className="field-label">¿Cuánto tiempo tienes?</span>
-          <Chips label="Tiempo para entrenar" value={budget ?? 0} onChange={v => pick(v || null)} options={[[15, '15 min'], [30, '30 min'], [0, 'Sin prisa']]} />
-          <p className="hint">{fitted.express ? `Exprés de unos ${fitted.minutes} min: superseries, un ejercicio alterna con otro y el descanso se comparte.` : `Unos ${fitted.minutes} min: terminas como a las ${endsAt.replace(/\.$/, '')}.`}{fitted.dropped.length ? ` Hoy se queda fuera ${fitted.dropped.map(i => i.exercise.name.toLowerCase()).join(', ')}: es lo que ya llevas más cubierto en la semana.` : ''}</p>
-        </div>}
-        <div className="row-actions">
-          {workout ? <><button className="primary-button" onClick={() => setList(false)} disabled={!fitted.items.length}>Seguir sesión <span>{mmss((now - workout.startedAt) / 1000)}</span></button><button className="quiet-button" onClick={endWorkout}>Terminar</button></>
-            : <button className="primary-button" onClick={startWorkout} disabled={plan.urgent}>{plan.items.length ? 'Empezar sesión guiada' : 'Empezar sesión'} <span>↗</span></button>}
+      : <>
+        <div className={`d-hero ${plan.urgent ? 'red' : 'campo'}`}>
+          <div className="d-hero-text"><p>Tu plan de hoy</p><h1>{ya ? plan.title.replace(/\.$/, '') : DIA[plan.kind]}</h1><span>{linea}</span></div>
+          <BroteArt mood={plan.urgent || plan.kind === 'descanso' ? 'calma' : ya ? 'orgulloso' : 'animo'} look="coach" size={104} />
         </div>
-        {plan.items.length > 0 && !workout && <p className="hint">Calienta con una serie ligera del primer ejercicio, a la mitad de repeticiones. Sin estiramientos largos.</p>}
-      </Card>}
-    {!guided && <TalloCard data={data} now={now} compact />}
-    {!guided && !workout && data.settings.diagnostico && <DiagnosticoCard data={data} onOpen={() => setDiag(true)} />}
-    {!guided && <WeekStrip data={data} now={now} />}
+        {!plan.urgent && <div className="pagina-cta">
+          {workout ? <><button type="button" className="d-btn green wide" onClick={() => setList(false)} disabled={!fitted.items.length}>Seguir sesión · {mmss((now - workout.startedAt) / 1000)}</button><button type="button" className="d-link" onClick={endWorkout}>Terminar sesión</button></>
+            : plan.items.length ? <button type="button" className="d-btn green wide" onClick={startWorkout}>{ya ? 'Seguir con mis series' : 'Empezar sesión guiada'}</button>
+              : <button type="button" className="d-link" onClick={startWorkout}>Entrenar de todos modos</button>}
+        </div>}
+        {later && !workout && !ya && <p className="d-hint left plan-hora">{later.text}</p>}
+        {plan.items.length > 0 && !workout && <div className="time-pick">
+          <div className="d-seg" role="group" aria-label="Tiempo para entrenar">{([[15, '15 min'], [30, '30 min'], [0, 'Sin prisa']] as const).map(([v, l]) => <button key={v} type="button" aria-pressed={(budget ?? 0) === v} className={(budget ?? 0) === v ? 'on' : ''} onClick={() => pick(v || null)}>{l}</button>)}</div>
+          <p className="d-hint left">{fitted.express ? `Exprés de unos ${fitted.minutes} min: superseries, un ejercicio alterna con otro y el descanso se comparte.` : `Terminas como a las ${endsAt.replace(/\.$/, '')}. Calienta con una serie ligera del primer ejercicio.`}{fitted.dropped.length ? ` Hoy se queda fuera ${fitted.dropped.map(i => i.exercise.name.toLowerCase()).join(', ')}: es lo que ya llevas más cubierto en la semana.` : ''}</p>
+        </div>}
+      </>}
+    {!guided && <FootballAsk data={data} commit={commit} onMessage={onMessage} />}
+    {!guided && !workout && !data.settings.diagnostico && <DiagnosticoCard data={data} onOpen={() => setDiag(true)} />}
     {!guided && <RestTimer data={data} commit={commit} now={now} />}
     {!guided && fitted.items.length > 0 && <Card>
       <div className="section-heading"><div><span className="eyebrow">TU SESIÓN</span><h2>{plan.kind === 'torso' ? 'Torso' : plan.kind === 'pierna' ? 'Pierna y core' : 'Blindaje de futbolista'}</h2></div><span className="subtle-count">{fitted.items.reduce((s, i) => s + Math.min(i.doneToday, i.sets), 0)} de {fitted.items.reduce((s, i) => s + i.sets, 0)} series</span></div>
@@ -101,6 +107,10 @@ function TodayTab({ data, commit, onMessage }: Props) {
         return <PlanRow key={item.slot} item={item} mate={mate?.exercise.name} express={fitted.express} data={data} open={open === item.exercise.id} onToggle={() => setOpen(open === item.exercise.id ? null : item.exercise.id)} commit={commit} onMessage={onMessage} onSwap={id => { swap(item.slot, id); setOpen(id) }} />
       })}</div>
     </Card>}
+    {!guided && plan.reasons.length > 0 && <details className="d-card por-que"><summary>Por qué {plan.urgent ? 'no entrenas hoy' : `toca ${DIA[plan.kind].toLowerCase()}`}</summary><ul className="reasons">{plan.reasons.map(r => <li key={r.text}>{r.text}</li>)}</ul></details>}
+    {!guided && <TalloCard data={data} now={now} compact />}
+    {!guided && <WeekStrip data={data} now={now} />}
+    {!guided && !workout && data.settings.diagnostico && <DiagnosticoCard data={data} onOpen={() => setDiag(true)} />}
     {!guided && <Card>
       <span className="eyebrow">OTRO EJERCICIO</span>
       <h2>Registrar algo fuera del plan</h2>

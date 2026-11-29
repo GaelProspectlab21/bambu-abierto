@@ -6,10 +6,11 @@ import { finishReading, pauseReading, readingSeconds, type ActiveReading } from 
 import { CANON, ETAPAS, TOTAL_CHAPTERS, addChapterMarks, book, bibleProgress, describeRanges, nextChapters, toRanges } from './lib/bible'
 import { backfillDays, realReading } from './lib/progress'
 import { BinauralAudio } from './BinauralAudio'
-import { Card, Chips, Empty, Stepper, Tabs, fmtDay, mmss, useNow, useWakeLock } from './ui'
+import { Card, Chips, Empty, Stepper, fmtDay, mmss, useNow, useWakeLock } from './ui'
 import { freshReading } from './lib/sesionLectura'
 import { plural } from './lib/text'
-import { RachaLecturaCard } from './RachaLectura'
+import { LecturaHero, Librero, useRacha } from './RachaLectura'
+import type { RachaLectura } from './lib/rachaLectura'
 
 type Commit = (update: (d: AppData) => AppData) => void
 type Props = { data: AppData; commit: Commit; onMessage: (text: string, undo?: () => void) => void }
@@ -20,26 +21,37 @@ export const OPEN_BIBLE_KEY = 'bambu.abrirBiblia'
 function lastPlace(): { book: number; chapter: number } | null { try { const v = JSON.parse(localStorage.getItem('bambu.biblia.pos') ?? 'null') as { book: number; chapter: number } | null; return v?.book && v.chapter ? v : null } catch { return null } }
 function takeOpenBible(): boolean { try { const v = sessionStorage.getItem(OPEN_BIBLE_KEY) === '1'; sessionStorage.removeItem(OPEN_BIBLE_KEY); return v } catch { return false } }
 
+/**
+ * 29-nov, con la forma de Tareas: cabecera con la racha, UN botón verde (empezar a leer) y las pestañas en `d-seg`.
+ * Antes la racha salía dos veces (puntos de la semana y banda de 14 días) y el botón quedaba a media pantalla.
+ */
 export function ReadingPage(props: Props) {
   const [direct] = useState(takeOpenBible)
   const [tab, setTab] = useState<Tab>(direct && modulesOf(props.data.settings).bible ? 'biblia' : 'sesion')
-  return <>
-    <RachaLecturaCard data={props.data} onLeer={tab !== 'sesion' && !props.data.activeReading ? () => setTab('sesion') : undefined} />
-    <Tabs label="Lectura" value={tab} onChange={setTab} options={[['sesion', props.data.activeReading ? 'Leyendo' : 'Leer'], ...(modulesOf(props.data.settings).bible ? [['biblia', 'Biblia'] as [Tab, string]] : []), ['libros', 'Libros'], ['cronica', 'Crónica']]} />
-    {tab === 'sesion' && <Session {...props} />}
+  const [manual, setManual] = useState<string | null>(null)
+  const r = useRacha(props.data)
+  const leyendo = !!props.data.activeReading
+  const tabs: [Tab, string][] = [['sesion', leyendo ? 'Leyendo' : 'Leer'], ...(modulesOf(props.data.settings).bible ? [['biblia', 'Biblia'] as [Tab, string]] : []), ['libros', 'Libros'], ['cronica', 'Crónica']]
+  return <section className="d-page lectura">
+    <LecturaHero r={r} />
+    {!leyendo && <div className="pagina-cta">
+      <button type="button" className="d-btn green wide" onClick={() => { setTab('sesion'); setManual(null); props.commit(d => d.activeReading ? d : ({ ...d, activeReading: freshReading() })) }}>Empezar lectura</button>
+      <button type="button" className="d-link" onClick={() => { setTab('sesion'); setManual(manual ? null : dateKey()) }}>Ya leí, registrar a mano</button>
+    </div>}
+    <div className="d-seg" role="tablist" aria-label="Lectura">{tabs.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
+    {tab === 'sesion' && <Session {...props} manual={manual} setManual={setManual} r={r} />}
     {tab === 'biblia' && <BibleView {...props} direct={direct} />}
     {tab === 'libros' && <Works {...props} />}
     {tab === 'cronica' && <Chronicle data={props.data} />}
-  </>
+  </section>
 }
 
 
-function Session({ data, commit, onMessage }: Props) {
+function Session({ data, commit, onMessage, manual, setManual, r }: Props & { manual: string | null; setManual: (day: string | null) => void; r: RachaLectura }) {
   const bibleOn = modulesOf(data.settings).bible
   const session = data.activeReading
   const now = useNow(!!session && !session.endedAt)
   useWakeLock(!!session && !session.endedAt && !session.pausedAt)
-  const [manual, setManual] = useState<string | null>(null)
   const [chapters, setChapters] = useState<string[]>([])
   const [workId, setWorkId] = useState('')
   const [pageTo, setPageTo] = useState(0)
@@ -66,15 +78,9 @@ function Session({ data, commit, onMessage }: Props) {
     onMessage(`Lectura guardada${marks.length ? `: ${describeRanges(ranges)}` : ''}.`)
   }
   if (!session) return <div className="focus-grid">
-    <Card tone="accent">
-      <span className="eyebrow">ABRE TU LIBRO</span>
-      <h2>Un rato para ti.</h2>
-      <p>Empieza aquí o acerca el teléfono a tu etiqueta. Al terminar, vuelve a acercarlo.</p>
-      <button className="primary-button wide" onClick={() => commit(d => d.activeReading ? d : ({ ...d, activeReading: freshReading() }))}>Empezar lectura</button>
-      <button className="quiet-button wide" onClick={() => setManual(manual ? null : dateKey())}>Ya leí, registrar a mano</button>
-    </Card>
-    <DayBand data={data} selected={manual} onPick={day => setManual(manual === day ? null : day)} />
     {manual && <ManualReading key={manual} data={data} commit={commit} day={manual} onSaved={msg => { setManual(null); onMessage(msg) }} />}
+    <DayBand data={data} selected={manual} onPick={day => setManual(manual === day ? null : day)} />
+    <Librero r={r} />
     <RecentReadings data={data} />
   </div>
   const seconds = readingSeconds(session, now)

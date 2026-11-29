@@ -1,43 +1,54 @@
 import { useEffect, useMemo } from 'react'
 import { dateKey, type AppData } from './lib/model'
-import { DIAS_POR_ESCUDO, MAX_ESCUDOS, hitoAlcanzado, rachaDe } from './lib/rachaLectura'
-import { DuoIcon } from './DuoIcons'
+import { LIBRERO, hitoAlcanzado, rachaDe, type RachaLectura } from './lib/rachaLectura'
+import { BroteArt } from './BroteArt'
 import { celebrate } from './ui'
 import { plural } from './lib/text'
 
-const LETRA = ['D', 'L', 'M', 'M', 'J', 'V', 'S']
+const fmt = (day: string) => new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short' }).format(new Date(`${day}T12:00:00`)).replace('.', '')
 
-/** v12: la cabecera de Lectura. La racha grande, la semana día por día, tus escudos y el siguiente hito. */
-export function RachaLecturaCard({ data, onLeer }: { data: AppData; onLeer?: () => void }) {
-  const today = dateKey()
-  const r = useMemo(() => rachaDe(data, today), [data, today])
-  const pct = r.hito ? Math.round((r.actual - hitoAlcanzado(r.actual)) / (r.hito - hitoAlcanzado(r.actual)) * 100) : 100
+/** La cabecera de Lectura, con la forma de la de Tareas: la racha grande, una frase y Brote lector. */
+export function LecturaHero({ r }: { r: RachaLectura }) {
+  const abierto = r.capitulos.at(-1)
+  const titulo = r.actual ? plural(r.actual, 'día leyendo', 'días leyendo') : r.capitulos.length ? `Capítulo ${r.capitulos.length + 1}` : 'Tu primer capítulo'
   const frase = r.hoyHecho ? (r.hito ? `Hoy ya cuenta. ${plural(r.faltan, 'día', 'días')} para llegar a ${r.hito}.` : 'Hoy ya cuenta. Eres leyenda.')
-    : r.actual === 0 ? 'Cinco minutos hoy y arranca tu racha.'
-      : r.escudos > 0 ? `Lee hoy y llegas a ${r.actual + 1}. Si se te va, un escudo te cubre.`
-        : `Lee hoy y llegas a ${r.actual + 1}. Hoy no tienes escudo.`
-  return <section className={`racha-lect ${r.hoyHecho ? 'hecho' : ''} ${r.enRiesgo ? 'riesgo' : ''}`} aria-label="Tu racha de lectura">
-    <div className="rl-top">
-      <div className="rl-num"><DuoIcon name="fuego" size={44} off={!r.hoyHecho} /><b>{r.actual}</b><span>{r.actual === 1 ? 'día leyendo' : 'días leyendo'}</span></div>
-      <div className="rl-escudos" aria-label={`${r.escudos} de ${MAX_ESCUDOS} escudos`}>
-        {Array.from({ length: MAX_ESCUDOS }, (_, i) => <span key={i} className={i < r.escudos ? 'on' : ''}><DuoIcon name="escudo" size={28} off={i >= r.escudos} /></span>)}
-        <small>{r.escudos >= MAX_ESCUDOS ? 'escudos llenos' : `escudo en ${plural(r.paraEscudo, 'día', 'días')}`}</small>
-      </div>
+    : r.actual ? `Lee hoy y llegas a ${r.actual + 1}.`
+      : r.recienCerrado ? `El capítulo ${r.recienCerrado.numero} quedó en tu librero con ${plural(r.recienCerrado.dias, 'día', 'días')}. Hoy empieza otro.`
+        : 'Cinco minutos hoy y arranca.'
+  return <div className="d-hero brasa lect-hero" aria-label="Tu racha de lectura">
+    <div className="d-hero-text">
+      <p>Lectura{abierto?.abierto ? ` · capítulo ${abierto.numero}` : ''}</p>
+      <h1>{titulo}</h1>
+      <span>{frase}</span>
     </div>
-    <ol className="rl-semana">{r.semana.map(d => <li key={d.day} className={d.estado} aria-label={`${d.day}: ${d.estado === 'leido' ? 'leíste' : d.estado === 'protegido' ? 'cubierto por un escudo' : d.estado === 'hoy' ? 'hoy, pendiente' : d.estado === 'falta' ? 'no leíste' : 'antes de empezar'}`}>
-      <small>{LETRA[new Date(`${d.day}T12:00:00`).getDay()]}</small>
-      <i>{d.estado === 'leido' ? <DuoIcon name="check" size={18} /> : d.estado === 'protegido' ? <DuoIcon name="escudo" size={18} /> : null}</i>
-    </li>)}</ol>
-    {r.hito && <div className="rl-hito"><span>Siguiente meta: <b>{r.hito} días</b></span><div className="rl-barra" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><i style={{ width: `${pct}%` }} /></div></div>}
-    <p className="rl-frase">{frase}</p>
-    {!r.hoyHecho && onLeer && <button type="button" className="d-btn green wide" onClick={onLeer}>Leer ahora</button>}
-    <p className="rl-mejor">Mejor racha: {r.mejor}. Cada {DIAS_POR_ESCUDO} días seguidos ganas un escudo.</p>
+    <BroteArt mood={r.hoyHecho ? 'orgulloso' : r.actual ? 'animo' : 'feliz'} look="lector" size={104} />
+  </div>
+}
+
+/**
+ * La salida creativa de la racha limpia: cada racha es un capítulo y aquí se ven como lomos de libro, más altos
+ * entre más días duraron. Lo que leíste no se borra cuando un día se te va: se cierra el capítulo y empieza otro.
+ */
+export function Librero({ r }: { r: RachaLectura }) {
+  const lomos = r.capitulos.slice(-LIBRERO)
+  const alto = Math.max(7, ...lomos.map(c => c.dias))
+  const pct = r.hito ? Math.round((r.actual - hitoAlcanzado(r.actual)) / (r.hito - hitoAlcanzado(r.actual)) * 100) : 100
+  return <section className="d-card librero" aria-label="Tu librero de capítulos">
+    <div className="lib-head"><div><span className="eyebrow">TU LIBRERO</span><h2>{r.capitulos.length ? plural(r.capitulos.length, 'capítulo', 'capítulos') : 'Todavía vacío'}</h2></div>{r.mejor > 0 && <small>Mejor: {plural(r.mejor, 'día', 'días')}</small>}</div>
+    {lomos.length ? <ol className="lib-lomos">{lomos.map(c => <li key={c.numero} className={c.abierto ? 'abierto' : ''} style={{ ['--h' as string]: `${Math.round(30 + c.dias / alto * 70)}%` }}
+      aria-label={`Capítulo ${c.numero}: ${plural(c.dias, 'día', 'días')}, ${c.desde === c.hasta ? fmt(c.desde) : `del ${fmt(c.desde)} al ${fmt(c.hasta)}`}${c.abierto ? ', en curso' : ''}`}>
+      <b>{c.dias}</b><small>{c.numero}</small></li>)}</ol>
+      : <p className="d-hint left">Cada racha es un capítulo. Lee hoy y aquí aparece el primero.</p>}
+    {r.capitulos.length > 0 && <p className="d-hint left">Cada racha es un capítulo. Si un día no lees, se cierra y se queda aquí; el siguiente empieza cuando vuelves.</p>}
+    {r.hito && r.actual > 0 && <div className="rl-hito"><span>Siguiente meta: <b>{r.hito} días</b></span><div className="rl-barra" role="progressbar" aria-label="Avance a la siguiente meta" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><i style={{ width: `${pct}%` }} /></div></div>}
   </section>
 }
 
-/** Festeja hitos y escudos UNA vez (lo ganado se celebra; abrir la app no). Lo monta App. */
+export const useRacha = (data: AppData) => { const today = dateKey(); return useMemo(() => rachaDe(data, today), [data, today]) }
+
+/** Festeja hitos UNA vez (lo ganado se celebra; abrir la app no). Lo monta App. */
 export function HitosLectura({ data }: { data: AppData }) {
-  const r = useMemo(() => rachaDe(data, dateKey()), [data])
+  const r = useRacha(data)
   useEffect(() => {
     try {
       const h = hitoAlcanzado(r.actual), visto = localStorage.getItem('bambu.hito.lectura')
@@ -46,10 +57,7 @@ export function HitosLectura({ data }: { data: AppData }) {
         localStorage.setItem('bambu.hito.lectura', String(h))
         celebrate({ kind: 'streak', count: h, title: `¡${h} días leyendo!`, text: h >= 30 ? 'Esto ya es parte de quien eres.' : 'Lo que repites echa raíces.' })
       }
-      const esc = localStorage.getItem('bambu.escudos.lectura')
-      if (esc !== null && r.escudos > Number(esc)) celebrate({ kind: 'achievement', title: 'Ganaste un escudo', text: 'Si un día se te va, cubre tu racha solo.', sound: 'gold' })
-      localStorage.setItem('bambu.escudos.lectura', String(r.escudos))
     } catch { /* sin almacenamiento no hay festejo, la racha sigue igual */ }
-  }, [r.actual, r.escudos])
+  }, [r.actual])
   return null
 }

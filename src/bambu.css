@@ -477,36 +477,39 @@
 .dia-mover-panel { flex: 1 0 100%; padding: 6px 2px 2px; min-width: 0; }
 .dia-mover.on { color: var(--d-green-ink); }
 
-/* v12 · Racha de lectura: la brasa es la racha, el dorado los escudos que ganaste. */
-.racha-lect { display: grid; gap: 14px; margin: 4px 0 16px; padding: 18px; border: 2px solid var(--d-line); border-radius: var(--d-radius-l); background: var(--d-surface); box-shadow: 0 4px 0 var(--d-line); }
-.racha-lect.hecho { border-color: var(--d-orange); box-shadow: 0 4px 0 var(--d-orange); }
-.rl-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.rl-num { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 8px; }
-.rl-num b { font-family: var(--title); font-size: 56px; line-height: 1; color: var(--d-orange); font-variant-numeric: tabular-nums; }
-.racha-lect:not(.hecho) .rl-num b { color: var(--d-ink); }
-.rl-num span { grid-column: 1 / -1; color: var(--d-dim); font-weight: 800; font-size: 14px; }
-.rl-escudos { display: grid; grid-template-columns: repeat(2, auto); justify-items: center; gap: 2px 6px; text-align: center; }
-.rl-escudos small { grid-column: 1 / -1; color: var(--d-dim); font-size: 12px; font-weight: 800; }
-.rl-escudos span.on .duo-icon { filter: drop-shadow(0 0 6px var(--d-gold)); }
-.rl-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
-.rl-semana li { display: grid; justify-items: center; gap: 4px; }
-.rl-semana small { color: var(--d-faint); font-size: 12px; font-weight: 900; }
-.rl-semana i { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--d-line); background: var(--d-bg); }
-.rl-semana .leido i { border-color: var(--d-orange); background: var(--d-orange); }
-.rl-semana .protegido i { border: 2px dashed var(--d-gold); background: var(--d-gold-light); }
-.rl-semana .hoy i { border: 2px dashed var(--d-orange); animation: rl-late 1.6s ease-in-out infinite; }
-.rl-semana .hoy small { color: var(--d-ink); }
-.rl-semana .antes i { opacity: .35; }
-@keyframes rl-late { 50% { transform: scale(1.08); } }
+/* 29-nov · Lectura con la forma de Tareas: cabecera brasa (la racha), un botón verde y el librero de capítulos. */
+.d-hero.brasa { background: var(--d-orange); box-shadow: 0 6px 0 var(--brasa-600); color: var(--d-on-bright); }
+.d-hero.brasa .d-hero-text h1 { color: var(--d-on-bright); font-family: var(--title); font-variant-numeric: tabular-nums; }
+.pagina-cta { display: grid; gap: 2px; justify-items: center; }
+/* Entrenar: cabecera "cancha". Contorno y labio verdes para que el único verde sólido siga siendo el botón. */
+.d-hero.campo { background: var(--d-green-light); border: 2px solid var(--d-green-lip); box-shadow: 0 6px 0 var(--d-green-lip); color: var(--d-ink); }
+.d-hero.campo .d-hero-text p { color: var(--d-green-ink); }
+.d-hero.campo .d-hero-text h1, .d-hero.red .d-hero-text h1 { font-family: var(--title); }
+.d-hero.campo .d-hero-text span { color: var(--d-dim); }
+.plan-hora { margin: -8px 4px 0; }
+.time-pick { display: grid; gap: 8px; }
+.d-card.por-que { padding-block: 4px; }
+.por-que summary { min-height: var(--tap, 44px); display: flex; align-items: center; cursor: pointer; font-weight: 900; color: var(--d-ink); }
+.por-que .reasons { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; color: var(--d-dim); }
+.librero { display: grid; gap: 12px; }
+.lib-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.lib-head h2 { margin: 2px 0 0; }
+.lib-head small { color: var(--d-dim); font-weight: 800; font-size: 14px; white-space: nowrap; }
+.lib-lomos { display: flex; align-items: flex-end; gap: 8px; height: 132px; margin: 0; padding: 0 6px; list-style: none; border-bottom: 4px solid var(--d-line-2); }
+.lib-lomos li { display: grid; grid-template-rows: 1fr auto; justify-items: center; flex: 0 1 38px; min-width: 26px; height: var(--h); padding: 6px 0 4px;
+  border: 2px solid var(--d-line-2); border-bottom: 0; border-radius: 6px 6px 0 0; background: var(--d-soft); box-shadow: inset -5px 0 0 var(--d-line); }
+.lib-lomos li b { font-family: var(--title); font-size: 17px; line-height: 1; color: var(--d-ink); font-variant-numeric: tabular-nums; }
+.lib-lomos li small { color: var(--d-faint); font-size: 11px; font-weight: 900; }
+.lib-lomos li.abierto { border-color: var(--d-orange); background: var(--d-orange); box-shadow: inset -5px 0 0 var(--brasa-600); }
+.lib-lomos li.abierto b, .lib-lomos li.abierto small { color: var(--d-on-bright); }
+.lib-lomos li { position: relative; }
+.lib-lomos li::after { content: ''; position: absolute; left: 5px; right: 10px; bottom: 22px; height: 5px; border-block: 2px solid var(--d-line-2); }
+.lib-lomos li.abierto::after { border-color: var(--brasa-600); }
 .rl-hito { display: grid; gap: 6px; }
 .rl-hito span { color: var(--d-dim); font-weight: 800; font-size: 14px; }
 .rl-hito b { color: var(--d-ink); }
 .rl-barra { height: 10px; border-radius: 6px; background: var(--d-off); overflow: hidden; }
 .rl-barra i { display: block; height: 100%; border-radius: 6px; background: var(--d-orange); transition: width 420ms cubic-bezier(.2, .9, .3, 1.2); }
-.rl-frase { margin: 0; font-weight: 800; color: var(--d-ink); }
-.racha-lect.riesgo .rl-frase { color: var(--d-orange); }
-.rl-mejor { margin: 0; color: var(--d-faint); font-size: 13px; font-weight: 700; }
-@media (prefers-reduced-motion: reduce) { .rl-semana .hoy i { animation: none; } }
 
 /* v12 · El plato que se llena: el festejo de llegar a tu energía del día. */
 .meta-moment { position: fixed; inset: 0; z-index: 56; display: grid; align-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; background: var(--d-page); color: var(--d-ink); overflow: hidden; cursor: pointer; animation: ql-fade 200ms ease; }
