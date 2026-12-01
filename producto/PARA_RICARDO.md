@@ -1,62 +1,41 @@
-# Para Ricardo: Bambú al 27 de noviembre (v11.4)
+# Para Ricardo: la versión definitiva (30 de noviembre)
 
-Todo lo tuyo hasta `4c6395b` (rama `kiki` de tu fork) ya está unido aquí y en producción: https://bambu-personal-gael.vercel.app
+Kiki, ya hay **un solo Bambú y un solo link**: https://bambu-personal-gael.vercel.app
 
-## 1. Cómo trabajar a partir de hoy
+Gael votó en tu página "Bambú lado a lado" y con eso se armó la mezcla. Todo está en el PR #8.
 
-- **Trabaja en ramas de `bambu-abierto`, no en tu fork.** Rama nueva desde `gael/v11-debug` (o desde `main` cuando se fusione), PR hacia esa rama. Así Gael lo integra con un merge, sin parches a mano.
-- Antes de abrir el PR: `pnpm build` y `node checks/features.cjs` tienen que pasar (hoy son 107 grupos). Si agregas lógica, agrega su prueba.
-- **Ya no hay Firebase.** Todo vive en Supabase: `src/lib/nube.ts` (datos) y `src/lib/nubeSocial.ts` (amigos, retos, widget, pases). Si necesitas algo del servidor, va como tabla con RLS y RPC en `supabase/migrations/`.
-- Tu `avisarFinPase` se portó al servidor: el cron de avisos (`bambu-remind`, cada 5 min) lee `settings.candado.hasta` y avisa al acabar el pase. Se cancela solo con "Ya terminé" o "Devolverme los minutos".
+## Lo tuyo que entró
 
-```bash
-pnpm install --frozen-lockfile
-pnpm dev                    # sin variables VITE_* corre en modo local, sin cuenta
-pnpm build                  # tsc + vite
-node checks/features.cjs    # pruebas de lógica
-node scripts/dibuja_marca.cjs   # regenera los SVG de Brote, rangos y pantallas de error
-```
+- **La barra de abajo:** 4 íconos y Más, con Ajustes adentro. Ahora además cada quien elige cuántos íconos ve (3 a 6) y en qué orden, en Ajustes, "Tu barra de abajo".
+- **Finanzas**, con tu formato de datos 1 a 1 (cuenta, movimiento, fijo, ahorro, deuda). A Gael le encantó; le metimos menos fricción: escribes el monto, tocas la categoría y ya quedó. Lo que repites se vuelve un botón de un toque.
+- **"Hoy no"** para quitar un ejercicio solo por hoy. Y nuevo: mover el entreno de hoy a otro día si todavía te alcanza la semana.
+- **Handstand por intentos y la guía de cada habilidad**, ahora como escaleras para principiantes (handstand, lagartija, dominada, L sit, ranita y sentadilla a una pierna).
+- **Tu entrenador musculoso aparte de Brote**, con cinco poses. Lo redibujamos en código, sin imágenes de IA.
+- **Brote con volumen y sin cachetes**, y **el logo con la caña alta frente al sol y la hojita en la ú.**
+- **Tu botón de Google** (oscuro, tipo píldora) y **registro sin código de invitación**.
+- **Comida:** tu semana arriba, tus estadísticas de 7 o 30 días y las comidas por tiempo.
 
-## 2. Lo que cambió desde tu versión
+## El estilo nuevo: Caña viva
 
-| Qué | Dónde |
-|---|---|
-| Brote nuevo: caña cortada a machete, banda anudada, expresión en las cejas (sin cachetes ni brillo) | `src/BroteArt.tsx` |
-| Rangos dibujados en código (semilla a bosque), sin imágenes de IA | `src/RangoArt.tsx`, `public/img/rango-*.svg` |
-| Ícono crema dibujado a mano y nombre en Fraunces | `public/icon.svg`, `.d-auth-nombre`, `.side .brand` |
-| Tareas: sapo del día (+20 XP), tablero semanal, el bloque muestra primero hoy y mañana | `src/lib/tareas.ts`, `src/Sapo.tsx`, `src/TareasSemana.tsx` |
-| Anillos con detalle: Cuerpo, Mente y Hábitos (antes Alma) dicen qué cuenta | `src/lib/anillos.ts` (`detalleAnillos`) |
-| La Biblia ya no es paso del camino: leer es leer. Su pestaña sigue en Lectura | `src/HoyLista.tsx` |
-| Lectura por NFC sin duplicados (Terminar actualiza la fila del cronómetro) | `src/lib/lectura.ts` |
-| Despertador de lagartijas, cámara con GPU, 468 alimentos, bienvenida nueva | `producto/V11_DEBUG.md` |
-| Progresiones: pica sostenida y negativa antes de la pica, botón "No me sale con técnica" que baja un escalón, el coach sugiere bajar si no llegaste ni a la mitad del mínimo | `src/lib/exercises.ts` (`prevInLadder`, `pasoDe`), `src/lib/coach.ts` |
-| Diagnóstico de fuerza: 5 preguntas que fijan tu escalón por patrón (`settings.escalones`, gana si es más nuevo que tu última serie) | `src/lib/diagnostico.ts`, `src/Diagnostico.tsx` |
-| Sonido para concentrarte en un solo panel (antes había dos listas y 16 y 40 Hz no sonaban); bloque en pantalla completa medido por su tarjeta | `src/BinauralAudio.tsx`, `src/FocusSimple.tsx` |
+Buscamos algo que solo Bambú tenga, como la plastilina de Airbnb. Quedó **laca**, como las jícaras de Olinalá: color profundo, una luz y un brillo. Más cinco movimientos propios y tres resortes. Está explicado en [docs/SISTEMA.md](../docs/SISTEMA.md) y en el deck que te pasa Gael. Antes de dibujar o animar algo, léelo.
 
-## 3. Reglas de la marca (para que todo se vea de la misma app)
+## Cómo trabajamos desde hoy (en 6 pasos)
 
-- **Colores solo desde tokens** (`src/tokens.css`, reasignados en `src/bambu.css`). Verde bambú para lo principal, **sol (dorado) para la acción secundaria**, brasa para alertas. **Nada de azul de Duolingo**: los `d-btn blue` ya se pintan de sol.
-- **Brote es el único personaje.** Úsalo con `<BroteArt mood look size />`. Moods: feliz, orgulloso, sueno, animo, calma, susto, sinSenal. Looks: base, coach, lector, tareas, habitos, noche, historial, ajustes. Si lo cambias, corre `dibuja_marca.cjs` para que los `<img>` también cambien.
-- **Nada de imágenes hechas con IA.** Si hace falta una ilustración, se dibuja en SVG con el mismo trazo (tinta `#151515`, colores planos, filtro de borde tembloroso).
-- Títulos en Fraunces (`var(--title)`), texto en Nunito.
-- **Puntuación humana en todo texto visible:** sin guion largo, sin " - " como conector, sin barra entre palabras, sin puntos suspensivos.
-- Revisa en 1366, 390 y 320 px. En laptop, Lectura y Tareas usan 1080 px de ancho (`data-seccion` en `.page`); lo demás sigue en columna.
+1. **Acepta la invitación** de colaborador a `bambu-abierto` (te llegó el 26 de noviembre, sigue pendiente). Sin eso no puedes aprobar los PR de Gael.
+2. Clona el repo y rama nueva desde `main`: `ricardo/<lo-que-haces>`.
+3. `pnpm install --frozen-lockfile`, cambios, `node checks/features.cjs` y `pnpm build`.
+4. Abre el PR. GitHub corre las pruebas y Vercel deja un **link de prueba** en el PR para abrirlo en tu teléfono.
+5. Gael lo prueba y lo aprueba (y tú los de él).
+6. **Fusionas y en unos dos minutos ya está en el link de los dos.** No hay que desplegar nada a mano.
 
-## 4. Trampas que ya nos mordieron
+Una sola nube: Supabase. Si tu cambio necesita guardar algo nuevo en el servidor, platícalo en el PR (va con migración y prueba de aislamiento).
 
-- **Si tocas `model.ts`, `personal.ts`, `records.ts`, `nfcActions.ts` o `reminders.ts`:** `pnpm build:remind` y Gael redespliega `bambu-nfc`, `bambu-remind` (y `bambu-llave` si tocas su formato). El servidor tiene su propia copia del modelo y borra lo que no conoce.
-- **Aviso nuevo en `reminders.ts`:** agrégalo también al "paso barato" de `runCron` en `bambu-remind/index.ts`, o nunca sale.
-- **Campo nuevo del widget:** agrégalo a la lista de `supabase/functions/bambu-llave/formato.ts`; si no, el servidor lo filtra.
-- Cambiar la forma de un dato sin aceptar la vieja rompe el iPhone de Gael, que trae una copia guardada.
+## Tus datos de tu versión
 
-## 5. Ideas listas para tomar (de más a menos valor)
+Para traer lo que tienes en tu app de `tuagentedeia.com/bambu`:
 
-1. **Diagnóstico para los demás patrones** (bisagra, jalón ancho, cuello): hoy solo pregunta empuje, hombro, jalón, pierna y core.
-2. **Aviso del sapo en la mañana:** "¿Cuál es tu sapo de hoy?" a la hora de despertar si no hay sapo elegido (`reminders.ts` + paso barato del cron).
-3. **El sapo en el widget:** una línea con el sapo del día o "sapo comido".
-4. **Arrastrar en el iPhone dentro del tablero semanal** (hoy es tocar la tarea y tocar el día; en laptop ya se arrastra).
-5. **Afinar la cámara con cuerpos reales** (umbrales en `src/CamaraReps.tsx` y `src/lib/conteo.ts`). Solo se ha probado con la cámara falsa de Chrome.
-6. **Mapa de músculos a 320 px:** las etiquetas de series quedan fuera de la pantalla (`src/Musculos.tsx`).
-7. **Libros en laptop:** cuando haya varios, tarjetas a dos columnas al lado del formulario.
+1. En tu app: Ajustes, **Descargar respaldo**.
+2. En https://bambu-personal-gael.vercel.app crea tu cuenta (ya no pide código).
+3. Ajustes, **Restaurar respaldo**, y eliges el archivo. Tus Finanzas entran tal cual porque usan el mismo formato.
 
-Pendiente que no es de código: los datos del responsable en el aviso de privacidad (nombre, domicilio, correo) y la protección de contraseñas filtradas (plan Pro de Supabase).
+Cuando ya estés aquí, conviene que `tuagentedeia.com/bambu` mande al link nuevo, para que nadie siga usando la versión vieja.
