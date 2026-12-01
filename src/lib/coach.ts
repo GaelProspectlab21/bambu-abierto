@@ -217,6 +217,23 @@ function itemsFor(data: AppData, template: 'torso' | 'pierna' | 'blindaje', toda
   })
 }
 
+/** Marca de "Hoy no" que mueve la sesión completa (en settings.hoyNo.names). */
+export const HOY_NO_TODO = '*'
+/** v14 · ¿Te alcanza la semana si mueves hoy? Sesiones que faltan contra días que quedan después de hoy. */
+export function semanaFlexible(data: AppData, today = dateKey()): { faltan: number; quedanDias: number; alcanza: boolean } {
+  const week = weekSessions(data, today)
+  const legTarget = data.settings.footballDays.length >= 3 ? 1 : 2
+  const faltan = Math.max(0, 3 - week.torso) + Math.max(0, legTarget - week.pierna)
+  const quedanDias = 6 - ((weekday(today) + 6) % 7)
+  return { faltan, quedanDias, alcanza: faltan <= quedanDias }
+}
+/** Pone o quita algo de "Hoy no". Si el día ya cambió, empieza de cero: mañana todo regresa solo. */
+export function alternarHoyNo(data: AppData, today: string, id: string): AppData {
+  const previo = data.settings.hoyNo?.day === today ? data.settings.hoyNo.names : []
+  const names = previo.includes(id) ? previo.filter(n => n !== id) : [...previo, id]
+  return { ...data, settings: { ...data.settings, hoyNo: names.length ? { day: today, names } : undefined } }
+}
+
 export function todayPlan(data: AppData, now = Date.now()): TodayPlan {
   const today = dateKey(new Date(now))
   // Si anoche reportaste dolor de pecho en la reflexión y hoy aún no hay check-in, la precaución sigue vigente.
@@ -239,6 +256,14 @@ export function todayPlan(data: AppData, now = Date.now()): TodayPlan {
   if (checkin?.pain) reasons.push({ text: `Reportaste dolor en ${checkin.pain}: salta cualquier ejercicio que lo provoque.` })
   if (trainedToday) {
     return { kind: trainedToday, title: trainedToday === 'torso' ? 'Hoy ya entrenaste torso.' : 'Hoy ya entrenaste pierna.', summary: 'Termina tus series pendientes o descansa. La recuperación también construye.', reasons, items: itemsFor(data, trainedToday, today) }
+  }
+  // v14 · "Hoy no" (idea de Ricardo) y semana flexible (voto de Gael): quitas un ejercicio solo por hoy, o
+  // mueves toda la sesión si todavía te alcanzan los días para cerrar la semana. Mañana todo regresa solo.
+  const hoyNo = data.settings.hoyNo?.day === today ? data.settings.hoyNo.names : []
+  if (hoyNo.includes(HOY_NO_TODO)) {
+    const f = semanaFlexible(data, today)
+    return { kind: 'descanso', title: 'Hoy lo moviste.', items: [], reasons,
+      summary: f.faltan ? `Te quedan ${f.faltan} ${f.faltan === 1 ? 'sesión' : 'sesiones'} y ${f.quedanDias} ${f.quedanDias === 1 ? 'día' : 'días'} para cerrar la semana.` : 'Ya cerraste las sesiones de la semana.' }
   }
   if (footballToday) {
     return { kind: 'futbol', title: 'Hoy toca fútbol.', items: itemsFor(data, 'blindaje', today),
@@ -276,7 +301,7 @@ export function todayPlan(data: AppData, now = Date.now()): TodayPlan {
   if (kind === 'pierna' && nextFootball) reasons.push({ text: 'Hay fútbol pronto: haz las series limpias, sin llegar al fallo en pierna.' })
   if (kind === 'torso') reasons.push({ text: 'El cuello va con torso: dos series de 10 a 20 en flexión y extensión.', source: 'J004' })
   const title = kind === 'torso' ? 'Hoy toca torso.' : 'Hoy toca pierna y core.'
-  return { kind, title, items: itemsFor(data, kind, today), reasons,
+  return { kind, title, items: itemsFor(data, kind, today).filter(it => !hoyNo.includes(it.exercise.id)), reasons,
     summary: 'Dos series por ejercicio. La primera a 1 o 2 del fallo; la última hasta que la técnica se rompa.' }
 }
 

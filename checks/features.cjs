@@ -3283,3 +3283,50 @@ async function audioChecks() {
   } finally { console.warn = warn }
   ok('arranque: copia local ilegible cuenta como vacía y gana IndexedDB')
 }
+
+// v14: la barra de abajo de Ricardo (4 y Más, tú eliges cuántos) y Finanzas con el formato de Ricardo.
+{
+  const B = moduleOf('barra')
+  const ids = ['Hoy', 'Entrenar', 'Tareas', 'Lectura', 'Comida', 'Finanzas', 'Historial']
+  let r = B.repartirBarra(ids)
+  assert.deepEqual(r.visibles, ['Hoy', 'Entrenar', 'Tareas', 'Lectura'], 'por defecto 4 a la vista')
+  assert.deepEqual(r.enMas, ['Comida', 'Finanzas', 'Historial'], 'el resto en Más')
+  r = B.repartirBarra(ids.slice(0, 5))
+  assert.equal(r.enMas.length, 0, 'si solo sobra una sección se muestra directo, sin Más de un renglón')
+  r = B.repartirBarra(ids, { n: 3, orden: ['Finanzas', 'Hoy', 'Fantasma'] })
+  assert.deepEqual(r.visibles, ['Finanzas', 'Hoy', 'Entrenar'], 'respeta tu orden e ignora secciones que no existen')
+  assert.deepEqual(B.subirEnBarra(ids, undefined, 'Lectura').slice(0, 4), ['Hoy', 'Entrenar', 'Lectura', 'Tareas'], 'subir cambia de lugar con el de arriba')
+  assert.equal(B.repartirBarra(ids, { n: 99, orden: [] }).visibles.length, 6, 'nunca más de 6 íconos')
+  ok('barra: 4 y Más por defecto, tu orden, nunca un Más de un renglón y tope de 6')
+}
+{
+  const F = moduleOf('finanzas')
+  const R = moduleOf('records')
+  const hoy = '2026-11-30'
+  let d = normalizeData({ ...EMPTY_DATA, profile: { name: 'x', onboardingComplete: true } })
+  const mov = (monto, nota, day = hoy) => ({ tipo: 'gasto', monto, cuenta: '', categoria: 'Transporte', nota, day })
+  d = F.guardarMov(d, mov(1200, 'Camión'))
+  assert.equal(F.favoritos(d, hoy).length, 0, 'una sola vez todavía no es favorito')
+  d = F.guardarMov(d, mov(1200, 'camión ', '2026-11-29'))
+  d = F.guardarMov(d, mov(4500, 'Tacos'))
+  const favs = F.favoritos(d, hoy)
+  assert.equal(favs.length, 1, 'lo repetido dos veces se vuelve favorito')
+  assert.equal(favs[0].monto, 1200)
+  d = F.guardarMov(d, mov(1200, 'Camión', '2026-08-01'))
+  assert.equal(F.favoritos(d, hoy)[0].veces, 2, 'lo de hace más de 60 días no cuenta')
+  assert.equal(F.diasSinAnotar(d, hoy), 0)
+  assert.equal(F.categoriasOrdenadas(d, 'gasto')[0], 'Transporte', 'la categoría que más usas va primero')
+  // Ida y vuelta por la nube: las 5 colecciones nuevas sobreviven a records y a la limpieza.
+  d = F.guardarCuenta(d, { nombre: 'Efectivo', tipo: 'efectivo', saldo: 50000 })
+  d = F.guardarDeuda(d, { tipo: 'meDeben', quien: 'Ricardo', monto: 2000 })
+  d = F.guardarMeta(d, { nombre: 'Tenis', objetivo: 150000, llevas: 0 })
+  d = F.guardarFijo(d, { nombre: 'Celular', monto: 20000, cuenta: '', categoria: 'Suscripciones', dia: 5 })
+  const filas = R.toRecords(d, 1)
+  for (const c of ['cuenta', 'movimiento', 'fijo', 'ahorro', 'deuda']) assert.ok(filas.some(f => f.collection === c), `la colección ${c} sube a la nube`)
+  const vuelta = normalizeData(R.applyRecords(EMPTY_DATA, filas))
+  assert.equal(vuelta.movimientos.length, d.movimientos.length, 'los movimientos regresan completos')
+  assert.equal(vuelta.cuentas[0].nombre, 'Efectivo')
+  assert.equal(normalizeData({ ...d, settings: { ...d.settings, barra: { n: 9, orden: ['Hoy', '<script>'] } } }).settings.barra, undefined, 'barra inválida se descarta')
+  assert.deepEqual(normalizeData({ ...d, settings: { ...d.settings, barra: { n: 5, orden: ['Hoy', '<script>', 'Finanzas'] } } }).settings.barra, { n: 5, orden: ['Hoy', 'Finanzas'] })
+  ok('finanzas: favoritos que salen solos, categorías por uso y las 5 colecciones de Ricardo van y vuelven de la nube')
+}

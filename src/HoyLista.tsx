@@ -21,7 +21,9 @@ import { alternarTarea } from './lib/tareas'
 import { removeWalkFromRoutine, walkDone, walkLabel, walkProgress, WALK_KM, WALK_MIN } from './lib/cardio'
 import { CardioSheet } from './Cardio'
 import type { Section } from './TodayPage'
-import { anillosDe, cerrados, detalleAnillos } from './lib/anillos'
+import { anillosDe, cerrados, detalleAnillos, type Anillos } from './lib/anillos'
+/** Lo que llevas del día (promedio de anillos activos) aviva el vaivén de Brote, como la energía de Finch. */
+const energiaDe = (a: Anillos) => { const v = [a.cuerpo, a.mente, a.alma].filter((x): x is number => x !== null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : .3 }
 import { AnillosDia, AnillosLeyenda } from './Anillos'
 import { ofrecerOro, oroDe, type Ring } from './lib/oro'
 import { OroInvite, OroSheet } from './Oro'
@@ -225,7 +227,7 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
       {kind === 'today' && <BroteHabito data={data} commit={commit} onMessage={onMessage} />}
       {nodes.map((n, i) => <Node key={n.kind} n={n} x={WAVE[(offset + i) % WAVE.length]} onTap={() => tap(n, day)}
         tip={kind === 'today' && n.state === 'now' ? line.text : undefined}
-        mascot={kind === 'today' && n.state === 'now' ? <div className="d-mascot right"><BroteArt mood={line.mood} size={96} /></div> : undefined} />)}
+        mascot={kind === 'today' && n.state === 'now' ? <div className="d-mascot right"><BroteArt mood={line.mood} size={96} energia={energiaDe(anillos)} /></div> : undefined} />)}
       {kind === 'today' && <div className="d-step2 chest">
         <button type="button" className={`d-chest ${allDone ? 'open' : ''}`} onClick={() => allDone ? celebrate({ kind: 'day', title: '¡Día completo!', text: `Ganaste ${xpToday} XP hoy. Tu bambú está en flor.` }) : onMessage(`Vas en ${Math.round(score.pct * 100)}%. Al 80% se abre el cofre.`)} aria-label="Cofre del día">
           <DuoIcon name="cofre" size={64} off={!allDone} />

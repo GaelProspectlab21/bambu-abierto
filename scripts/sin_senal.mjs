@@ -2,10 +2,11 @@
 // Uso: pnpm build && node scripts/sin_senal.mjs <captura.png>. La app tiene que abrir con contenido, no la pantalla del navegador.
 import { createRequire } from 'node:module'
 import { preview } from 'vite'
+import { fileURLToPath } from 'node:url'
 const require = createRequire('C:/dev/_tools/playwright/package.json')
 const { chromium } = require('playwright')
 const out = process.argv[2]
-const server = await preview({ root: 'C:/dev/bambu/privado', preview: { port: 5190, strictPort: true, host: '127.0.0.1' } })
+const server = await preview({ root: fileURLToPath(new URL('..', import.meta.url)), preview: { port: 5190, strictPort: true, host: '127.0.0.1' } })
 const browser = await chromium.launch({ channel: 'msedge', headless: true })
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'allow' })
 const page = await ctx.newPage()

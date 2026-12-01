@@ -19,6 +19,8 @@ import './tokens.css'
 import '@fontsource-variable/nunito/index.css'
 import './duo.css'
 import './bambu.css'
+import './laca.css'
+import './v14.css'
 import { applyTheme, watchSystemTheme } from './lib/theme'
 import { quitarMarcaVersion } from './lib/version'
 

@@ -16,6 +16,7 @@ import { RemindersCard } from './RemindersCard'
 import { DuoIcon, type DuoIconName } from './DuoIcons'
 import { playSound, setSounds, soundsOn } from './lib/sounds'
 import { setTacto, tactoOn } from './lib/tacto'
+import { BARRA_MAX, BARRA_MIN, BARRA_N, ETIQUETA_BARRA, ordenBarra, subirEnBarra } from './lib/barra'
 
 type Commit = (update: (d: AppData) => AppData) => void
 type Props = {
@@ -23,7 +24,7 @@ type Props = {
   onExport: () => void; onImport: (file?: File) => void; onSignOut: () => void; onDelete: (password?: string) => Promise<void>
 }
 
-const MODS: [keyof Modules, string, DuoIconName][] = [['training', 'Entreno', 'pesa'], ['focus', 'Tareas', 'lista'], ['reading', 'Lectura', 'libro'], ['bible', 'Biblia', 'estrella'], ['food', 'Comida', 'plato']]
+const MODS: [keyof Modules, string, DuoIconName][] = [['training', 'Entreno', 'pesa'], ['focus', 'Tareas', 'lista'], ['reading', 'Lectura', 'libro'], ['bible', 'Biblia', 'estrella'], ['food', 'Comida', 'plato'], ['money', 'Finanzas', 'cartera']]
 
 function Toggle({ on, onClick, title, text }: { on: boolean; onClick: () => void; title: string; text?: string }) {
   return <button type="button" className={`d-toggle ${on ? 'on' : ''}`} aria-pressed={on} onClick={onClick}>
@@ -121,6 +122,21 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
       <div className="d-mods">{MODS.map(([k, l, icon]) => <button key={k} type="button" className={`d-mod ${mods[k] ? 'on' : ''}`} aria-pressed={mods[k]} onClick={() => set({ modules: { ...mods, [k]: !mods[k], ...(k === 'reading' && mods.reading ? { bible: false } : {}) } })}><DuoIcon name={icon} size={36} off={!mods[k]} /><span>{l}</span></button>)}</div>
       {mods.food && <label className="d-field">Tu edad (opcional, solo para Comida)<input className="d-input num" type="number" inputMode="numeric" min={8} max={99} placeholder="Opcional" value={data.settings.sinEdad ? '' : data.settings.age} onChange={e => { const n = Number(e.target.value); if (n >= 8 && n <= 99) set({ age: n, sinEdad: undefined }) }} /></label>}
     </div>
+
+    {(() => {
+      const ids = Object.keys(ETIQUETA_BARRA).filter(id => id === 'Entrenar' ? mods.training : id === 'Tareas' ? mods.focus : id === 'Lectura' ? mods.reading || mods.bible : id === 'Comida' ? mods.food : id === 'Finanzas' ? mods.money !== false : true)
+      const barra = data.settings.barra ?? { n: BARRA_N, orden: [] }
+      const orden = ordenBarra(ids, barra.orden)
+      return <div className="d-card" id="tu-barra">
+        <h2>Tu barra de abajo</h2>
+        <label className="d-field">Íconos a la vista. El resto queda en Más.</label>
+        <div className="d-seg">{Array.from({ length: BARRA_MAX - BARRA_MIN + 1 }, (_, i) => BARRA_MIN + i).map(n => <button key={n} type="button" className={barra.n === n ? 'on' : ''} onClick={() => set({ barra: { n, orden } })}>{n}</button>)}</div>
+        <ol className="barra-orden">{orden.map((id, i) => <li key={id} className={i < barra.n ? 'visible' : ''}>
+          <span>{ETIQUETA_BARRA[id]}<small>{i < barra.n ? 'a la vista' : 'en Más'}</small></span>
+          {i > 0 && <button type="button" className="d-btn white" aria-label={`Subir ${ETIQUETA_BARRA[id]}`} onClick={() => set({ barra: { n: barra.n, orden: subirEnBarra(ids, barra.orden, id) } })}>Subir</button>}
+        </li>)}</ol>
+      </div>
+    })()}
 
     {mods.training && <div className="d-card">
       <h2>Entreno</h2>

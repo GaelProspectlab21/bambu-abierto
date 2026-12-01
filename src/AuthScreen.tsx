@@ -3,6 +3,7 @@ import { cuenta, errorDeCuenta, setLocalOnly } from './lib/nube'
 import { oauthReturnError } from './lib/supabase'
 import { GOOGLE_INVITE_MESSAGE } from './lib/oauth'
 import { GoogleAccount } from './GoogleAccount'
+import { Nombre } from './Cana'
 import { LegalLinks } from './Legal'
 import { DuoIcon } from './DuoIcons'
 import { Cielo } from './Onboarding'
@@ -56,25 +57,25 @@ export function AuthScreen({ recovery = false, onRecoveryComplete }: Props) {
   }
 
   const title = recovery ? 'Crea una contraseña nueva' : view === 'crear' ? 'Crea tu cuenta' : view === 'recuperar' ? 'Recupera tu acceso' : 'Entra a tu cuenta'
-  const copy = recovery ? 'Usa 12 caracteres o más.' : view === 'crear' ? 'Necesitas el código que te pasó quien te invitó. Si ya usabas Bambú en este teléfono, se sube todo lo que tienes.' : view === 'recuperar' ? 'Escribe tu correo y te mandamos un enlace para poner una contraseña nueva.' : 'Con Google o con tu correo.'
+  const copy = recovery ? 'Usa 12 caracteres o más.' : view === 'crear' ? 'Gratis y en un minuto. Si ya usabas Bambú en este teléfono, se sube todo lo que tienes.' : view === 'recuperar' ? 'Escribe tu correo y te mandamos un enlace para poner una contraseña nueva.' : 'Con Google o con tu correo.'
   return <main className="d-auth ob-fondo">
     <Cielo />
     <section className="d-auth-card">
-      <div className="d-auth-brand"><img src="icon.svg" width="44" height="44" alt="" /><span className="d-auth-nombre">bambú</span></div>
+      <div className="d-auth-brand"><img src="icon.svg" width="44" height="44" alt="" /><Nombre className="d-auth-nombre" /></div>
       <h1>{title}</h1>
       <p className="d-auth-copy">{copy}</p>
-      {!recovery && view === 'entrar' && <>
+      {!recovery && view !== 'recuperar' && <>
         <div className="d-google-slot"><GoogleAccount onError={setError} /></div>
         <div className="d-auth-or"><span>o con tu correo</span></div>
       </>}
       {!recovery && view !== 'recuperar' && <div className="d-mode two" role="tablist">
         <button type="button" role="tab" aria-selected={view === 'entrar'} className={view === 'entrar' ? 'on' : ''} onClick={() => go('entrar')}>Entrar</button>
-        <button type="button" role="tab" aria-selected={view === 'crear'} className={view === 'crear' ? 'on' : ''} onClick={() => go('crear')}>Tengo invitación</button>
+        <button type="button" role="tab" aria-selected={view === 'crear'} className={view === 'crear' ? 'on' : ''} onClick={() => go('crear')}>Crear cuenta</button>
       </div>}
       <form className="d-auth-form" onSubmit={submit}>
         {!recovery && view === 'crear' && <>
           <label className="d-field">Tu nombre o apodo<input className="d-input" autoComplete="nickname" required maxLength={40} value={name} onChange={e => setName(e.target.value)} placeholder="Cómo te dicen" /></label>
-          <label className="d-field">Código de invitación<input className="d-input" autoComplete="off" autoCapitalize="characters" required maxLength={16} value={invite} onChange={e => setInvite(e.target.value)} placeholder="8 letras y números" /></label>
+          {invitado && <label className="d-field">Código de quien te invitó<input className="d-input" autoComplete="off" autoCapitalize="characters" maxLength={16} value={invite} onChange={e => setInvite(e.target.value)} placeholder="8 letras y números" /></label>}
         </>}
         {!recovery && <label className="d-field">Correo<input className="d-input" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} placeholder="tu@correo.com" /></label>}
         {(recovery || view !== 'recuperar') && <label className="d-field">{recovery ? 'Contraseña nueva' : 'Contraseña'}

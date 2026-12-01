@@ -49,8 +49,7 @@ export function GoogleAccount({ link = false, onError }: { link?: boolean; onErr
             setBusy(false)
             if (error) onError(isInviteRejection(error.message) ? GOOGLE_INVITE_MESSAGE : 'No pudimos entrar con Google. Prueba con tu correo y contraseña.')
           } })
-        const dark = document.documentElement.dataset.theme === 'dark'
-        id.renderButton(slot.current, { type: 'standard', theme: dark ? 'filled_black' : 'outline', size: 'large', text: 'continue_with', shape: 'pill', locale: 'es-419', width: Math.min(360, slot.current.clientWidth || 320) })
+          id.renderButton(slot.current, { type: 'standard', theme: 'filled_black', size: 'large', text: 'continue_with', shape: 'pill', locale: 'es-419', width: Math.min(360, slot.current.clientWidth || 320) })
         setGis('listo')
       } catch { if (alive) setGis('fallo') }
     })()

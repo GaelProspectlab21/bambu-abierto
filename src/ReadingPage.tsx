@@ -11,6 +11,7 @@ import { freshReading } from './lib/sesionLectura'
 import { plural } from './lib/text'
 import { LecturaHero, Librero, useRacha } from './RachaLectura'
 import type { RachaLectura } from './lib/rachaLectura'
+import { motivoLectura } from './lib/motivoLectura'
 
 type Commit = (update: (d: AppData) => AppData) => void
 type Props = { data: AppData; commit: Commit; onMessage: (text: string, undo?: () => void) => void }
@@ -34,6 +35,7 @@ export function ReadingPage(props: Props) {
   const tabs: [Tab, string][] = [['sesion', leyendo ? 'Leyendo' : 'Leer'], ...(modulesOf(props.data.settings).bible ? [['biblia', 'Biblia'] as [Tab, string]] : []), ['libros', 'Libros'], ['cronica', 'Crónica']]
   return <section className="d-page lectura">
     <LecturaHero r={r} />
+    <MotivoCard data={props.data} r={r} />
     {!leyendo && <div className="pagina-cta">
       <button type="button" className="d-btn green wide" onClick={() => { setTab('sesion'); setManual(null); props.commit(d => d.activeReading ? d : ({ ...d, activeReading: freshReading() })) }}>Empezar lectura</button>
       <button type="button" className="d-link" onClick={() => { setTab('sesion'); setManual(manual ? null : dateKey()) }}>Ya leí, registrar a mano</button>
@@ -278,3 +280,16 @@ function Chronicle({ data }: { data: AppData }) {
   </Card>
 }
 
+
+/** v14: tres motivos para volver mañana, con tus datos. */
+function MotivoCard({ data, r }: { data: AppData; r: RachaLectura }) {
+  const m = motivoLectura(data, dateKey(), r)
+  return <div className="d-card motivo-lectura crece">
+    <div className="motivo-tres">
+      <div><small>Esta semana</small><b>{m.semana.minutos}<span> de {m.semana.meta} min</span></b><span className="fin-pista"><i style={{ width: `${m.semana.pct}%` }} /></span></div>
+      <div><small>{m.enRecord ? 'Tu récord' : 'Para tu récord'}</small><b>{m.enRecord ? r.actual : m.record ? m.record.faltan : 1}<span> {m.enRecord ? (r.actual === 1 ? 'día, el mejor' : 'días, el mejor') : (m.record?.faltan ?? 1) === 1 ? 'día más' : 'días más'}</span></b></div>
+      <div><small>Este mes</small><b>{m.mes.leidos}<span> de 30 días</span></b></div>
+    </div>
+    <p className="motivo-frase">{m.frase}</p>
+  </div>
+}

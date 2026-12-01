@@ -1,4 +1,4 @@
-export const GOOGLE_INVITE_MESSAGE = 'Para entrar con Google primero crea tu cuenta con tu código de invitación. Luego la vinculas en Ajustes.'
+export const GOOGLE_INVITE_MESSAGE = 'No se pudo entrar con Google. Intenta otra vez o entra con tu correo.'
 
 export function oauthErrorUrl(href: string): { error: boolean; cleanHref: string } {
   const url = new URL(href)

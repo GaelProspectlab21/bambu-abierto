@@ -16,7 +16,7 @@ const seguro = lleno.slice(0, cierre) + '<g transform="translate(256 256) scale(
 
 const SALIDAS = [
   ['apple-touch-icon.png', lleno, 180, false],
-  ['apple-touch-icon-v2.png', lleno, 180, false],
+  ['apple-touch-icon-v3.png', lleno, 180, false],
   ['icon-192.png', svg, 192, true],
   ['icon-512.png', svg, 512, true],
   ['icon-maskable-512.png', seguro, 512, false],

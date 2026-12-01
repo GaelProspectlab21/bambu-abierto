@@ -32,9 +32,10 @@ export function BroteCard({ data, now }: { data: AppData; now: number }) {
   const say = useMemo(() => broteSays(data, now), [data, minuteBucket]) // eslint-disable-line react-hooks/exhaustive-deps
   const g = useMemo(() => game(data), [data])
   const [i, setI] = useState(0)
+  const [salta, setSalta] = useState(0)
   const line = say.lines[i % say.lines.length]
   return <section className={`card brote-card mood-${say.mood}`} aria-label="Brote, tu compañero">
-    <button className="brote-btn" onClick={() => { setI(n => n + 1); haptic(); playSound('pop') }} aria-label="Tocar a Brote para otro consejo"><BroteArt mood={say.mood} /></button>
+    <button className="brote-btn" onClick={() => { setI(n => n + 1); setSalta(n => n + 1); haptic(); playSound('pop') }} aria-label="Tocar a Brote para otro consejo"><BroteArt key={salta} mood={say.mood} energia={g.dayComplete ? 1 : .5} salta={salta > 0} /></button>
     <div className="bubble" aria-live="polite">
       <p key={line}>{line}</p>
       <small>{say.lines.length > 1 ? 'Toca a Brote para otro consejo.' : ''}</small>

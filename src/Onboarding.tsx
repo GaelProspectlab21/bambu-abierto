@@ -5,7 +5,7 @@ import { haptic } from './lib/haptic'
 import { Chips, Stepper, celebrate } from './ui'
 import { burst } from './juice'
 import type { Mood } from './lib/brote'
-import { HORAS_CEL, METAS, compromiso, habitosDe, modulosDe, reporteCel, type Meta } from './lib/bienvenida'
+import { HORAS_CEL, METAS, compromiso, habitosDe, modulosDe, type Meta } from './lib/bienvenida'
 import { playSound } from './lib/sounds'
 
 export type OnboardingResult = {
@@ -22,7 +22,7 @@ const CATALOG: { id: string; label: string; mark: string }[] = [
   { id: 'gratitud', label: 'Escribir tres gratitudes', mark: 'G' }, { id: 'ayudar', label: 'Ayudar a alguien', mark: 'Y' },
   { id: 'aprender', label: 'Aprender algo nuevo', mark: 'N' },
 ]
-type Step = 'wake' | 'edad' | 'cel' | 'reporte' | 'metas' | 'deporte' | 'despertar' | 'habits' | 'compromiso' | 'grow'
+type Step = 'wake' | 'edad' | 'cel' | 'metas' | 'deporte' | 'despertar' | 'habits' | 'compromiso' | 'grow'
 const DIAS: [number, string][] = [[1, 'Lun'], [2, 'Mar'], [3, 'Mié'], [4, 'Jue'], [5, 'Vie'], [6, 'Sáb'], [0, 'Dom']]
 const ESTRELLAS = [[12, 18, 0], [26, 9, 1.1], [41, 22, 2.3], [58, 12, .6], [73, 25, 1.7], [86, 10, 2.9], [92, 30, .3], [18, 34, 2.1], [64, 36, 1.4], [35, 40, 3.2]]
 /** El cielo de la bienvenida: estrellas de noche y, con dia, el amanecer que sale cuando despiertas a Brote. */
@@ -32,7 +32,7 @@ export function Cielo({ dia = false }: { dia?: boolean }) {
 
 /**
  * La bienvenida personalizada (v11): despiertas a Brote, le cuentas de ti en preguntas de un toque,
- * ves tu reporte, eliges qué quieres cambiar (eso enciende los módulos) y te comprometes
+ * eliges qué quieres cambiar (eso enciende los módulos) y te comprometes
  * manteniendo presionado. Modo competir: nombre, edad y metas, y adentro.
  */
 export function Onboarding({ initialName, onComplete }: Props) {
@@ -49,7 +49,6 @@ export function Onboarding({ initialName, onComplete }: Props) {
   const [desp, setDesp] = useState(false)
   const [picked, setPicked] = useState<string[]>(['cama'])
   const [custom, setCustom] = useState('')
-  const [ticks, setTicks] = useState(0)
   const [anim, setAnim] = useState<'' | 'despierta'>('')
   const [competir, setCompetir] = useState(false)
   const [firme, setFirme] = useState(0)
@@ -57,13 +56,12 @@ export function Onboarding({ initialName, onComplete }: Props) {
   // El id del hábito propio se fija una vez: si cambiara en cada pantalla, el primer voto apuntaría a otro.
   const [customId] = useState(() => `h-${makeId().slice(0, 8)}`)
   const flow: Step[] = competir ? ['wake', 'edad', 'metas']
-    : ['wake', 'edad', 'cel', 'reporte', 'metas', ...(modules.training ? ['deporte' as Step] : []), 'despertar', 'habits', 'compromiso']
+    : ['wake', 'edad', 'cel', 'metas', ...(modules.training ? ['deporte' as Step] : []), 'despertar', 'habits', 'compromiso']
   const index = flow.indexOf(step)
   const go = (next: Step) => { haptic(10); setStep(next) }
   const forward = () => go(flow[index + 1] ?? 'grow')
   const back = () => go(index > 0 ? flow[index - 1] : 'wake')
   const horas = HORAS_CEL.find(h => h.id === cel)?.horas ?? 3
-  const rep = reporteCel(horas, sinEdad ? undefined : age)
 
   function toggleMeta(m: Meta) {
     const next = metas.includes(m) ? metas.filter(x => x !== m) : [...metas, m]
@@ -110,22 +108,14 @@ export function Onboarding({ initialName, onComplete }: Props) {
     modules.training ? (dias.length ? `Entreno que respeta tus ${dias.length} ${dias.length === 1 ? 'día' : 'días'} de deporte` : 'Tu entreno de la semana') : 'Sin entreno por ahora',
     desp && modules.training ? `Despertador de lagartijas a las ${wake}` : `Tu hora de despertar: ${wake}`,
   ]
-  // "Plantando tu bambú": cada línea se palomea sola y al final entras.
-  useEffect(() => {
-    if (step !== 'grow') return
-    if (ticks >= checklist.length) {
-      const t = window.setTimeout(() => {
-        if (competir) celebrate({ kind: 'rank', title: `¡A competir${name.trim() ? `, ${name.trim()}` : ''}!`, text: 'Agrega a tus amigos en Amigos y reta a quien quieras.', image: 'img/rango-02-brote.svg' })
-        else celebrate({ kind: 'rank', title: `Ya echaste raíz${name.trim() ? `, ${name.trim()}` : ''}.`, text: 'Tu bambú ya está plantado. Lo que repites echa raíces.', image: 'img/rango-02-brote.svg' })
-        onComplete({ name: name.trim(), modules, habits: competir ? [] : habits(), firstVotes: [], competir, age: sinEdad ? undefined : age, sinEdad: sinEdad || undefined,
-          metas, wake, despertador: desp && modules.training, deporteDias: dias, horasCel: cel ? horas : undefined })
-      }, 500)
-      return () => window.clearTimeout(t)
-    }
-    const t = window.setTimeout(() => { haptic(12); setTicks(n => n + 1) }, 330)
-    return () => window.clearTimeout(t)
-  }, [step, ticks]) // eslint-disable-line react-hooks/exhaustive-deps
-
+  // v14: antes "Plantando tu bambú" palomeaba solo cada 330 ms, una carga de mentiras que se veía hecha
+  // por IA. Ahora es el resumen de verdad: lo lees, cada renglón crece por nudos y entras cuando quieras.
+  const entrar = () => {
+    if (competir) celebrate({ kind: 'rank', title: `¡A competir${name.trim() ? `, ${name.trim()}` : ''}!`, text: 'Agrega a tus amigos en Amigos y reta a quien quieras.', image: 'img/rango-02-brote.svg' })
+    else celebrate({ kind: 'rank', title: `Ya echaste raíz${name.trim() ? `, ${name.trim()}` : ''}.`, text: 'Tu bambú ya está plantado. Lo que repites echa raíces.', image: 'img/rango-02-brote.svg' })
+    onComplete({ name: name.trim(), modules, habits: competir ? [] : habits(), firstVotes: [], competir, age: sinEdad ? undefined : age, sinEdad: sinEdad || undefined,
+      metas, wake, despertador: desp && modules.training, deporteDias: dias, horasCel: cel ? horas : undefined })
+  }
   if (step === 'wake') return <main className={`ob ob-wake ${despierto ? 'awake' : 'asleep'}`} onClick={despierto ? undefined : wakeUp}>
     <Cielo />
     <button type="button" className={`ob-mascot ${anim}`} onClick={wakeUp} aria-label={despierto ? 'Brote despierto' : 'Despertar a Brote'}><BroteArt mood={mood} size={176} /></button>
@@ -163,14 +153,6 @@ export function Onboarding({ initialName, onComplete }: Props) {
         <p className="ob-copy">Sin juzgar. Si no sabes, búscalo en Ajustes del iPhone, Tiempo en pantalla.</p>
         <div className="ob-options">{HORAS_CEL.map(h => <button key={h.id} type="button" className={`ob-option ${cel === h.id ? 'on' : ''}`} aria-pressed={cel === h.id} onClick={() => { haptic(8); setCel(h.id) }}><strong>{h.label}</strong></button>)}</div>
       </>}
-      {step === 'reporte' && <div className="ob-reporte">
-        <span className="ob-mini"><BroteArt mood="calma" size={84} /></span>
-        <h1 className="ob-q">Tu reporte{primero ? `, ${primero}` : ''}</h1>
-        <p className="ob-copy">Si sigues igual hasta los 80, son</p>
-        <p className="ob-big"><b>{rep.anos.toLocaleString('es-MX')}</b> años</p>
-        <p className="ob-copy">de tu vida mirando una pantalla.</p>
-        <p className="ob-good">La buena: con <b>una hora menos al día</b> recuperas <b>{rep.recuperas.toLocaleString('es-MX')} años</b> para lo que sí quieres. Para eso es bambú.</p>
-      </div>}
       {step === 'metas' && <>
         <span className="ob-mini"><BroteArt mood="feliz" size={84} /></span>
         <h1 className="ob-q">¿Qué quieres cambiar?</h1>
@@ -216,12 +198,13 @@ export function Onboarding({ initialName, onComplete }: Props) {
       </div>}
       {step === 'grow' && <div className="ob-grow">
         <span className="ob-seed grown"><BroteArt mood="orgulloso" size={170} /></span>
-        <h1 className="ob-q">{competir ? 'Preparando tu zona' : 'Plantando tu bambú'}</h1>
-        <ul className="ob-checklist">{checklist.map((c, i) => <li key={c} className={i < ticks ? 'done' : ''}><i aria-hidden="true">{i < ticks ? '✓' : ''}</i>{c}</li>)}</ul>
+        <h1 className="ob-q">Así queda tu bambú{primero ? `, ${primero}` : ''}</h1>
+        <ul className="ob-checklist crece-nudos">{checklist.map(c => <li key={c} className="done"><i aria-hidden="true">✓</i>{c}</li>)}</ul>
+        <button type="button" className="primary-button wide" onClick={entrar}>Entrar <span>→</span></button>
       </div>}
     </section>
     {step !== 'grow' && step !== 'compromiso' && <footer className="ob-foot">
-      <button type="button" className="primary-button wide" disabled={!puedeSeguir} onClick={forward}>{index === flow.length - 1 ? 'Listo' : step === 'reporte' ? 'Quiero recuperarlos' : 'Continuar'} <span>→</span></button>
+      <button type="button" className="primary-button wide" disabled={!puedeSeguir} onClick={forward}>{index === flow.length - 1 ? 'Listo' : 'Continuar'} <span>→</span></button>
     </footer>}
   </main>
 }

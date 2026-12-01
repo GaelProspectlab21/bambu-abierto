@@ -14,6 +14,9 @@ import { despertadorDe, logDespertar } from './lib/despertador'
 import { PageVerse } from './PageExtras'
 import { StatsBar } from './DuoTop'
 import { DuoIcon, type DuoIconName } from './DuoIcons'
+import { Sheet } from './Sheet'
+import { Nombre } from './Cana'
+import { repartirBarra } from './lib/barra'
 import { activeHabits, dateKey, EMPTY_DATA, modulesOf, type AppData } from './lib/model'
 import { bedAction, nfcServerAction, trainingAction } from './lib/nfcActions'
 import { supabase } from './lib/supabase'
@@ -58,6 +61,7 @@ const MiRutina = lazy(() => import('./MiRutina').then(m => ({ default: m.MiRutin
 const TareasSimple = lazy(() => import('./TareasSimple').then(m => ({ default: m.TareasSimple })).catch(e => siFaltaArchivo(e)))
 const JardinPage = lazy(() => import('./Jardin').then(m => ({ default: m.JardinPage })).catch(e => siFaltaArchivo(e)))
 const AjustesSimple = lazy(() => import('./AjustesSimple').then(m => ({ default: m.AjustesSimple })).catch(e => siFaltaArchivo(e)))
+const FinanzasPage = lazy(() => import('./FinanzasPage').then(m => ({ default: m.FinanzasPage })).catch(e => siFaltaArchivo(e)))
 const CandadoPage = lazy(() => import('./Candado').then(m => ({ default: m.CandadoPage })).catch(e => siFaltaArchivo(e)))
 const Cargando = () => <p className="d-hint">Cargando</p>
 const VERSION = (() => { try { return new URL(import.meta.url).pathname.split('/').pop() ?? '' } catch { return '' } })()
@@ -67,7 +71,7 @@ import { votesOn } from './lib/identity'
 function alHoy() { requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector('.d-unit2.today')?.scrollIntoView({ block: 'start', behavior: 'auto' }))) }
 const NAV: { id: Section; icon: DuoIconName; label: string }[] = [
   { id: 'Hoy', icon: 'casa', label: 'Hoy' }, { id: 'Entrenar', icon: 'pesa', label: 'Entrenar' }, { id: 'Tareas', icon: 'lista', label: 'Tareas' }, { id: 'Lectura', icon: 'libro', label: 'Lectura' },
-  { id: 'Comida', icon: 'plato', label: 'Comida' },
+  { id: 'Comida', icon: 'plato', label: 'Comida' }, { id: 'Finanzas', icon: 'cartera', label: 'Finanzas' },
   { id: 'Historial', icon: 'planta', label: 'Jardín' }, { id: 'Amigos', icon: 'amigos', label: 'Amigos' }, { id: 'Ajustes', icon: 'engrane', label: 'Ajustes' },
 ]
 // ?estirar=noche (o =manana, o solo ?estirar para la que toque por la hora): una etiqueta NFC junto a la cama abre el estiramiento.
@@ -100,7 +104,7 @@ const BOOT_CANDADO: string | null = (() => {
   return app
 })()
 /** ?ir=lectura abre esa sección (lo usan los avisos push). */
-const IR: Record<string, Section> = { comida: 'Comida', noche: 'Noche', hoy: 'Hoy', lectura: 'Lectura', entrenar: 'Entrenar', enfoque: 'Enfoque', tareas: 'Tareas', ajustes: 'Ajustes', jardin: 'Historial', amigos: 'Amigos', duelos: 'Entrenar', retos: 'Entrenar', redes: 'Entrenar' }
+const IR: Record<string, Section> = { comida: 'Comida', noche: 'Noche', hoy: 'Hoy', lectura: 'Lectura', entrenar: 'Entrenar', enfoque: 'Enfoque', tareas: 'Tareas', ajustes: 'Ajustes', jardin: 'Historial', amigos: 'Amigos', finanzas: 'Finanzas', duelos: 'Entrenar', retos: 'Entrenar', redes: 'Entrenar' }
 let bootFocus = false
 function sectionFromUrl(): Section {
   const url = new URL(window.location.href)
@@ -447,6 +451,7 @@ export default function App() {
   }, [data, ready])
 
   const [focusOpen, setFocusOpen] = useState(bootFocus)
+  const [masAbierto, setMasAbierto] = useState(false)
   const [focusPreset, setFocusPreset] = useState<Preset | null>(null)
   const [focusKey, setFocusKey] = useState(0)
   const go = useCallback((target: Section) => { const next: Section = target === 'Enfoque' ? 'Tareas' : target; setFocusOpen(target === 'Enfoque'); setSection(next); setLost(false); window.scrollTo({ top: 0 }); if (next === 'Hoy') alHoy() }, [])
@@ -630,15 +635,17 @@ export default function App() {
   const mods = modulesOf(data.settings)
   // v9: Noche vuelve (la vara de Gael), Lectura abre también con solo Biblia, Amigos espera a que lo social esté en Supabase.
   const competir = esCompetir(data.settings)
-  const allowed = (id: Section) => competir && (OCULTAS_EN_COMPETIR as readonly string[]).includes(id) ? false : id === 'Lectura' ? mods.reading || mods.bible : id === 'Entrenar' ? mods.training : id === 'Tareas' ? mods.focus : id === 'Comida' ? mods.food : id === 'Amigos' ? amigosListo : id !== 'Hábitos' && id !== 'Enfoque'
+  const allowed = (id: Section) => competir && (OCULTAS_EN_COMPETIR as readonly string[]).includes(id) ? false : id === 'Lectura' ? mods.reading || mods.bible : id === 'Entrenar' ? mods.training : id === 'Tareas' ? mods.focus : id === 'Comida' ? mods.food : id === 'Finanzas' ? mods.money !== false : id === 'Amigos' ? amigosListo : id !== 'Hábitos' && id !== 'Enfoque'
   const nav = NAV.filter(n => allowed(n.id))
   const tabs = nav.filter(n => n.id !== 'Ajustes')
   const page: Section = allowed(section) ? section : inicioDe(data.settings, tabs.map(t => t.id))
   const labelOf = (id: Section) => NAV.find(n => n.id === id)?.label ?? id
+  const { visibles, enMas } = repartirBarra(tabs.map(t => t.id), data.settings.barra)
+  const navDe = (id: Section) => NAV.find(n => n.id === id)!
   const live = { Tareas: !!data.activeFocus, Lectura: !!data.activeReading, Entrenar: !!(data.activeWorkout && !data.activeWorkout.endedAt), Amigos: nuevosAmigos > 0 } as Partial<Record<Section, boolean>>
   return <div className="shell d-shell">
     <aside className="side">
-      <button className="brand" onClick={() => go('Hoy')}><img src="icon.svg" width="38" height="38" alt="" /><span>bambú</span></button>
+      <button className="brand" onClick={() => go('Hoy')}><img src="icon.svg" width="38" height="38" alt="" /><Nombre /></button>
       <nav className="side-nav" aria-label="Secciones">{nav.map(n => <button key={n.id} className={page === n.id ? 'side-item on' : 'side-item'} aria-current={page === n.id ? 'page' : undefined} onClick={() => go(n.id)}><DuoIcon name={n.icon} size={32} />{n.label}{live[n.id] && <i className="live-dot" aria-label="en curso" />}</button>)}</nav>
       {pill()}
     </aside>
@@ -662,6 +669,7 @@ export default function App() {
               </section>
             : <TareasSimple data={data} commit={commit} onFocus={t => { setFocusPreset(t ? { task: t.text, taskId: t.id } : null); setFocusKey(k => k + 1); setFocusOpen(true); window.scrollTo({ top: 0 }) }} />)}
           {page === 'Comida' && <FoodPage data={data} commit={commit} onMessage={message} />}
+          {page === 'Finanzas' && <FinanzasPage data={data} commit={commit} onMessage={message} />}
           {page === 'Historial' && <JardinPage data={data} />}
           {page === 'Amigos' && <AmigosSimple data={data} onMessage={message} />}
           {page === 'Ajustes' && <AjustesSimple data={data} commit={commit} onMessage={message} cloud={cloudConfigured} onExport={exportBackup} onImport={f => void importBackup(f)} onSignOut={() => void signOut()} onDelete={deleteEverything} />}
@@ -671,7 +679,13 @@ export default function App() {
         <footer className="foot">Lo que repites echa raíces.</footer>
       </div>
     </main>
-    <nav className="bottom-nav d-nav" aria-label="Secciones principales">{tabs.map(n => <button key={n.id} className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} aria-label={n.label} onClick={() => go(n.id)}><DuoIcon name={n.icon} size={34} /><span>{n.label}</span>{live[n.id] && <i className="live-dot" />}</button>)}</nav>
+    <nav className={`bottom-nav d-nav n${visibles.length + (enMas.length ? 1 : 0)}`} aria-label="Secciones principales">{visibles.map(navDe).map(n => <button key={n.id} className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} aria-label={n.label} onClick={() => go(n.id)}><DuoIcon name={n.icon} size={34} /><span>{n.label}</span>{live[n.id] && <i className="live-dot" />}</button>)}
+      {enMas.length > 0 && <button type="button" className={enMas.includes(page) || page === 'Ajustes' ? 'on' : ''} aria-label="Más secciones" aria-haspopup="dialog" onClick={() => setMasAbierto(true)}><DuoIcon name="menu" size={34} /><span>Más</span>{enMas.some(id => live[id]) && <i className="live-dot" />}</button>}
+    </nav>
+    {masAbierto && <Sheet title="Más" onClose={() => setMasAbierto(false)}>
+      <div className="mas-lista crece-nudos">{[...enMas.map(navDe), navDe('Ajustes')].map(n => <button key={n.id} type="button" className={`mas-item ${page === n.id ? 'on' : ''}`} onClick={() => { setMasAbierto(false); go(n.id) }}><DuoIcon name={n.icon} size={36} /><span>{n.label}</span>{live[n.id] && <i className="live-dot" />}</button>)}</div>
+      <button type="button" className="d-link" onClick={() => { setMasAbierto(false); go('Ajustes'); requestAnimationFrame(() => document.getElementById('tu-barra')?.scrollIntoView({ block: 'center' })) }}>Elegir qué va en la barra</button>
+    </Sheet>}
     <AudioMiniPlayer />
     <StretchHost data={data} commit={commit} onMessage={message} boot={BOOT_STRETCH} />
     <CelebrationLayer />
