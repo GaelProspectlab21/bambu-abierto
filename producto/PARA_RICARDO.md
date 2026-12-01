@@ -1,8 +1,21 @@
 # Para Ricardo: la versión definitiva (30 de noviembre)
 
-Kiki, ya hay **un solo Bambú y un solo link**: https://bambu-personal-gael.vercel.app
+Kiki, ya hay **un solo Bambú y un solo link**: https://mibambu.vercel.app (también abre en https://bambu-personal-gael.vercel.app, es la misma app).
 
 Gael votó en tu página "Bambú lado a lado" y con eso se armó la mezcla. Todo está en el PR #8.
+
+## Lo que te toca, en orden
+
+Todo está en la [lista con la etiqueta ricardo](https://github.com/GaelProspectlab21/bambu-abierto/issues?q=is%3Aopen+label%3Aricardo). Cada issue trae sus pasos y cuándo está listo.
+
+1. [ ] Acepta la invitación de colaborador: #12 (urgente, sin esto no puedes aprobar).
+2. [ ] Trae tus datos de tu versión al link único: #13.
+3. [ ] Haz que `tuagentedeia.com/bambu` mande al link único: #14 (después del 2).
+4. [ ] Usa la v14 unos días y abre issues de lo que no te guste: #18.
+5. [ ] Siguiente tanda, tu idea: Retos de ejercicio con amigos: #15. El servidor ya existe, falta la entrada en Entrenar con el estilo nuevo.
+6. [ ] Para calentar con el flujo nuevo (fáciles): contraste de Comida a 320 px #16 y cuadros del Jardín #17.
+
+Cuando cierres uno, en tu PR escribe `Cierra #13` (con su número) y el issue se cierra solo al fusionar.
 
 ## Lo tuyo que entró
 
