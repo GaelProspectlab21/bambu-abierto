@@ -27,7 +27,7 @@ const { normalizeData, EMPTY_DATA } = moduleOf('model')
   assert.equal(L.salidaLlave('pase', { hasta: 'ayer' }), null)
   assert.equal(L.salidaLlave('widget', { estado: [] }), null)
   const widget = L.salidaLlave('widget', { user_id: 'secreto', estado: { dia: '2026-11-25', rutina: 'Lista', racha: 3, nivel: 2, xpHoy: 20, meta: 100, minutos: -4, correo: 'privado' } })
-  assert.deepEqual(widget, { fields: { dia: { stringValue: '2026-11-25' }, rutina: { stringValue: 'Lista' }, racha: { integerValue: '3' }, nivel: { integerValue: '2' }, xpHoy: { integerValue: '20' }, meta: { integerValue: '100' }, minutos: { integerValue: '0' } } })
+  assert.deepEqual(widget, { fields: { dia: { stringValue: '2026-11-25' }, rutina: { stringValue: 'Lista' }, racha: { integerValue: '3' }, nivel: { integerValue: '2' }, xpHoy: { integerValue: '20' }, meta: { integerValue: '100' }, minutos: { integerValue: '0' }, retos: { integerValue: '0' } } })
   assert.doesNotMatch(JSON.stringify(widget), /secreto|privado|correo|user_id/)
   console.log('PASA v9 lectura por llave: validación, formato y minimización')
 }
@@ -159,13 +159,261 @@ ok('v9 lectura por llave: validación, formato y minimización')
 }
 
 {
-  const { soundAllowed, SOUND_NOTES } = moduleOf('sounds')
-  for (const preference of [null, '0', 'garbage']) assert.equal(soundAllowed(preference, false, false, false), false)
-  assert.equal(soundAllowed('1', false, false, false), true)
+  const { soundAllowed, SCORES, SCALE, comboStep, completeScore, COMBO_WINDOW, STALE_MS, primeSounds } = moduleOf('sounds')
+  // v10.3.1: la tarjeta de audio de una laptop tardó 609 ms en despertar; con 250 ms el primer premio se perdía.
+  assert.ok(STALE_MS >= 1000, 'la guarda de retraso no puede tirar el primer sonido')
+  assert.equal(typeof primeSounds, 'function')
+  // v10.3: encendido salvo que lo apagues; nunca con la app escondida, interrumpida o con audio sonando.
+  for (const preference of [null, '1', 'garbage']) assert.equal(soundAllowed(preference, false, false, false), true)
+  assert.equal(soundAllowed('0', false, false, false), false)
   for (const flags of [[true,false,false], [false,true,false], [false,false,true]]) assert.equal(soundAllowed('1', ...flags), false)
-  assert.deepEqual(Object.keys(SOUND_NOTES), ['tap','complete','streak','level','error'])
-  assert.equal(new Set(Object.values(SOUND_NOTES).map(x => x.join(','))).size, 5)
-  ok('v8 sonido: consentimiento, interrupciones y cinco motivos')
+  // Cada momento suena distinto y toda nota cae dentro de la escala.
+  const scores = Object.values(SCORES)
+  assert.equal(new Set(scores.map(x => JSON.stringify(x))).size, scores.length)
+  for (const score of scores) for (const [, degree, at] of score) { assert.ok(degree >= 0 && degree < SCALE.length); assert.ok(at >= 0 && at < 3) }
+  // El impulso: marcas seguidas suben un grado, con tope; tras la ventana vuelve a empezar.
+  let step = -1, at = -Infinity
+  const climb = []
+  for (let i = 0; i < 12; i++) { step = comboStep(step, at, i * 1000); at = i * 1000; climb.push(step) }
+  assert.deepEqual(climb.slice(0, 4), [0, 1, 2, 3])
+  assert.equal(Math.max(...climb), SCALE.length - 4)
+  assert.equal(comboStep(5, 0, COMBO_WINDOW + 1), 0)
+  for (let s = 0; s <= SCALE.length - 4; s++) for (const [, degree] of completeScore(s)) assert.ok(degree < SCALE.length, `grado ${degree} fuera de escala`)
+  assert.equal(completeScore(0).length, 1)
+  assert.equal(completeScore(5).length, 2, 'en racha suma la campana')
+  ok('v10.3 sonido: encendido por defecto, interrupciones, partituras en escala e impulso con tope')
+}
+
+{
+  const { holdCues, transitionCue, variedSteps } = moduleOf('stretch')
+  const { SCORES } = moduleOf('sounds')
+  // v11.5: el estiramiento cuenta 3, 2, 1 una sola vez aunque el reloj salte de 250 en 250 ms.
+  let prev = 30, all = []
+  for (let left = 30; left >= -0.25; left -= 0.25) { all.push(...holdCues(prev, left, 30, 'static')); prev = left }
+  assert.deepEqual(all, ['breathe', 'count', 'count', 'count'])
+  // Un salto grande (el teléfono se durmió) no se come la cuenta: cruza los tres umbrales.
+  assert.deepEqual(holdCues(5, 0, 30, 'static'), ['count', 'count', 'count'])
+  // Las dinámicas y las cortas no llevan soplo; una de 2 s no cuenta un 3 que no existe.
+  assert.deepEqual(holdCues(16, 14, 30, 'dynamic'), [])
+  assert.deepEqual(holdCues(2, 0, 2, 'static'), ['count'])
+  // Mismo estiramiento del otro lado: suena del lado que toca. Postura nueva: campanita.
+  const izq = { name: 'Cuádriceps', side: 'Lado izquierdo' }, der = { name: 'Cuádriceps', side: 'Lado derecho' }
+  assert.equal(transitionCue(izq, der), 'sideR')
+  assert.equal(transitionCue(der, izq), 'sideL')
+  assert.equal(transitionCue(der, { name: 'Gato y vaca' }), 'pose')
+  assert.ok(SCORES.sideL.every(n => n[4] < 0) && SCORES.sideR.every(n => n[4] > 0), 'cada lado suena de su oído')
+  const steps = variedSteps('noche', '2026-11-27')
+  for (let k = 1; k < steps.length; k++) assert.ok(['sideL', 'sideR', 'pose'].includes(transitionCue(steps[k - 1], steps[k])))
+  ok('v11.5 estiramiento con sonido: cuenta 3 2 1, soplo a la mitad y el lado en su oído')
+}
+
+{
+  // v11.5: la cuenta dueña invita desde Ajustes; el enlace trae el código y no arrastra lo que había en la URL.
+  const { mensajeInvitacion } = moduleOf('invitar')
+  const m = mensajeInvitacion('AB23CD45', 'https://bambu-personal-gael.vercel.app/?ir=ajustes#x')
+  assert.match(m, /https:\/\/bambu-personal-gael\.vercel\.app\/\?invita=AB23CD45 /)
+  assert.doesNotMatch(m, /ir=ajustes|#x/)
+  assert.match(m, /AB23CD45\. Sirve una vez/)
+  assert.doesNotMatch(m, /—| - |\.\.\./, 'puntuación humana')
+  ok('v11.5 invitar: enlace limpio con el código puesto')
+}
+
+{
+  // v12: una mano a la vez. La serie espera las dos manos y cuenta la más débil.
+  const { juntarManos, unaManoPorDefecto } = moduleOf('unaMano')
+  assert.deepEqual(juntarManos(40, 35, 's'), { value: 35, note: 'Por mano: primera 40 s, segunda 35 s' })
+  assert.equal(juntarManos(12, 15, 'reps').value, 12)
+  assert.equal(unaManoPorDefecto({ id: 'backpack-hold', slot: 'agarre' }), true)
+  assert.equal(unaManoPorDefecto({ id: 'row-backpack-1arm', slot: 'jalon' }), true)
+  assert.equal(unaManoPorDefecto({ id: 'pushup', slot: 'empuje' }), false)
+  ok('v12 una mano a la vez: espera las dos y guarda la más débil')
+}
+
+{
+  // v12: tareas para cualquier día. La tira arranca hoy, cruza meses sin saltarse días.
+  const { proximosDias, moverTarea } = moduleOf('tareas')
+  const t = proximosDias('2026-11-27', 14)
+  assert.equal(t.length, 14)
+  assert.deepEqual(t.slice(0, 3).map(d => d.nombre), ['hoy', 'mañ', 'dom'])
+  assert.equal(t[4].day, '2026-12-01'); assert.equal(t[4].num, 1)
+  const d0 = { ...EMPTY_DATA, tasks: [{ id: 'a', text: 'x', status: 'pending', updatedAt: 1 }] }
+  assert.equal(moverTarea(d0, 'a', '2026-12-10').tasks[0].dueDate, '2026-12-10')
+  ok('v12 tareas: tira de 14 días y mover a cualquier fecha')
+}
+
+{
+  // v13: tareas que se repiten (cada semana, cada 2 semanas, cada mes) y la vista de Hoy.
+  const T = moduleOf('tareas')
+  const { dateKey } = moduleOf('model')
+  const { shiftDay } = moduleOf('jardin')
+  assert.equal(T.sumarRepite('2026-11-28', 'semana'), '2026-12-05')
+  assert.equal(T.sumarRepite('2026-11-28', 'quincena'), '2026-12-12')
+  assert.equal(T.sumarRepite('2026-01-31', 'mes'), '2026-02-28', 'el 31 cae en el último día de un mes corto')
+  assert.equal(T.sumarRepite('2026-12-15', 'mes'), '2027-01-15', 'cruza el año')
+  const tarea = (extra = {}) => ({ id: 'a', text: 'Limpiar un cajón', status: 'pending', minutes: 25, level: null, updatedAt: 1, notes: '', project: '', subtasks: [{ id: 's', text: 'sacar todo', done: true }], dueDate: '2026-11-28', repite: 'semana', ...extra })
+  const d0 = { ...EMPTY_DATA, tasks: [tarea()] }
+  // A tiempo: nace la del próximo sábado con id fijo, sin sapo y con subtareas sin palomear.
+  const d1 = T.alternarTarea(d0, 'a', '2026-11-28', 5)
+  const sig = d1.tasks.find(t => t.id === 'a@2026-12-05')
+  assert.ok(sig, 'nace la siguiente vez')
+  assert.equal(sig.status, 'pending'); assert.equal(sig.dueDate, '2026-12-05'); assert.equal(sig.serie, 'a'); assert.equal(sig.repite, 'semana')
+  assert.equal(sig.subtasks[0].done, false)
+  assert.equal(d1.tasks.find(t => t.id === 'a').status, 'done'); assert.equal(d1.tasks.find(t => t.id === 'a').completedOn, '2026-11-28')
+  // Tarde (la del sábado 21 hecha el 28) o antes (hecha el jueves): sigue cayendo en sábado y después del día en que la hiciste.
+  assert.equal(T.proximaVez(tarea({ dueDate: '2026-11-21' }), '2026-11-28'), '2026-12-05')
+  assert.equal(T.proximaVez(tarea({ dueDate: '2026-11-21' }), '2026-11-24'), '2026-11-28')
+  assert.equal(T.proximaVez(tarea(), '2026-11-26'), '2026-12-05')
+  assert.equal(T.proximaVez(tarea({ dueDate: undefined }), '2026-11-28'), '2026-12-05', 'sin fecha cuenta desde el día en que la hiciste')
+  // La serie sigue con el mismo id base: la tercera vez es a@2026-12-12, no a@2026-12-05@2026-12-12.
+  const d2 = T.alternarTarea(d1, 'a@2026-12-05', '2026-12-05', 6)
+  assert.ok(d2.tasks.some(t => t.id === 'a@2026-12-12'))
+  // Deshacer se lleva la siguiente vez; volver a marcar la revive sin duplicarla.
+  const d3 = T.alternarTarea(d1, 'a', '2026-11-28', 7)
+  assert.equal(d3.tasks.find(t => t.id === 'a').status, 'pending')
+  assert.equal(d3.tasks.find(t => t.id === 'a@2026-12-05').status, 'archived')
+  const d4 = T.alternarTarea(d3, 'a', '2026-11-28', 8)
+  assert.equal(d4.tasks.filter(t => t.id === 'a@2026-12-05').length, 1)
+  assert.equal(d4.tasks.find(t => t.id === 'a@2026-12-05').status, 'pending')
+  // Marcar dos veces la misma en una sola llamada no duplica; una que no se repite no deja nada.
+  assert.equal(T.completarTareas(d0.tasks, ['a', 'a'], '2026-11-28', 9).length, 2)
+  assert.equal(T.completarTareas([tarea({ repite: undefined })], ['a'], '2026-11-28', 9).length, 1)
+  // Repetir pide fecha; quitarlo borra el campo.
+  const sinFecha = { ...EMPTY_DATA, tasks: [tarea({ repite: undefined, dueDate: undefined })] }
+  const r1 = T.repetirTarea(sinFecha, 'a', 'mes', '2026-11-28', 10)
+  assert.equal(r1.tasks[0].repite, 'mes'); assert.equal(r1.tasks[0].dueDate, '2026-11-28')
+  assert.equal('repite' in T.repetirTarea(r1, 'a', undefined, '2026-11-28', 11).tasks[0], false)
+  // La forma nueva sobrevive a la limpieza (app y servidor usan normalizeTasks); la vieja sigue entrando sin el campo.
+  const { normalizeTasks } = moduleOf('personal')
+  const [n1] = normalizeTasks([{ ...sig }])
+  assert.equal(n1.repite, 'semana'); assert.equal(n1.serie, 'a')
+  const [n2] = normalizeTasks([{ id: 'b', text: 'vieja', status: 'pending', repite: 'diario', serie: 3 }])
+  assert.equal('repite' in n2, false); assert.equal('serie' in n2, false)
+  const { toRecords, applyRecords } = moduleOf('records')
+  const ida = applyRecords(EMPTY_DATA, toRecords({ ...EMPTY_DATA, tasks: [sig] }))
+  assert.equal(ida.tasks[0].repite, 'semana', 'el registro de la nube conserva la repetición')
+  // Cerrar un bloque de enfoque con una tarea que se repite también deja lista la siguiente vez.
+  const B = moduleOf('bloque')
+  const hoy = dateKey()
+  let b = B.startBlock({ ...EMPTY_DATA, tasks: [tarea({ dueDate: hoy })] }, [{ id: 'a', text: 'Limpiar un cajón' }], 25, 1000)
+  b = B.toggleItem(b, `${B.TASK_ID}a`)
+  b = B.closeBlock(b, { score: 4 }, 2000)
+  assert.equal(b.tasks.find(t => t.id === 'a').status, 'done')
+  assert.ok(b.tasks.some(t => t.id === `a@${shiftDay(hoy, 7)}` && t.status === 'pending'), 'el bloque deja la siguiente vez')
+  // Hoy: sapo, atrasadas y lo de hoy. Todas: separadores en orden.
+  assert.equal(T.esDeHoy(tarea({ dueDate: '2026-11-29' }), '2026-11-28'), false)
+  assert.equal(T.esDeHoy(tarea({ dueDate: '2026-11-20' }), '2026-11-28'), true)
+  assert.equal(T.esDeHoy(tarea({ dueDate: undefined, sapo: '2026-11-28' }), '2026-11-28'), true)
+  const gs = T.enGrupos([tarea({ id: '1', dueDate: undefined }), tarea({ id: '2', dueDate: '2026-12-20' }), tarea({ id: '3', dueDate: '2026-11-29' }), tarea({ id: '4', dueDate: '2026-11-20' }), tarea({ id: '5', dueDate: '2026-11-26' }), tarea({ id: '6', dueDate: '2026-11-27' })], '2026-11-26')
+  assert.deepEqual(gs.map(g => g.titulo), ['Atrasadas', 'Hoy', 'Mañana', 'Esta semana', 'Más adelante', 'Sin fecha'])
+  assert.deepEqual(gs.map(g => g.tareas.map(t => t.id).join()), ['4', '5', '6', '3', '2', '1'])
+  assert.equal(T.cuandoToca(tarea({ dueDate: '2026-11-26' }), '2026-11-28', d => `jue ${d.slice(8)}`), 'Cada semana, atrasada, jue 26')
+  assert.equal(T.cuandoToca(tarea(), '2026-11-28', d => d), 'Cada semana')
+  assert.equal(T.cuandoToca(tarea({ repite: undefined }), '2026-11-28', d => d), '')
+  ok('v13 tareas que se repiten: semana, 2 semanas y mes, deshacer sin duplicar, bloque de enfoque, forma vieja y nueva, y la vista de Hoy')
+}
+
+{
+  // 29-nov: el coach no veía las series de Libre y Redes (se guardan por nombre, no por id).
+  const E = moduleOf('exercises')
+  const C = moduleOf('coach')
+  assert.equal(E.musculosDeSerie('Lagartijas').pecho, 1)
+  assert.equal(E.musculosDeSerie('Wall sit').cuadriceps, 1, 'wall sit es pierna, no "L sit"')
+  assert.equal(E.musculosDeSerie('L sit').core, 1)
+  assert.equal(E.musculosDeSerie('Lagartijas con toque de hombro').pecho, 1)
+  assert.equal(E.musculosDeSerie('Subidas de talones en wall sit').pantorrillas, 1)
+  assert.equal(E.musculosDeSerie('Pike push ups').hombros, 1)
+  assert.equal(E.musculosDeSerie('Elevaciones laterales de hombro').hombros, 1, 'un ejercicio tuyo de hombro')
+  assert.deepEqual(E.musculosDeSerie('Burpees suaves sin lagartija'), {}, 'cardio no carga un músculo')
+  const id = E.EXERCISES[0].id
+  assert.deepEqual(E.musculosDeSerie(id), E.exercise(id).muscles, 'las del coach siguen igual')
+  // Lunes lagartijas en Libre, martes sentadillas en Redes: cuentan como torso y pierna esta semana.
+  const serie = (day, exercise, k) => ({ id: `${day}-${k}`, day, at: Date.parse(`${day}T17:0${k}:00-06:00`), exercise, reps: 12 })
+  const sets = [0, 1, 2, 3].map(k => serie('2026-11-23', 'Lagartijas', k)).concat([0, 1, 2, 3].map(k => serie('2026-11-24', 'Sentadillas', k)))
+  const d = { ...EMPTY_DATA, sets }
+  const w = C.weekSessions(d, '2026-11-25')
+  assert.equal(w.torso, 1); assert.equal(w.pierna, 1)
+  // Y el pecho entrenado ayer está recuperando, con sus series en la semana.
+  const pecho = C.muscleStates(d, Date.parse('2026-11-24T10:00:00-06:00')).find(m => m.id === 'pecho')
+  assert.equal(pecho.status, 'recuperando')
+  assert.ok(pecho.weekSets >= 4)
+  ok('coach: las series de Libre y Redes cuentan para la recuperación y para esta semana')
+}
+
+{
+  // 29-nov: racha limpia (sin escudos) y cada racha es un capítulo que queda en el librero.
+  const { rachaLectura, hitoAlcanzado } = moduleOf('rachaLectura')
+  const { shiftDay } = moduleOf('progress')
+  const seguidos = (desde, n) => Array.from({ length: n }, (_, i) => shiftDay(desde, i))
+  // Un día sin leer cierra la racha aunque llevaras 7: nada la cubre.
+  let r = rachaLectura([...seguidos('2026-11-01', 7), ...seguidos('2026-11-09', 3)], '2026-11-11')
+  assert.equal(r.actual, 3); assert.equal(r.mejor, 7)
+  assert.equal(r.escudos, undefined, 'ya no hay escudos')
+  // El capítulo cerrado no se pierde: queda con sus días y el nuevo está abierto.
+  assert.deepEqual(r.capitulos.map(c => [c.numero, c.dias, c.abierto]), [[1, 7, false], [2, 3, true]])
+  assert.equal(r.recienCerrado, null)
+  // Hoy sin leer no cierra: la racha sigue viva y está en riesgo.
+  r = rachaLectura(seguidos('2026-11-01', 5), '2026-11-06')
+  assert.equal(r.actual, 5); assert.equal(r.hoyHecho, false); assert.equal(r.enRiesgo, true)
+  assert.equal(r.semana.at(-1).estado, 'hoy'); assert.equal(r.capitulos.at(-1).abierto, true)
+  // Ayer no leíste: el capítulo se cerró ayer y se menciona; a la semana ya no.
+  r = rachaLectura(seguidos('2026-11-01', 9), '2026-11-11')
+  assert.equal(r.actual, 0); assert.equal(r.recienCerrado.dias, 9); assert.equal(r.capitulos[0].abierto, false)
+  assert.equal(rachaLectura(seguidos('2026-11-01', 9), '2026-11-20').recienCerrado, null)
+  assert.ok(!r.semana.some(d => d.estado === 'protegido'))
+  r = rachaLectura(seguidos('2026-11-01', 22), '2026-11-22')
+  assert.equal(r.hito, 30); assert.equal(r.faltan, 8)
+  assert.equal(hitoAlcanzado(16), 14); assert.equal(hitoAlcanzado(2), 0)
+  ok('racha de lectura limpia: un día sin leer la cierra, cada racha queda como capítulo, hoy no cierra e hitos')
+}
+
+{
+  // v12: nutrientes sin cambiar la forma de la comida: salen del foodId por cantidad.
+  const { nutrientesDia, llegoAMeta, nutrDe } = moduleOf('nutrientes')
+  const { filaAFood } = moduleOf('alimentosMx')
+  const { registrarAlimentos } = moduleOf('foods')
+  const lata = filaAFood(['7501055300075', 'Refresco de cola', 'Marca', 'lata 355 ml', 355, 42, 0, 10.6, 10.6, 0, 0, 4])
+  assert.equal(lata.id, 'off-7501055300075'); assert.equal(lata.kcal, 149); assert.equal(lata.sugar, 37.6); assert.equal(lata.group, 'bebida')
+  assert.equal(filaAFood(['1', 'Galletas de avena', '', '', 0, 450, 6, 70, 30, 16, 3, 300]).unit, '100 g')
+  registrarAlimentos([lata])
+  assert.equal(nutrDe(lata.id).sugar, 37.6)
+  const d = { ...EMPTY_DATA, meals: [{ id: 'm', day: '2026-11-27', at: 1, slot: 'comida', items: [
+    { name: 'Refresco', qty: 2, unit: 'lata', kcal: 280, protein: 0, group: 'bebida', foodId: 'refresco' },
+    { name: 'Frijoles', qty: 1, unit: '1/2 taza', kcal: 115, protein: 7.5, group: 'leguminosa', foodId: 'frijoles' },
+    { name: 'Algo a ojo', qty: 1, unit: 'porción', kcal: 200, protein: 5, group: 'platillo' }] }] }
+  const n = nutrientesDia(d, '2026-11-27')
+  assert.equal(n.sugar, 78.3); assert.equal(n.fiber, 7.5); assert.equal(n.conDatos, 2); assert.equal(n.total, 3)
+  // El festejo es el momento de cruzar la meta, no cada vez que abres la app con la meta ya hecha.
+  assert.equal(llegoAMeta(1800, 2100, 2000), true)
+  assert.equal(llegoAMeta(2100, 2300, 2000), false)
+  assert.equal(llegoAMeta(0, 500, undefined), false)
+  ok('v12 comida: nutrientes por foodId, etiquetas de Open Food Facts y festejo al cruzar la meta')
+}
+
+{
+  // v12: Tu cuerpo dice qué te toca: lo más lejos de su rango semanal que ya descansó.
+  const { balance, MUSCLES } = moduleOf('musculos')
+  const st = Object.fromEntries(MUSCLES.map(m => [m, { muscle: m, sets: 0, lastDay: null }]))
+  st.Pecho = { muscle: 'Pecho', sets: 10, lastDay: '2026-11-27' }
+  st.Espalda = { muscle: 'Espalda', sets: 2, lastDay: '2026-11-20' }
+  st.Piernas = { muscle: 'Piernas', sets: 30, lastDay: '2026-11-25' }
+  const b = balance(st, 'semana', '2026-11-27')
+  const fila = m => b.filas.find(f => f.muscle === m)
+  assert.equal(fila('Pecho').estado, 'bien'); assert.equal(fila('Pecho').recuperando, true)
+  assert.equal(fila('Piernas').estado, 'mucho'); assert.equal(fila('Espalda').estado, 'falta')
+  assert.ok(['Hombros', 'Brazos', 'Abdomen'].includes(b.teToca), 'lo que tiene cero va antes que espalda con 2')
+  assert.equal(balance(st, 'siempre', '2026-11-27').teToca, null)
+  ok('v12 tu cuerpo: series por semana contra rango sano y lo que te toca')
+}
+
+{
+  // v12: jerarquía de volumen del sistema: el tacto es lo más bajito de la casa y el festejo de comida sube nota por nota.
+  const { SCORES } = moduleOf('sounds')
+  const vol = n => n[3] ?? 1
+  const tacto = Math.max(...SCORES.tacto.map(vol))
+  for (const [k, sc] of Object.entries(SCORES)) if (k !== 'tacto') assert.ok(Math.max(...sc.map(vol)) > tacto, `${k} debe sonar más que el tacto`)
+  const subida = SCORES.feast.filter(n => n[0] === 'wood').map(n => n[1])
+  assert.deepEqual(subida, [...subida].sort((a, b) => a - b)); assert.equal(subida.length, 10)
+  ok('v12 sonido: el tacto es lo más bajito y el festejo de comida sube la escala')
 }
 
 // Rachas y lectura
@@ -303,7 +551,15 @@ assert.notEqual(todayPlan(torsoYesterday, at(wed, 9)).kind, 'torso')
 const football = { ...fresh, activities: [{ id: 'f', day: '2026-11-03', kind: 'football', minutes: 90 }] }
 assert.equal(muscleStates(football, at(wed, 9)).find(s => s.id === 'cuadriceps').status, 'recuperando')
 assert.equal(weekSessions(torsoYesterday, wed).torso, 1)
-ok('plan: torso en día libre, fútbol en día de partido, dolor de pecho para todo, recuperación de 48 h y fútbol carga pierna')
+// 28-nov: torso el lunes a las 6 pm. El miércoles decía descanso a las 9 am y torso a las 7 pm sin registrar nada.
+const torsoMonday = { ...fresh, sets: ['pushup', 'row-backpack-1arm', 'pike', 'curl-backpack'].flatMap((e, i) => [mk(`m${i}a`, '2026-11-02', 10, 18, e), mk(`m${i}b`, '2026-11-02', 9, 18, e)]) }
+const morning = todayPlan(torsoMonday, at(wed, 9)), evening = todayPlan(torsoMonday, at(wed, 19))
+assert.equal(morning.kind, 'torso')
+assert.equal(evening.kind, 'torso')
+assert.ok(morning.reasons.some(r => /termina de recuperar hoy a las 6:00/.test(r.text)), 'en la mañana avisa desde qué hora conviene')
+assert.ok(!evening.reasons.some(r => /termina de recuperar/.test(r.text)), 'en la noche ya no hay nada que esperar')
+assert.equal(weekPlan(torsoMonday, at(wed, 9)).find(d => d.day === wed).plan, 'torso')
+ok('plan: torso en día libre, fútbol en día de partido, dolor de pecho para todo, recuperación de 48 h, fútbol carga pierna y el plan no cambia con la hora')
 
 // Coach: masa
 const body = { ...fresh, body: [...Array.from({ length: 5 }, (_, i) => ({ id: `w${i}`, day: `2026-10-0${i + 1}`, weightKg: 45 })), ...Array.from({ length: 5 }, (_, i) => ({ id: `n${i}`, day: `2026-11-0${i}`.replace('-0', '-0'), weightKg: 45.1 })).filter(b => /^\d{4}-\d{2}-\d{2}$/.test(b.day))] }
@@ -1128,6 +1384,21 @@ ok('Biblia católica: 73 libros en su orden, Tobías sobrevive al guardarse y el
   habData = normalizeData({ ...EMPTY_DATA, settings: { habits }, habits: Object.fromEntries(Object.keys(allDays).slice(0, 4).map(d => [d, ['bible']]).concat([[N.shiftDay(day, -19), []]])) })
   assert.equal(H.habitAdvice(habData, done, now).kind, 'tighten', 'si vas flojo no agrega: afianza')
   assert.equal(H.habitAdvice(habData, done, now).weakest.id, 'english')
+  // v13 Hábitos atómicos: de 50 a 75% Brote ya no se queda callado; te pide afianzar.
+  const doneDe = data => (h, d) => (data.habits[d] ?? []).includes(h.id)
+  const medio = normalizeData({ ...EMPTY_DATA, settings: { habits }, habits: Object.fromEntries(Array.from({ length: 20 }, (_, i) => [N.shiftDay(day, -i), i % 5 < 3 ? ['bible', 'english'] : []])) })
+  const a60 = H.habitAdvice(medio, doneDe(medio), now)
+  assert.ok(a60 && a60.adherence > 0.5 && a60.adherence < 0.75, `adherencia ${a60?.adherence}`)
+  assert.equal(a60.kind, 'tighten')
+  // Cada idea trae identidad (cap. 2) y versión de dos minutos (cap. 13), sin puntuación prohibida.
+  H.HABIT_IDEAS.forEach(i => { assert.ok(i.soy.length > 5 && i.dos.length > 10, i.id); assert.doesNotMatch(i.soy + i.dos + i.cue + i.why, /—|\.\.\.|…/) })
+  // Sin el módulo de Lectura no propone el libro en la almohada.
+  const todasMenos = H.HABIT_IDEAS.filter(i => i.id !== 'libro-almohada').map(i => i.id)
+  const soloLibro = lee => normalizeData({ ...EMPTY_DATA, settings: { habits, modules: { reading: lee, bible: true, training: true, focus: true, food: true }, habitSuggest: { lastDay: N.shiftDay(day, -15), skipped: todasMenos } }, habits: allDays })
+  assert.equal(H.habitAdvice(soloLibro(true), doneDe(soloLibro(true)), now)?.idea?.id, 'libro-almohada')
+  assert.equal(H.habitAdvice(soloLibro(false), doneDe(soloLibro(false)), now), null, 'sin Lectura no propone el libro')
+  // La tarjeta tiene entrada: Hoy la pinta (antes vivía en TodayPage, que ya no se muestra y nadie la veía).
+  assert.match(fs.readFileSync(path.join(__dirname, '../src/HoyLista.tsx'), 'utf8'), /<BroteHabito /)
   // Versículos: 4 por página, texto real, sin puntuación prohibida
   for (const [page, list] of Object.entries(V.PAGE_VERSES)) {
     assert.equal(list.length, 4, page)
@@ -1297,7 +1568,7 @@ ok('comida: totales, nube, modo crecimiento sin calorías, fase por cintura, gas
 {
   const J = moduleOf('jardin'), Li = moduleOf('libre'), X = moduleOf('xp')
   const off = { reading: false, bible: false, training: false, focus: true, food: false }
-  const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, modules: off, habits: [{ id: 'agua', label: 'Tomar agua', mark: 'A' }] } })
+  const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, modules: off, habits: [{ id: 'agua', label: 'Tomar agua', mark: 'A' }], train: moduleOf('rutina').kikiWeek() } })
   const withDays = days => ({ ...base, habits: Object.fromEntries(days.map(d => [d, ['agua']])) })
   const one = withDays(['2026-11-02', '2026-11-04'])
   const s1 = J.gardenStats(one, '2026-11-05')
@@ -1686,7 +1957,7 @@ ok('datos de antes: se suben sin duplicar ni pisar lo de la cuenta, y conservan 
   assert.equal(patronDe('Subidas de talones en wall sit', 'reps'), 'generico')
   assert.equal(tipoDe('Tuck planche'), 'seconds'); assert.equal(tipoDe('Lagartijas diamante'), 'reps')
   assert.ok(esGeneral('Crunches') && !esGeneral('Lagartijas'))
-  assert.deepEqual(opcionesDe('Lagartijas inclinadas'), { inclinado: true, rodillas: false, doblado: false })
+  assert.deepEqual(opcionesDe('Lagartijas inclinadas'), { inclinado: true, rodillas: false, doblado: false, estirados: false, tuck: false })
   assert.equal(opcionesDe('Cuervo').doblado, true)
   assert.ok(CAMARA.length >= 50 && CAMARA_GRUPOS.length === 7)
   assert.ok(CAMARA.every(e => tipoDe(e.name) === e.kind), 'cada ejercicio de la lista se mide como reps o segundos según su tipo')
@@ -1724,6 +1995,186 @@ ok('datos de antes: se suben sin duplicar ni pisar lo de la cuenta, y conservan 
   assert.equal(moviendo.segundos, 0)
   assert.equal(moviendo.aviso, 'posicion')
 }
+{
+  const C = moduleOf('conteo')
+  const P = (x, y, v = 1) => ({ x, y, z: 0, v })
+  const cuerpo = (o) => { const pts = Array.from({ length: 33 }, () => P(0.5, 0.5, 0)); for (const [i, p] of Object.entries(o)) pts[i] = p; return { img: pts, mundo: pts, aspecto: 1 } }
+  const ambos = (i, p) => ({ [i]: p, [i + 1]: p })
+  const forma = (sh, el, wr, hp, kn, an, extra = {}) => cuerpo({ 0: P(sh.x - 0.06, sh.y - 0.02), ...ambos(11, sh), ...ambos(13, el), ...ambos(15, wr), ...ambos(23, hp), ...ambos(25, kn), ...ambos(27, an), ...ambos(29, P(an.x + 0.02, an.y)), ...ambos(31, P(an.x + 0.04, an.y)), ...extra })
+  const codos = forma(P(0.3, 0.6), P(0.3, 0.75), P(0.45, 0.75), P(0.6, 0.62), P(0.75, 0.66), P(0.9, 0.7))
+  const m1 = C.medir('plancha', codos, C.opcionesDe('Plancha'))
+  assert.ok(m1.postura && m1.recto, 'plancha en codos cuenta')
+  const acostado = forma(P(0.3, 0.74), P(0.38, 0.76), P(0.45, 0.76), P(0.6, 0.75), P(0.75, 0.75), P(0.9, 0.76))
+  assert.equal(C.medir('plancha', acostado, C.opcionesDe('Plancha')).postura, false, 'acostado en el piso no cuenta')
+  const rodillas = forma(P(0.3, 0.6), P(0.3, 0.75), P(0.45, 0.75), P(0.55, 0.65), P(0.68, 0.75), P(0.85, 0.75))
+  assert.equal(C.medir('plancha', rodillas, C.opcionesDe('Plancha')).recto, false, 'con las rodillas en el piso no cuenta')
+  const alta = forma(P(0.3, 0.5), P(0.3, 0.62), P(0.3, 0.75), P(0.6, 0.58), P(0.75, 0.64), P(0.9, 0.7))
+  assert.ok(C.medir('plancha', alta, C.opcionesDe('Plancha con brazos estirados')).postura, 'plancha con brazos estirados cuenta')
+  assert.equal(C.medir('plancha', codos, C.opcionesDe('Plancha con brazos estirados')).postura, false, 'en codos no vale como brazos estirados')
+  const vale = (m) => m.visto && m.postura && m.recto
+  const esfinge = forma(P(0.3, 0.6), P(0.3, 0.75), P(0.45, 0.76), P(0.6, 0.72), P(0.75, 0.74), P(0.9, 0.75))
+  assert.equal(vale(C.medir('plancha', esfinge, C.opcionesDe('Plancha'))), false, 'con la cadera en el piso no cuenta')
+  const hincado = forma(P(0.3, 0.6), P(0.3, 0.75), P(0.45, 0.75), P(0.6, 0.68), P(0.8, 0.745), P(0.97, 0.73))
+  assert.equal(vale(C.medir('plancha', hincado, C.opcionesDe('Plancha'))), false, 'apoyado en las rodillas no cuenta aunque el muslo quede casi recto')
+  const altaHincado = forma(P(0.3, 0.5), P(0.3, 0.62), P(0.3, 0.75), P(0.6, 0.62), P(0.78, 0.745), P(0.95, 0.72))
+  assert.equal(vale(C.medir('plancha', altaHincado, C.opcionesDe('Plancha con brazos estirados'))), false, 'brazos estirados con las rodillas en el piso no cuenta')
+  const caida = forma(P(0.3, 0.5), P(0.3, 0.62), P(0.3, 0.75), P(0.6, 0.71), P(0.75, 0.72), P(0.9, 0.73))
+  assert.equal(vale(C.medir('plancha', caida, C.opcionesDe('Plancha con brazos estirados'))), false, 'con la cadera caída no cuenta')
+  const frente = (o, hondo = {}) => { const pts = Array.from({ length: 33 }, () => P(0.5, 0.95, 0)); for (const [i, p] of Object.entries(o)) pts[i] = p; const mundo = pts.map((p, i) => i in hondo ? { ...p, z: hondo[i] } : p); return { img: pts, mundo, aspecto: 1 } }
+  const cara = { 0: P(0.5, 0.45), 11: P(0.35, 0.4), 12: P(0.65, 0.4), 13: P(0.36, 0.6), 14: P(0.64, 0.6) }
+  assert.ok(vale(C.medir('plancha', frente({ ...cara, 15: P(0.42, 0.63), 16: P(0.58, 0.63) }), C.opcionesDe('Plancha'))), 'de frente en codos cuenta')
+  assert.ok(vale(C.medir('plancha', frente({ ...cara, 15: P(0.42, 0.63), 16: P(0.58, 0.63), 23: P(0.4, 0.55), 24: P(0.6, 0.55) }, { 23: 0.5, 24: 0.5 }), C.opcionesDe('Plancha'))), 'de frente con la cadera atrás de los hombros cuenta')
+  assert.equal(C.medir('plancha', frente({ ...cara, 15: P(0.37, 0.8), 16: P(0.63, 0.8) }), C.opcionesDe('Plancha')).postura, false, 'de pie o sentado con los brazos colgando no cuenta')
+  assert.equal(C.medir('plancha', frente({ ...cara, 15: P(0.42, 0.63), 16: P(0.58, 0.63), 23: P(0.4, 0.8), 24: P(0.6, 0.8) }), C.opcionesDe('Plancha')).postura, false, 'sentado de frente con la cadera abajo no cuenta')
+  assert.equal(C.medir('plancha', frente({ ...cara, 13: P(0.36, 0.6), 14: P(0.64, 0.6), 15: P(0.37, 0.8), 16: P(0.63, 0.8), 23: P(0.4, 0.8), 24: P(0.6, 0.8) }), C.opcionesDe('Plancha con brazos estirados')).postura, false, 'de pie con los brazos estirados abajo no cuenta')
+  assert.equal(C.opcionesDe('Plancha con brazos estirados').estirados, true)
+  assert.ok(C.CAMARA.some(e => e.name === 'Plancha con brazos estirados' && e.kind === 'seconds'))
+  assert.match(C.comoDe('Plancha con brazos estirados', 'plancha'), /Brazos estirados/)
+  const enPiso = forma(P(0.4, 0.55), P(0.4, 0.65), P(0.4, 0.75), P(0.6, 0.5), P(0.55, 0.45), P(0.62, 0.75))
+  const base = C.calibrar(C.nuevoConteo('Tuck planche'), enPiso).base
+  assert.ok(base && Math.abs(base.pie - 0.75) < 1e-9 && base.largo > 0.1, 'mide el piso al terminar la cuenta')
+  assert.equal(C.medir('planche', enPiso, C.opcionesDe('Tuck planche'), base).postura, false, 'pies en el piso con rodillas arriba no cuenta')
+  const arriba = forma(P(0.4, 0.55), P(0.4, 0.65), P(0.4, 0.75), P(0.6, 0.52), P(0.55, 0.5), P(0.62, 0.6))
+  assert.ok(C.medir('planche', arriba, C.opcionesDe('Tuck planche'), base).postura, 'con los pies despegados sí cuenta')
+  const sinPies = cuerpo({ 0: P(0.34, 0.53), ...ambos(11, P(0.4, 0.55)), ...ambos(13, P(0.4, 0.65)), ...ambos(15, P(0.4, 0.75)), ...ambos(23, P(0.6, 0.5)), ...ambos(25, P(0.55, 0.45)) })
+  assert.equal(C.medir('planche', sinPies, C.opcionesDe('Tuck planche')).postura, false, 'si no ve los pies no cuenta')
+  assert.ok(C.esSkill('planche') && C.esSkill('lever') && !C.esSkill('plancha'))
+}
+ok('aguantes: plancha en codos y con brazos estirados por separado, acostado, con la cadera o las rodillas en el piso o sentado de frente no cuenta, tuck planche mide el piso y solo cuenta con los pies despegados')
+
+{
+  const C = moduleOf('conteo')
+  const P = (x, y, v = 1) => ({ x, y, z: 0, v })
+  const arma = (o) => { const pts = Array.from({ length: 33 }, () => P(0.5, 0.95, 0)); for (const [i, p] of Object.entries(o)) pts[i] = p; return { img: pts, mundo: pts, aspecto: 1 } }
+  const ambos = (i, p) => ({ [i]: p, [i + 1]: p })
+  const Y = (m) => 0.8 - m * 0.35
+  const lado = (cadera, rodilla, tobillo = 0.09) => arma({ 0: P(0.24, Y(0.32)), ...ambos(11, P(0.3, Y(0.3))), ...ambos(13, P(0.3, Y(0.04))), ...ambos(15, P(0.18, Y(0.03))), ...ambos(23, P(0.475, Y(cadera))), ...ambos(25, P(0.65, Y(rodilla))), ...ambos(27, P(0.8075, Y(tobillo))), ...ambos(29, P(0.82, Y(tobillo))), ...ambos(31, P(0.84, Y(0.02))) })
+  const gira = (c, g) => { const r = g * Math.PI / 180, f = (p) => ({ ...p, x: 0.5 + (p.x - 0.5) * Math.cos(r) - (p.y - 0.75) * Math.sin(r), y: 0.75 + (p.x - 0.5) * Math.sin(r) + (p.y - 0.75) * Math.cos(r) }); return { ...c, img: c.img.map(f), mundo: c.mundo.map(f) } }
+  const vale = (m) => m.visto && m.postura && m.recto
+  const op = C.opcionesDe('Plancha')
+  const recta = lado(0.228, 0.155), baja = lado(0.17, 0.13), esfinge = lado(0.11, 0.05, 0.06), hincado = lado(0.175, 0.05, 0.06)
+  for (const g of [0, -15, 15]) {
+    assert.ok(vale(C.medir('plancha', gira(recta, g), op)), `plancha recta de lado cuenta con el teléfono a ${g} grados`)
+    assert.ok(vale(C.medir('plancha', gira(baja, g), op)), `cadera un poco baja pero recta cuenta a ${g} grados`)
+    assert.equal(C.medir('plancha', gira(esfinge, g), op).falla, 'cadera', `esfinge no cuenta y pide subir la cadera a ${g} grados`)
+    assert.equal(C.medir('plancha', gira(hincado, g), op).falla, 'rodillas', `rodillas en el piso no cuenta y pide despegarlas a ${g} grados`)
+  }
+  assert.equal(C.medir('plancha', lado(0.45, 0.25), op).falla, 'alta', 'cadera muy alta pide bajarla')
+  const corre = (ej, cuadros) => cuadros.reduce((c, f, i) => C.paso(c, f, i * 200), C.nuevoConteo(ej, 'seconds'))
+  const orilla = lado(0.1326, 0.155)
+  assert.equal(vale(C.medir('plancha', orilla, op)), false, 'cadera en la orilla no arranca el tiempo')
+  assert.ok(vale(C.medir('plancha', orilla, op, undefined, true)), 'pero si ya estabas en plancha no la pausa')
+  const sigue = corre('Plancha', [...Array(10).fill(recta), ...Array(25).fill(orilla)])
+  assert.ok(sigue.segundos >= 6 && sigue.aviso === null, `ya adentro, temblar en la orilla no pausa (${sigue.segundos} s)`)
+  assert.equal(corre('Plancha', Array(25).fill(orilla)).segundos, 0)
+  const cae = corre('Plancha', [...Array(10).fill(recta), ...Array(10).fill(esfinge)])
+  assert.equal(cae.aviso, 'cadera', 'si bajas la cadera al piso se pausa y lo dice')
+  assert.match(C.AVISOS_AGUANTE.cadera, /Sube la cadera/); assert.match(C.AVISOS_AGUANTE.rodillas, /rodillas/); assert.match(C.AVISOS_AGUANTE.pies, /pies/); assert.match(C.AVISOS_AGUANTE.extiende, /brazos/)
+  const cara = { 0: P(0.5, 0.45), 11: P(0.35, 0.4), 12: P(0.65, 0.4), 13: P(0.36, 0.6), 14: P(0.64, 0.6), 15: P(0.42, 0.63), 16: P(0.58, 0.63) }
+  const piernas = (rod, tob) => ({ 23: P(0.42, 0.53), 24: P(0.58, 0.53), 25: P(0.45, rod), 26: P(0.55, rod), 27: P(0.47, tob), 28: P(0.53, tob) })
+  const deFrente = arma({ ...cara, ...piernas(0.57, 0.61) })
+  assert.ok(vale(C.medir('plancha', deFrente, op)), 'de frente con cadera y piernas a la vista cuenta (antes la medía como si fuera de lado)')
+  assert.equal(C.medir('plancha', arma({ ...cara, ...piernas(0.62, 0.61) }), op).falla, 'rodillas', 'de frente con las rodillas abajo de los tobillos no cuenta')
+  assert.equal(C.medir('plancha', arma({ 0: P(0.5, 0.6), 11: P(0.35, 0.58), 12: P(0.65, 0.58), 13: P(0.36, 0.62), 14: P(0.64, 0.62), 15: P(0.42, 0.63), 16: P(0.58, 0.63) }), op).falla, 'cadera', 'de frente acostado en el piso no cuenta')
+  const parejo = arma({ ...cara, ...piernas(0.61, 0.61) })
+  assert.equal(vale(C.medir('plancha', parejo, op)), false)
+  const frenteSigue = corre('Plancha', [...Array(10).fill(deFrente), ...Array(15).fill(parejo)])
+  assert.ok(frenteSigue.segundos >= 4 && frenteSigue.aviso === null, 'de frente, ya adentro, una rodilla mal vista no pausa')
+
+  const tuck = (o = {}) => arma({ 0: P(0.34, 0.53), ...ambos(11, P(0.4, 0.55)), ...ambos(13, P(0.4, 0.65)), ...ambos(15, P(0.4, 0.75)), ...ambos(23, P(0.6, 0.4)), ...ambos(25, P(0.55, 0.42)), ...ambos(27, P(0.62, 0.55)), ...ambos(29, P(0.64, 0.55)), ...ambos(31, P(0.66, 0.6)), ...o })
+  const opT = C.opcionesDe('Tuck planche')
+  assert.equal(opT.tuck, true); assert.equal(C.opcionesDe('Planche').tuck, false)
+  assert.ok(vale(C.medir('planche', tuck(), opT)), 'tuck planche con la cadera más alta que los hombros cuenta')
+  assert.equal(C.medir('planche', tuck(), C.opcionesDe('Planche')).postura, false, 'en planche completa sí se pide el cuerpo horizontal')
+  assert.ok(vale(C.medir('planche', tuck({ 14: P(0.48, 0.65, 0.6), 12: P(0.4, 0.55, 0.6), 16: P(0.4, 0.75, 0.6) }), opT)), 'el brazo de atrás mal visto no la tumba')
+  assert.equal(C.medir('planche', tuck({ ...ambos(13, P(0.47, 0.65)) }), opT).falla, 'extiende', 'brazos doblados pide estirarlos')
+  const plano = arma({ 0: P(0.34, 0.53), ...ambos(11, P(0.4, 0.55)), ...ambos(13, P(0.4, 0.65)), ...ambos(15, P(0.4, 0.75)), ...ambos(23, P(0.6, 0.5)), ...ambos(25, P(0.55, 0.45)), ...ambos(27, P(0.62, 0.75)), ...ambos(29, P(0.64, 0.75)), ...ambos(31, P(0.66, 0.76)) })
+  const baseT = C.calibrar(C.nuevoConteo('Tuck planche'), plano).base
+  assert.ok(Math.abs(baseT.pie - 0.75) < 1e-9, 'el piso se mide con tobillos y talones, no con la punta')
+  const puntas = tuck({ ...ambos(27, P(0.62, 0.62)), ...ambos(29, P(0.64, 0.62)), ...ambos(31, P(0.66, 0.74)) })
+  assert.ok(vale(C.medir('planche', puntas, opT, baseT)), 'con las puntas colgando hacia el piso cuenta')
+  assert.equal(C.medir('planche', plano, opT, baseT).falla, 'pies', 'con los pies en el piso pide despegarlos')
+  const oculto = (f) => ({ ...f, img: f.img.map((p, i) => [27, 28, 29, 30, 31, 32].includes(i) ? { ...p, v: 0.1 } : p) })
+  assert.equal(C.medir('planche', oculto(tuck()), opT).postura, false, 'sin ver los pies no arranca')
+  const tSigue = [...Array(10).fill(tuck()), ...Array(10).fill(oculto(tuck()))].reduce((c, f, i) => C.paso(c, f, i * 200), C.calibrar(C.nuevoConteo('Tuck planche'), plano))
+  assert.ok(tSigue.segundos >= 3 && tSigue.aviso === null, 'si ya estabas arriba y se tapan los pies, sigue contando')
+}
+ok('plancha y tuck planche: de frente con las piernas a la vista ya no se mide como de lado, de lado se mide contra el piso aunque el teléfono esté chueco, ya adentro tolera la orilla, avisos que dicen qué falla (cadera, rodillas, pies, brazos), tuck con la cadera alta, brazo de atrás mal visto y puntas colgando')
+
+{
+  const duolingo = ['58cc02', '46a302', '89e219', '7ac70c', '79e02a']
+  const archivos = ['src/tokens.css', 'src/lib/widget.ts', 'src/bambu.css', 'src/duo.css', 'index.html'].map(f => path.join(__dirname, '..', f)).filter(f => fs.existsSync(f))
+  for (const f of archivos) { const t = fs.readFileSync(f, 'utf8').toLowerCase(); for (const h of duolingo) assert.ok(!t.includes('#' + h), `${path.basename(f)} todavía trae el verde #${h} de Duolingo`) }
+  const tokens = fs.readFileSync(path.join(__dirname, '../src/tokens.css'), 'utf8')
+  assert.match(tokens, /--d-green: #37cb69/, 'el verde es el de la paleta de Gael')
+}
+ok('verde propio: ningún verde de Duolingo en la paleta ni en el widget, verde de la paleta de Gael')
+
+{
+  const A = moduleOf('armar')
+  const R = moduleOf('rutina')
+  const nombres = (w) => w.flatMap(rt => rt ? rt.items.map(i => i.name) : [])
+  const puede = (equipo) => (n) => { const o = A.OPCIONES.find(x => x.name === n); return o && o.equipo.every(e => e === 'nada' || equipo.includes(e)) }
+  const casa = A.armarSemana({ equipo: ['nada'], dias: 3, minutos: 30, nivel: 'empiezo' })
+  assert.deepEqual(casa.map(rt => rt ? rt.title : null), ['Torso', null, 'Pierna y core', null, 'Cuerpo completo', null, null], '3 días: torso, pierna y cuerpo completo con descanso entre medio')
+  assert.ok(nombres(casa).every(puede(['nada'])), 'solo con el piso no pone nada que necesite equipo')
+  assert.ok(casa.every(rt => !rt || (rt.items.length >= 3 && rt.items.length <= 5 && rt.rounds === 3)), '30 minutos: hasta 5 ejercicios y 3 rondas')
+  assert.ok(casa.every(rt => !rt || new Set(rt.items.map(i => i.name)).size === rt.items.length), 'ningún ejercicio se repite el mismo día')
+  const barra = A.armarSemana({ equipo: ['nada', 'barra', 'silla'], dias: 4, minutos: 45, nivel: 'entreno' })
+  assert.ok(nombres(barra).some(n => /Dominada|Chin ups|australianas/.test(n)), 'con barra entra un jalón de barra')
+  assert.ok(nombres(barra).every(puede(['nada', 'barra', 'silla'])))
+  assert.deepEqual(barra.map(rt => !!rt), [true, true, false, true, true, false, false])
+  assert.ok(barra.every(rt => !rt || rt.items.length <= 7))
+  assert.notDeepEqual(barra[0].items.map(i => i.name), barra[3].items.map(i => i.name), 'el segundo día de torso varía los ejercicios')
+  const corto = A.armarSemana({ equipo: ['nada'], dias: 2, minutos: 15, nivel: 'empiezo' })
+  assert.deepEqual(corto.map(rt => !!rt), [true, false, false, true, false, false, false])
+  assert.ok(corto.every(rt => !rt || (rt.items.length <= 3 && rt.rounds === 2)), '15 minutos: 3 ejercicios y 2 rondas')
+  assert.equal(A.armarSemana({ equipo: ['nada'], dias: 6, minutos: 30, nivel: 'empiezo' }).filter(Boolean).length, 6)
+  const empuje = (nivel) => A.armarSemana({ equipo: ['nada', 'silla', 'pared'], dias: 3, minutos: 30, nivel })[0].items[0]
+  const nivelDe = (n) => A.OPCIONES.find(o => o.name === n).level
+  assert.ok(nivelDe(empuje('avanzado').name) > nivelDe(empuje('empiezo').name), 'avanzado pone una versión más difícil que principiante')
+  const cambios = A.cambiosPara('Lagartija normal', ['nada'], 'reps')
+  assert.ok(cambios.some(c => c.opcion.name === 'Lagartija con rodillas' && c.etiqueta === 'Más fácil'))
+  assert.ok(cambios.some(c => c.opcion.name === 'Lagartija diamante' && c.etiqueta === 'Más difícil'))
+  assert.ok(cambios.every(c => puede(['nada'])(c.opcion.name)), 'solo ofrece cambios que puedes hacer con tu equipo')
+  assert.ok(A.cambiosPara('Muscle up', ['nada'], 'reps').length > 0, 'un ejercicio propio también se puede cambiar')
+  const plan = { deadline: '19:00', lock: false, restSeconds: 60, week: casa }
+  const cambiado = A.cambiarEnSemana(plan, casa[0].items[0].name, A.OPCIONES.find(o => o.name === 'Lagartija normal'))
+  assert.ok(nombres(cambiado.week).includes('Lagartija normal') && !nombres(cambiado.week).includes(casa[0].items[0].name), 'se cambia en todos los días')
+  assert.equal(cambiado.week[0].items[0].id, casa[0].items[0].id, 'conserva su lugar en la rutina')
+  const sinNada = casa[0].items.reduce((p, it) => A.quitarDeSemana(p, it.name), plan)
+  assert.equal(sinNada.week[0], null, 'si quitas todos los de un día, queda de descanso')
+  assert.deepEqual(A.semanaVacia().week, [null, null, null, null, null, null, null])
+  assert.equal(A.semanaVacia().lock, false, 'una cuenta nueva no arranca con las redes bloqueadas')
+  assert.ok(nombres(casa).every(n => R.label({ name: n, kind: 'reps', target: 1 })), 'cada ejercicio armado se muestra en la rutina')
+}
+ok('rutina armada por Bambú: días, tiempo, nivel y equipo, sin repetir ejercicios, cambiar por uno más fácil o más difícil en todos los días, quitar y cuenta nueva sin rutina ni candado')
+
+{
+  const A = moduleOf('armar')
+  const L = moduleOf('lectura')
+  const rt = { title: 'Torso', rounds: 3, items: [{ id: 'w', name: 'Muscle up', kind: 'reps', target: 2, when: 'before' }, ...['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(id => ({ id, name: `Ej ${id}`, kind: 'reps', target: 10 })), { id: 'z', name: 'Colgarse', kind: 'seconds', target: 30, when: 'after' }] }
+  const quince = A.recortar(rt, 15), treinta = A.recortar(rt, 30)
+  assert.deepEqual(quince.items.map(i => i.id), ['a', 'b', 'c'], '15 min: los 3 primeros del circuito, sin los de antes y al final')
+  assert.equal(quince.rounds, 2)
+  assert.deepEqual(treinta.items.map(i => i.id), ['a', 'b', 'c', 'd', 'e'])
+  assert.equal(treinta.rounds, 3)
+  assert.equal(A.recortar(rt, 0), rt, 'completa no cambia nada')
+  assert.ok(A.minutosDe(quince, 60) < A.minutosDe(treinta, 60) && A.minutosDe(treinta, 60) < A.minutosDe(rt, 60))
+  assert.ok(A.minutosDe(quince, 60) >= 8 && A.minutosDe(quince, 60) <= 16, String(A.minutosDe(quince, 60)))
+  const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true } })
+  const dia = '2026-11-26'
+  const leida = L.markBible(base, dia, [{ book: 1, chapter: 1 }, { book: 1, chapter: 2 }])
+  assert.equal(leida.bible.filter(m => m.day === dia).length, 2, 'marca los capítulos de la Biblia de hoy')
+  assert.equal(leida.reading.at(-1).title, L.BIBLIA)
+  const parcial = L.markBible(base, dia, [{ book: 43, chapter: 3 }], '1 al 16')
+  assert.equal(parcial.bible[0].verses, '1 al 16', 'con versículos queda como lectura parcial')
+  assert.equal(L.markBible(base, dia, []), base)
+}
+ok('sesión de 15 o 30 minutos sobre tu propia rutina y Biblia en el registro rápido (capítulos y versículos)')
+
+
+
 ok('cámara para todo: variantes (diamante, arqueras, abiertas, inclinadas…), planche, lever y bandera con postura, cualquier otro ejercicio aprende su recorrido y los aguantes cuentan solo quieto')
 
 ok('cámara: medidor de profundidad, media repetición vale cero, ritmo y cuerpo recto; lagartijas de frente por caída de hombros; plancha de frente y con tolerancia; 17 familias con variantes; dominadas con la barbilla arriba')
@@ -1732,10 +2183,10 @@ ok('cámara: medidor de profundidad, media repetición vale cero, ritmo y cuerpo
   const mi = moduleOf('minutos')
   const { logSet } = moduleOf('rutina')
   const day = '2026-11-25'
-  const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'x', onboardingComplete: true } })
+  const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'x', onboardingComplete: true }, settings: { minLibres: 0 } })
   const record = mi.conCamara(base, day, 'Lagartijas', 'reps', 40, 500)
   assert.equal(record.sets.at(-1).note, 'camara')
-  assert.equal(mi.ganados(record, day), 0, 'un récord con cámara fuera de Redes no da minutos')
+  assert.equal(mi.ganados(record, day), 20, 'cualquier ejercicio con cámara da minutos (rutina, Libre, retos)')
   assert.equal(moduleOf('libre').records(record, undefined, true).get('Lagartijas').best, 40)
   let d = mi.conCamara(base, day, 'Lagartijas', 'reps', 11, 1000, true)
   assert.equal(d.sets.at(-1).note, 'redes'); assert.equal(d.sets.at(-1).reps, 11)
@@ -1746,18 +2197,27 @@ ok('cámara: medidor de profundidad, media repetición vale cero, ritmo y cuerpo
   d = mi.conCamara(d, day, 'Dominadas', 'reps', 3, 3000, true)
   d = mi.conCamara(d, day, 'Plancha', 'seconds', 45, 4000, true)
   assert.equal(d.sets.at(-1).seconds, 45)
+  assert.equal(mi.ganados(d, day), 14)
   d = mi.conCamara(d, day, 'Sentadillas', 'reps', 80, 4500)
-  assert.equal(mi.ganados(d, day), 14)
+  assert.equal(mi.ganados(d, day), 34, 'la cámara fuera de Redes también suma')
   d = logSet(d, day, { id: 'x', name: 'Lagartijas', kind: 'reps', target: 10 }, 50)
-  assert.equal(mi.ganados(d, day), 14)
+  assert.equal(mi.ganados(d, day), 34, 'lo anotado a mano no da minutos')
   d = { ...d, activities: [...d.activities, mi.paseActivity(day, 'instagram', 10)] }
-  assert.equal(mi.gastados(d, day), 10); assert.equal(mi.saldo(d, day), 4)
+  assert.equal(mi.gastados(d, day), 10); assert.equal(mi.saldo(d, day), 24)
   d = normalizeData(d)
-  assert.equal(mi.saldo(d, day), 4)
+  assert.equal(mi.saldo(d, day), 24)
   assert.equal(mi.saldo(d, '2026-11-26'), 0)
-  assert.deepEqual(mi.semanaMinutos(d, '2026-11-26'), { ganados: 14, gastados: 10 })
-  d = { ...d, activities: [...d.activities, mi.paseActivity(day, 'tiktok', 15)] }
+  assert.deepEqual(mi.semanaMinutos(d, '2026-11-26'), { ganados: 34, gastados: 10 })
+  d = { ...d, activities: [...d.activities, mi.paseActivity(day, 'tiktok', 30)] }
   assert.equal(mi.saldo(d, day), 0)
+  const libre = normalizeData({ ...d, settings: { ...d.settings, minLibres: undefined } })
+  assert.equal(mi.libresDe(libre), 60, 'una hora libre al día por defecto')
+  assert.equal(mi.saldo(libre, day), 54); assert.equal(mi.saldo(libre, '2026-11-26'), 60, 'la hora libre vuelve cada día')
+  assert.equal(mi.saldo(normalizeData({ ...d, settings: { ...d.settings, minLibres: 90 } }), '2026-11-26'), 90)
+  assert.equal(normalizeData({ ...d, settings: { ...d.settings, minLibres: 999 } }).settings.minLibres, undefined, 'minutos libres raros se ignoran')
+  assert.deepEqual(mi.siguienteMinuto('Lagartijas', 5), { min: 2, faltan: 1 })
+  assert.deepEqual(mi.siguienteMinuto('Sentadillas', 5), { min: 1, faltan: 3 })
+  assert.deepEqual(mi.siguienteMinuto('Plancha', 25), { min: 1, faltan: 15 })
   assert.deepEqual(['Lagartijas', 'Sentadillas', 'Dominadas', 'Plancha'].map(n => mi.faltan(n, 5)), [10, 20, 3, 100])
   assert.equal(mi.tasaTexto('Dominadas'), '1 dominada = 2 min')
   assert.equal(mi.tasaTexto('Plancha'), '20 s de plancha = 1 min')
@@ -1779,9 +2239,9 @@ ok('cámara: medidor de profundidad, media repetición vale cero, ritmo y cuerpo
   assert.equal(mi.minutosDe('Burpees', 3), 3)
   assert.equal(mi.minutosDe('Handstand push up', 2), 4)
   const ms = Date.UTC(2026, 10, 25, 3, 7, 9)
-  const iso = mi.hastaISO(ms)
-  assert.match(iso, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$/)
-  assert.equal(new Date(iso).getTime(), ms)
+  const txt = mi.hastaTexto(ms)
+  assert.match(txt, /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/)
+  assert.equal(new Date(txt.replace(' ', 'T')).getTime(), ms, 'hora local del teléfono, sin zona')
   const llave = mi.nuevaLlave()
   assert.match(llave, /^[A-Za-z0-9]{18}$/)
   assert.equal(normalizeData({ ...base, settings: { ...base.settings, candado: { llave } } }).settings.candado.llave, llave)
@@ -1798,6 +2258,24 @@ ok('cámara: medidor de profundidad, media repetición vale cero, ritmo y cuerpo
   const nueva = R.kikiWeek().week.flatMap(r => r ? r.items : [])
   assert.ok(nueva.some(i => i.name === 'Dominadas' && i.target === 7) && nueva.some(i => i.name === 'Chin ups' && i.target === 7) && nueva.some(i => i.name === 'Curl de toalla inferior' && i.target === 20))
   assert.ok(!nueva.some(i => /lentas$/.test(i.name) && /^(Dominadas|Chin ups)/.test(i.name)))
+  const conToques = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, train: { week: [{ title: 'Empuje', rounds: 3, items: [{ id: 't', name: 'Handstand toque de hombros', kind: 'reps', target: 3, quiet: '2026-11-20' }, { id: 'f', name: 'Fondos', kind: 'reps', target: 10 }] }, null, null, { title: 'Empuje B', rounds: 3, items: [{ id: 't2', name: 'Handstand toque de hombros', kind: 'reps', target: 3 }] }, null, null, null] } } })
+  const toques = normalizeData(R.toquesA7(conToques))
+  assert.deepEqual(toques.settings.train.week.flatMap(r => r ? r.items.map(i => [i.name, i.target]) : []), [['Handstand toque de hombros', 7], ['Fondos', 10], ['Handstand toque de hombros', 7]], 'toque de hombros pasa de 3 a 7 en todos los días')
+  assert.equal(toques.settings.train.week[0].rounds, 3, 'las series no cambian')
+  assert.equal(toques.settings.toques2611, true)
+  assert.equal(R.label(toques.settings.train.week[0].items[0]), '7 reps')
+  assert.ok(nueva.filter(i => i.name === 'Handstand toque de hombros').every(i => i.target === 7) && nueva.some(i => i.name === 'Handstand toque de hombros'), 'la rutina nueva ya trae 7')
+  const conHspu = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, train: { week: [null, null, null, { title: 'Empuje B', rounds: 3, items: [{ id: 'h', name: 'Handstand push up con pared', kind: 'reps', target: 5 }, { id: 'p', name: 'Pike push ups', kind: 'reps', target: 5 }] }, null, null, null] } } })
+  const hspu = normalizeData(R.hspuA3(conHspu))
+  assert.deepEqual(hspu.settings.train.week[3].items.map(i => [i.name, i.target]), [['Handstand push up con pared', 3], ['Pike push ups', 5]], 'handstand push up pasa de 5 a 3 y lo demás no cambia')
+  assert.equal(hspu.settings.hspu2611, true)
+  const empujeB = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, sets: [{ id: 's1', day: '2026-11-24', exercise: 'Parado de cabeza', seconds: 20, at: 1 }], settings: { ...EMPTY_DATA.settings, train: { week: [null, null, null, { title: 'Empuje B', rounds: 3, items: [{ id: 'h', name: 'Handstand push up con pared', kind: 'reps', target: 5 }, { id: 'c', name: 'Parado de cabeza', kind: 'seconds', target: 20 }, { id: 'p', name: 'Pike push ups', kind: 'reps', target: 5 }] }, null, null, null] } } })
+  const sinEllos = normalizeData(R.quitar2611(R.hspuA3(empujeB)))
+  assert.deepEqual(sinEllos.settings.train.week[3].items.map(i => [i.id, i.name]), [['p', 'Pike push ups']], 'quita parado de cabeza y handstand push up de tu rutina y deja lo demás')
+  assert.equal(sinEllos.settings.quitar2611, true)
+  assert.equal(sinEllos.sets.length, 1, 'tu historial de esos ejercicios no se borra')
+  assert.ok(!nueva.some(i => R.QUITADOS_2611.includes(i.name)), 'la rutina nueva ya no los trae')
+  assert.ok(R.CATALOG.some(c => c[0] === 'Parado de cabeza') && R.CATALOG.some(c => c[0] === 'Handstand push up con pared'), 'siguen en la lista por si los quieres agregar después')
 }
 ok('rutina de Kiki: dominadas y chin ups normales a 7, curl de toalla inferior a 20, una sola vez')
 
@@ -1816,26 +2294,34 @@ ok('rutina de Kiki: dominadas y chin ups normales a 7, curl de toalla inferior a
 }
 ok('miércoles regresa a 3 rondas con dominadas y chin ups en 5')
 
-ok('minutos de redes: solo suma lo hecho con cámara dentro de Redes (2 lagartijas = 1 min, 1 dominada = 2); récords, rutina y duelos no dan minutos, los pases restan, se reinicia cada día y la llave del candado se valida')
+ok('minutos de redes: una hora libre al día (se cambia en Ajustes), cualquier ejercicio con cámara suma (2 lagartijas = 1 min, 1 dominada = 2), lo anotado a mano no, los pases restan y se reinicia cada noche')
 
 {
   const D = moduleOf('duelos')
+  const R = moduleOf('retos')
   const H = 3600000, ahora = Date.parse('2026-11-25T20:00:00Z')
-  const base = { id: 'x', de: 'ana', para: 'beto', ejercicio: 'Lagartijas', deReps: 23, paraReps: null, estado: 'abierto', creado: ahora - H, respondido: 0 }
-  assert.equal(D.estadoDe(base, 'beto', ahora), 'te-toca')
-  assert.equal(D.estadoDe(base, 'ana', ahora), 'esperando')
-  assert.equal(D.estadoDe({ ...base, creado: ahora - 49 * H }, 'beto', ahora), 'vencido')
-  const listo = { ...base, estado: 'listo', paraReps: 25, respondido: ahora - H }
-  assert.equal(D.estadoDe(listo, 'beto', ahora), 'gane')
-  assert.equal(D.estadoDe(listo, 'ana', ahora), 'perdi')
-  assert.equal(D.estadoDe({ ...listo, paraReps: 23 }, 'ana', ahora), 'empate')
-  assert.equal(D.rivalDe(listo, 'ana'), 'beto')
-  const viejo = { ...listo, id: 'v', creado: ahora - 10 * 24 * H, respondido: ahora - 9 * 24 * H }
-  assert.deepEqual(D.visibles([base, listo, viejo], 'ana', ahora).map(d => d.id), ['x', 'x'])
-  assert.deepEqual(D.marcador([listo, viejo, base], 'beto', ahora - 7 * 24 * H, ahora), { ganados: 1, perdidos: 0, empates: 0 })
-  assert.equal(D.abiertoCon([base], 'ana', 'beto', ahora), true)
-  assert.equal(D.abiertoCon([listo], 'ana', 'beto', ahora), false)
-  assert.ok(D.DUELO_EJ.every(e => moduleOf('conteo').esCamara(e) && !moduleOf('conteo').esAguante(moduleOf('conteo').patronDe(e))))
+  const base = { id: 'x', de: 'ana', participantes: ['ana', 'beto', 'caro'], tipo: 'reps', ejercicio: 'Lagartijas', marcas: { ana: 23 }, creado: ahora - H, movido: ahora - H, version: '' }
+  assert.equal(R.estadoReto(base, 'beto', ahora), 'te-toca')
+  assert.equal(R.estadoReto(base, 'ana', ahora), 'esperando')
+  assert.equal(R.estadoReto({ ...base, creado: ahora - 49 * H }, 'beto', ahora), 'vencido')
+  assert.equal(R.estadoReto({ ...base, creado: ahora - 49 * H }, 'ana', ahora), 'terminado', 'al vencer, quien ya jugó ve el resultado')
+  const listo = { ...base, marcas: { ana: 23, beto: 30, caro: 23 } }
+  assert.equal(R.estadoReto(listo, 'caro', ahora), 'terminado')
+  assert.deepEqual(R.lugares(listo).map(x => [x.uid, x.lugar]), [['beto', 1], ['ana', 2], ['caro', 2]])
+  assert.deepEqual(R.lugarDe(listo, 'ana'), { lugar: 2, de: 3, empate: true })
+  assert.deepEqual(R.aVencer(base), { uid: 'ana', valor: 23 })
+  assert.equal(R.valorTexto({ tipo: 'aguante', ejercicio: 'Plancha' }, 130), '2:10')
+  assert.equal(R.valorTexto({ tipo: 'cindy', ejercicio: 'Cindy' }, 382), '12 rondas + 22')
+  const viejo = { ...listo, id: 'v', creado: ahora - 10 * 24 * H, movido: ahora - 9 * 24 * H }
+  assert.deepEqual(R.visibles([base, listo, viejo], 'ana', [], ahora).map(d => d.id), ['x', 'x'])
+  assert.deepEqual(R.visibles([base, { ...listo, id: 'y' }], 'ana', ['y'], ahora).map(d => d.id), ['x'])
+  assert.deepEqual(R.marcador([listo, viejo, base], 'beto', ahora - 7 * 24 * H, ahora), { ganados: 1, perdidos: 0, empates: 0 })
+  assert.deepEqual(R.marcador([listo], 'ana', 0, ahora), { ganados: 0, perdidos: 1, empates: 0 })
+  assert.deepEqual(R.marcador([{ ...listo, marcas: { ana: 30, beto: 30, caro: 1 } }], 'ana', 0, ahora), { ganados: 0, perdidos: 0, empates: 1 })
+  const C = moduleOf('conteo')
+  assert.ok(R.TIPOS.find(t => t.tipo === 'reps').ejercicios.every(e => C.esCamara(e) && !C.esAguante(C.patronDe(e))))
+  assert.ok(R.TIPOS.find(t => t.tipo === 'aguante').ejercicios.every(e => C.esAguante(C.patronDe(e))))
+  assert.equal(R.tipoDeReto('raro'), 'reps')
   let r = { fase: 'espera', t: 0 }
   let p = D.pasoReloj(r, 1000, false, 60)
   assert.deepEqual([p.r.fase, p.mostrar, p.evento], ['espera', null, null])
@@ -1871,7 +2357,7 @@ ok('minutos de redes: solo suma lo hecho con cámara dentro de Redes (2 lagartij
   assert.equal(s.series, 3)
   assert.deepEqual(s.top.map(t => [t.name, t.valor]), [['Lagartijas', 42], ['Plancha', 75]])
   assert.deepEqual(s.nuevos.map(r => [r.name, r.best, r.antes]), [['Plancha', 75, 0], ['Lagartijas', 24, 20]].sort((a, b) => (b[1] - b[2]) / Math.max(1, b[2]) - (a[1] - a[2]) / Math.max(1, a[2])))
-  assert.equal(s.ganados, 12 + 9, 'la plancha fuera de Redes no da minutos')
+  assert.equal(s.ganados, 12 + 12, 'la plancha con cámara fuera de Redes también da minutos')
   assert.equal(s.usados, 10)
   assert.equal(S.rangoTexto(lunes, hoy), '23 al 25 nov')
   assert.equal(S.rangoTexto('2026-11-30', '2026-12-02'), '30 nov al 2 dic')
@@ -1887,12 +2373,34 @@ ok('resumen de la semana: solo cámara, desde el lunes, récords nuevos contra l
   let d = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, train: R.kikiWeek() } })
   d = M.conCamara(d, hoy, 'Lagartijas', 'reps', 20, Date.parse('2026-11-25T10:00:00'), true)
   const e = W.estadoWidget(d, hoy)
-  assert.equal(e.dia, hoy); assert.equal(e.minutos, 10); assert.equal(e.meta, 50); assert.ok(e.xpHoy > 0)
+  assert.equal(e.dia, hoy); assert.equal(e.minutos, 70, '60 libres + 10 ganados'); assert.equal(e.meta, 50); assert.ok(e.xpHoy > 0)
   assert.match(e.rutina, /^(Rutina \d+\/\d+|Rutina lista|Descanso)$/)
   assert.deepEqual(W.estadoParaAvisos(d, hoy), { ultimo: hoy, hecho: e.xpHoy >= 50, racha: e.racha })
-  assert.equal(W.estadoParaAvisos(d, '2026-11-26').ultimo, '')
+  assert.equal(W.estadoParaAvisos(d, '2026-11-26').ultimo, hoy, 'guarda el último día con actividad, no lo borra al día siguiente')
+  assert.equal(W.estadoParaAvisos(normalizeData({ ...EMPTY_DATA }), hoy).ultimo, '')
   const js = W.scriptWidget('https://x.test/w?key=1')
   assert.ok(js.includes('const URL = "https://x.test/w?key=1"') && js.includes('Script.setWidget(w)') && !/innerHTML|eval\(/.test(js))
+  assert.ok(js.includes('config.widgetFamily') && js.includes('accessoryRectangular') && js.includes('presentMedium'), 'un diseño por tamaño')
+  assert.deepEqual(W.ESTILOS_WIDGET.map(e => e.id), ['bosque', 'brote', 'logo'], 'tres diseños para elegir')
+  assert.equal(W.estadoWidget(d, hoy, 3).retos, 3, 'el widget sabe cuántos retos tienes pendientes')
+  {
+    class C { constructor(h) { this.h = h } static white() { return new C('#fff') } static clear() { return new C('') } }
+    const font = s => ({ s })
+    const Font = { heavyRoundedSystemFont: font, semiboldRoundedSystemFont: font }
+    class Nodo { constructor() { this.k = [] } addText(x) { const t = { x, centerAlignText() {}, rightAlignText() {}, leftAlignText() {} }; this.k.push(t); return t } addStack() { const n = new Nodo(); this.k.push(n); return n } addSpacer() {} addImage(i) { const n = { i }; this.k.push(n); return n } layoutHorizontally() {} layoutVertically() {} centerAlignContent() {} topAlignContent() {} bottomAlignContent() {} setPadding() {} }
+    class LW extends Nodo { presentSmall() {} presentMedium() {} }
+    class DC { addPath() {} setFillColor() {} fillPath() {} getImage() { return {} } }
+    class P { addRoundedRect() {} }
+    const textos = n => n.k.flatMap(x => x.x !== undefined ? [x.x] : x.k ? textos(x) : [])
+    const dia = new Date(), hoyLocal = dia.getFullYear() + '-' + String(dia.getMonth() + 1).padStart(2, '0') + '-' + String(dia.getDate()).padStart(2, '0')
+    for (const estilo of ['bosque', 'brote', 'logo']) for (const fam of ['small', 'medium', 'large', 'accessoryRectangular', 'accessoryInline', 'accessoryCircular']) {
+      let w
+      const datos = { fields: { dia: { stringValue: hoyLocal }, racha: { integerValue: '12' }, nivel: { integerValue: '5' }, minutos: { integerValue: '63' }, retos: { integerValue: '2' }, xpHoy: { integerValue: '20' }, meta: { integerValue: '50' }, rutina: { stringValue: 'Rutina 1/9' } } }
+      const fn = new Function('Color', 'Font', 'Size', 'Rect', 'Path', 'DrawContext', 'ListWidget', 'Request', 'Script', 'config', 'LinearGradient', 'Point', `return (async () => {\n${W.scriptWidget('https://x.test/w', estilo)}\n})()`)
+      fn(C, Font, class { constructor(a, b) { this.w = a; this.h = b } }, class {}, P, DC, LW, class { loadJSON() { return Promise.resolve(datos) } loadImage() { return Promise.resolve({}) } }, { setWidget(x) { w = x }, complete() {} }, { widgetFamily: fam, runsInApp: false }, class {}, class {})
+        .then(() => { assert.ok(w && textos(w).some(t => /63/.test(t)), `el widget ${estilo} ${fam} enseña tus minutos de redes`); if (/^(small|medium|large)$/.test(fam) && estilo !== 'logo') assert.ok(textos(w).some(t => /reto/.test(t) || /⚔️/.test(t)), `el widget ${estilo} ${fam} avisa de retos`) })
+    }
+  }
   assert.equal(normalizeData({ ...d, settings: { ...d.settings, widget: { llave: 'corta' }, avisos: { hora: '25:00' } } }).settings.widget, undefined)
   assert.deepEqual(normalizeData({ ...d, settings: { ...d.settings, widget: { llave: 'WidgetLlaveSecreta12' }, avisos: { hora: '19:00' } } }).settings.avisos, { hora: '19:00' })
 }
@@ -1915,10 +2423,91 @@ ok('widget y avisos: racha, XP de hoy, minutos y rutina; el aviso sabe si ya ent
   assert.ok(moduleOf('rutina').CATALOG.some(x => x[0] === 'Cindy' && x[3] === 'WOD'))
 }
 
+{
+  const Mo = moduleOf('modo')
+  const W = moduleOf('widget')
+  const M = moduleOf('minutos')
+  const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true } })
+  assert.equal(base.settings.modo, undefined)
+  assert.equal(Mo.modoDe(base.settings), 'habitos')
+  assert.equal(normalizeData({ ...base, settings: { ...base.settings, modo: 'raro' } }).settings.modo, undefined)
+  const comp = normalizeData({ ...base, settings: { ...base.settings, modo: 'competir' } })
+  assert.equal(comp.settings.modo, 'competir'); assert.ok(Mo.esCompetir(comp.settings))
+  assert.deepEqual([...Mo.OCULTAS_EN_COMPETIR], ['Hoy', 'Historial'])
+  assert.equal(Mo.inicioDe(base.settings, ['Entrenar', 'Amigos']), 'Hoy')
+  assert.equal(Mo.inicioDe(comp.settings, ['Tareas', 'Entrenar', 'Amigos']), 'Entrenar')
+  assert.equal(Mo.inicioDe(comp.settings, ['Tareas', 'Amigos']), 'Amigos')
+  let d = M.conCamara(comp, '2026-11-25', 'Lagartijas', 'reps', 20, Date.parse('2026-11-25T10:00:00'))
+  assert.equal(W.estadoParaAvisos(d, '2026-11-25').racha, 0, 'en modo competir no hay avisos de racha')
+  assert.equal(W.estadoParaAvisos(d, '2026-11-25').ultimo, '2026-11-25')
+}
+ok('modo competir: se guarda, esconde Hoy y Jardín, empieza en Entrenar o Amigos y no manda avisos de racha')
+
+{
+  const L = moduleOf('legal')
+  assert.equal(L.legalListo(), false, 'sin datos del responsable no se publica')
+  assert.equal(L.legalListo({ nombre: 'X', domicilio: 'Y', correo: 'z@x.mx' }), true)
+  const aviso = L.avisoPrivacidad(), term = L.terminos()
+  const todo = JSON.stringify(aviso) + JSON.stringify(term)
+  assert.ok(/Secretaría Anticorrupción y Buen Gobierno/.test(todo) && !/INAI/.test(todo), 'autoridad nueva, sin INAI')
+  assert.ok(/rectificarlos, cancelarlos u oponerte/.test(todo) && /consentimiento expreso/.test(todo) && /nunca se guarda ni se envía/.test(todo))
+  assert.ok(/sustituye a un profesional de la salud/.test(todo) && /Ley Federal de Protección al Consumidor/.test(todo))
+  assert.ok(/Por completar/.test(todo))
+  assert.match(L.AVISO_CORTO(), /No vendemos tus datos/)
+  const d = normalizeData({ ...EMPTY_DATA, settings: { ...EMPTY_DATA.settings, legal: { version: L.VERSION_LEGAL, fecha: '2026-11-26T12:00:00.000Z', salud: true } } })
+  assert.deepEqual(d.settings.legal, { version: L.VERSION_LEGAL, fecha: '2026-11-26T12:00:00.000Z', salud: true })
+  assert.equal(normalizeData({ ...EMPTY_DATA, settings: { ...EMPTY_DATA.settings, legal: { version: 'x', fecha: 'y' } } }).settings.legal, undefined)
+}
+ok('legales: aviso de privacidad con autoridad nueva, ARCO y datos de salud con consentimiento expreso; términos con aviso de salud; no se publican sin los datos del responsable')
+
 ok('Cindy: 20 min de 5 dominadas, 10 lagartijas y 15 sentadillas; cambia sola de ejercicio y el puntaje sale en rondas + repeticiones')
 
 
-ok('duelos: te toca, esperando, vence a las 48 h, gana quien hace más, cuenta 3-2-1 y corta a los 60 s exactos')
+{
+  const F = moduleOf('felicitar')
+  const ahora = Date.parse('2026-11-25T20:00:00Z')
+  const r = (id, marcas, ps = ['ana', 'beto', 'caro']) => ({ id, de: 'ana', participantes: ps, tipo: 'aguante', ejercicio: 'Plancha', marcas, creado: ahora - 3600000, movido: ahora, version: '' })
+  const gane = r('g', { ana: 130, beto: 100, caro: 90 }), empate = r('e', { ana: 100, beto: 100, caro: 90 }), perdi = r('p', { ana: 50, beto: 100, caro: 90 }), abierto = r('a', { ana: 130 }), solo = r('s', { ana: 130 }, ['ana'])
+  assert.deepEqual(F.porFelicitar([gane, empate, perdi, abierto, solo], 'ana', [], ahora).map(x => x.id), ['g'])
+  assert.deepEqual(F.porFelicitar([gane], 'ana', ['g'], ahora), [], 'solo una vez por reto')
+  assert.equal(F.textoFelicitar(gane, 'ana'), 'Plancha: 2:10. Le ganaste a 2 personas.')
+}
+ok('felicitación al ganar: solo retos terminados que ganaste sin empate, una vez cada uno')
+
+ok('retos de 2 a 10: te toca, esperando, vence a las 48 h, lugares con empates, aguantar más y Cindy, cuenta 3-2-1 y corta a los 60 s exactos')
+
+async function versionChecks() {
+  const V = moduleOf('version')
+  assert.ok(V.faltaArchivo(new TypeError('Failed to fetch dynamically imported module: https://x/assets/MiRutina-a.js')))
+  assert.ok(V.faltaArchivo(new TypeError('Importing a module script failed.')))
+  assert.ok(V.faltaArchivo('error loading dynamically imported module'))
+  assert.equal(V.faltaArchivo(new TypeError("Cannot read properties of undefined (reading 'x')")), false)
+  const ss = new Map(), idas = []
+  const antes = { window: global.window, sessionStorage: global.sessionStorage, navigator: Object.getOwnPropertyDescriptor(global, 'navigator') }
+  global.sessionStorage = { getItem: k => ss.has(k) ? ss.get(k) : null, setItem: (k, v) => ss.set(k, String(v)) }
+  global.window = { location: { href: 'https://tuagentedeia.com/bambu/?ir=retos', replace: u => idas.push(u) }, history: { state: null, replaceState: (_s, _t, u) => idas.push('limpia ' + u) } }
+  Object.defineProperty(global, 'navigator', { value: { onLine: true }, configurable: true })
+  assert.equal(V.recargarPorVersion(1_000_000), true)
+  assert.match(idas[0], /\?ir=retos&v=/)
+  assert.equal(V.recargarPorVersion(1_030_000), false, 'no se recarga dos veces seguidas')
+  assert.equal(V.recargarPorVersion(1_030_000, true), true, 'el botón Reintentar sí recarga')
+  assert.equal(V.recargarPorVersion(2_000_000), true)
+  navigator.onLine = false
+  assert.equal(V.recargarPorVersion(9_000_000), false, 'sin señal no recarga')
+  navigator.onLine = true
+  ss.clear()
+  let colgada = false
+  V.siFaltaArchivo(new TypeError('Importing a module script failed.')).then(() => { colgada = true }, () => { colgada = true })
+  await assert.rejects(V.siFaltaArchivo(new Error('otra cosa')), /otra cosa/)
+  await new Promise(r => setTimeout(r, 20))
+  assert.equal(colgada, false, 'mientras recarga no enseña la pantalla de error')
+  window.location.href = 'https://tuagentedeia.com/bambu/?v=abc'
+  V.quitarMarcaVersion()
+  assert.equal(idas.at(-1), 'limpia /bambu/')
+  global.window = antes.window; global.sessionStorage = antes.sessionStorage
+  if (antes.navigator) Object.defineProperty(global, 'navigator', antes.navigator); else delete global.navigator
+  ok('versión nueva: si faltan los archivos de una versión vieja recarga sola una vez (no sin señal ni en bucle), Reintentar recarga y la marca ?v= se limpia')
+}
 
 {
   const { anillosDe, cerrados } = moduleOf('anillos')
@@ -1933,11 +2522,11 @@ ok('duelos: te toca, esperando, vence a las 48 h, gana quien hace más, cuenta 3
   const leido = logReading(base, day, { minutes: 10, mode: 'manual' })
   assert.equal(anillosDe(leido, day).mente, 1, 'leer cierra Mente')
   const conHabito = { ...leido, habits: { [day]: ['agua'] } }
-  assert.equal(anillosDe(conHabito, day).alma, 0.5, 'hábito hecho y Biblia pendiente: media Alma')
+  assert.equal(anillosDe(conHabito, day).alma, 1, 'v11.1: la Biblia ya no es un paso aparte, el hábito cierra Alma')
   const conBiblia = { ...conHabito, bible: [{ id: 'b1', book: 43, chapter: 1, day }] }
   assert.equal(anillosDe(conBiblia, day).alma, 1)
   const usaNoche = { ...conBiblia, checkins: [{ id: '2026-11-24', day: '2026-11-24', given: 80 }] }
-  assert.equal(Math.round(anillosDe(usaNoche, day).alma * 100), 67, 'quien ya usa la Noche: falta contestarla hoy')
+  assert.equal(anillosDe(usaNoche, day).alma, 0.5, 'quien ya usa la Noche: falta contestarla hoy')
   assert.equal(anillosDe({ ...usaNoche, checkins: [...usaNoche.checkins, { id: day, day, given: 90 }] }, day).alma, 1)
   assert.equal(cerrados(anillosDe({ ...usaNoche, checkins: [...usaNoche.checkins, { id: day, day, given: 90 }] }, day)), 3)
   const sinLectura = { ...base, settings: { ...base.settings, modules: { ...base.settings.modules, reading: false } } }
@@ -1954,6 +2543,26 @@ ok('anillos: Cuerpo, Mente y Alma promedian solo lo que aplica hoy; descansar ci
   assert.ok(!plan.week.flatMap(rt => rt ? rt.items : []).some(i => /Muscle up|Dominadas$|Planche|Handstand/.test(i.name)), 'nada avanzado de inicio')
   assert.equal(R.kikiWeek().week.filter(Boolean).length, 7)
 }
+{
+  const R = moduleOf('rutina'); const C = moduleOf('coach')
+  const now = new Date('2026-11-25T10:00:00').getTime(), today = '2026-11-25'
+  const d = normalizeData({ ...EMPTY_DATA, profile: { name: 'G', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, age: 13, footballDays: [] } })
+  assert.equal(R.usesCoach(d), true, 'sin rutina propia manda el coach')
+  const plan = C.todayPlan(d, now)
+  const rt = R.coachRoutine(d, today, now)
+  if (plan.kind === 'torso' || plan.kind === 'pierna') {
+    assert.equal(rt.title, plan.kind === 'torso' ? 'Torso' : 'Pierna')
+    assert.deepEqual(rt.items.map(i => i.name), plan.items.map(i => i.exercise.id), 'los items llevan el id con el que el coach guarda las series')
+    const first = plan.items[0]
+    const conSeries = { ...d, sets: Array.from({ length: first.sets }, (_, k) => ({ id: `s${k}`, day: today, at: now + k, exercise: first.exercise.id, reps: 8 })) }
+    assert.equal(R.routineProgress(conSeries, today, R.coachRoutine(conSeries, today, now)).done, first.sets, 'las series del coach cuentan en el avance de Hoy')
+  } else assert.equal(rt, null)
+  assert.equal(R.coachRoutine(d, '2026-11-24', now), null, 'un día pasado sin series no inventa rutina')
+  const kiki = { ...d, settings: { ...d.settings, train: R.kikiWeek() } }
+  assert.equal(R.usesCoach(kiki), false)
+  assert.equal(R.routineFor(kiki, today).title, R.kikiWeek().week[2].title, 'con rutina propia manda la rutina')
+}
+ok('coach original: sin rutina propia, Hoy y los anillos siguen al coach (torso y pierna) y sus series cuentan; con rutina propia manda la rutina')
 ok('rutina de inicio: 3 días, 2 rondas, sin candado, todo del catálogo; la de Kiki queda como plantilla')
 {
   const vite = fs.readFileSync(path.join(__dirname, '../vite.config.ts'), 'utf8')
@@ -1967,8 +2576,18 @@ ok('rutina de inicio: 3 días, 2 rondas, sin candado, todo del catálogo; la de 
   assert.match(vercel.find(h => h.key === 'Permissions-Policy').value, /camera=\(self\)/, 'la cámara que cuenta necesita permiso')
 }
 ok('csp unica: la meta y la cabecera de Vercel coinciden, con WebAssembly, Supabase, Google y cámara')
+{
+  const src = f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')
+  const DUO = ['#58cc02', '#46a302', '#1cb0f6', '#1899d6', '#ffc800', '#ff4b4b', '#ce82ff', '#ff9600']
+  for (const f of ['tokens.css', 'duo.css', 'bambu.css', 'lib/widget.ts']) DUO.forEach(h => assert.ok(!src(f).toLowerCase().includes(h), `${f} no usa el color de Duolingo ${h}`))
+  assert.equal((src('bambu.css').replace(/\/\*[\s\S]*?\*\//g, '').match(/#[0-9a-fA-F]{3,8}/g) || []).length, 0, 'bambu.css solo usa tokens')
+  assert.match(src('main.tsx'), /import '\.\/duo\.css'\r?\nimport '\.\/bambu\.css'/, 'la capa Bambú carga al final')
+  for (const f of ['AjustesSimple.tsx', 'ShareCard.tsx', 'CamaraReps.tsx']) assert.ok(!src(f).includes('tuagentedeia'), `${f} no manda ni anuncia otro dominio`)
+  assert.ok(!src('AjustesSimple.tsx').includes('postMessage'), 'Ajustes no envía tus datos a otra ventana')
+}
+ok('identidad v10: paleta propia (sin hex de Duolingo), capa Bambú solo con tokens y ningún dato sale a otro dominio')
 
-require('./social-edge.cjs')(moduleOf).then(() => ok('v9 Edge real: 404 uniforme, lectura mínima, sin caché y errores privados')).then(() => require('./share-auth.cjs')()).then(() => audioChecks()).then(() => syncChecks()).then(() => console.log(`PASS ${passed.length} grupos:\n - ${passed.join('\n - ')}`)).catch(error => { console.error(error); process.exit(1) })
+require('./social-edge.cjs')(moduleOf).then(() => ok('v9 Edge real: 404 uniforme, lectura mínima, sin caché y errores privados')).then(() => require('./share-auth.cjs')()).then(() => audioChecks()).then(() => syncChecks()).then(() => versionChecks()).then(() => console.log(`PASS ${passed.length} grupos:\n - ${passed.join('\n - ')}`)).catch(error => { console.error(error); process.exit(1) })
 
 // NFC preserves elapsed time immediately, and a repeated finish cannot duplicate it.
 {
@@ -2114,8 +2733,12 @@ async function audioChecks() {
     assert.equal(f.extra, goal === 'musculo' || goal === 'ambos' ? 450 : 0, 'sin subir en 4 semanas, el extra crece; nunca para bajar')
     assert.doesNotMatch(f.why, /bajar|déficit|pasaste|exceso|demasiad/)
   }
-  assert.ok(page.includes('<BodyInputs data={data} commit={commit} growth={growth} />'), 'un menor registra peso y estatura')
-  assert.doesNotMatch(page.slice(page.indexOf('function GrowthToday'), page.indexOf('function AdultToday')), /pasaste|Te quedan|exceso/, 'pasar el piso nunca es malo')
+  const metas = page.slice(page.indexOf('function Metas'), page.indexOf('export function FoodPage'))
+  assert.ok(metas.includes('Peso (kg)') && metas.includes('Estatura (cm)') && !/growth && <label>Peso|growth && <label>Estatura/.test(metas), 'un menor registra peso y estatura')
+  assert.ok(page.includes('<Metas data={data} commit={commit} growth={growth} plan={plan} />'))
+  const mensajeMenor = page.slice(page.indexOf(': growth ? (t.kcal'), page.indexOf('\n', page.indexOf(': growth ? (t.kcal')))
+  assert.ok(mensajeMenor.includes('piso'))
+  assert.doesNotMatch(mensajeMenor, /pasaste|Te quedan|exceso/, 'pasar el piso nunca es malo')
   const logger = fs.readFileSync(path.join(__dirname, '../src/FoodLogger.tsx'), 'utf8')
   const item = { name: 'Label protein only', qty: 1, unit: 'portion', kcal: 0, protein: 12, group: 'proteina' }
   const data = normalizeData({ ...EMPTY_DATA, settings: { age: 13 }, body: [{ day: '2026-11-22', weightKg: 50, heightCm: 160 }], meals: [1,2,3].map(i => ({ id: String(i), day: '2026-11-21', at: i, slot: 'comida', items: [item] })) })
@@ -2150,4 +2773,560 @@ async function audioChecks() {
   assert.equal(O.isInviteRejection('Database error saving new user'), true)
   assert.equal(O.isInviteRejection('Invalid nonce'), false)
   ok('google: rechazo por invitación reconocido')
+}
+
+// v10.1: registrar Biblia desde el registro rápido (capítulos y versículos sueltos).
+{
+  const { markBible, logReading, BIBLIA } = moduleOf('lectura')
+  const day = '2026-11-26'
+  let d = normalizeData({ ...EMPTY_DATA, profile: { name: 'G', onboardingComplete: true } })
+  d = logReading(d, day, { minutes: 15, mode: 'manual' })
+  d = markBible(d, day, [{ book: 43, chapter: 1 }, { book: 43, chapter: 2 }])
+  assert.equal(d.reading.length, 1, 'los capítulos van en la lectura recién guardada, no en otra')
+  assert.equal(d.reading[0].title, BIBLIA)
+  assert.equal(d.bible.length, 2)
+  assert.ok(d.bible.every(m => !m.verses))
+  d = markBible(d, day, [{ book: 43, chapter: 3 }], '1 al 16')
+  assert.equal(d.reading.length, 2, 'la lectura que ya tiene capítulos no se pisa')
+  const parcial = d.bible.find(m => m.id === '43:3')
+  assert.equal(parcial.verses, '1 al 16', 'un capítulo con versículos queda parcial')
+  d = markBible(d, day, [{ book: 43, chapter: 1 }], '5')
+  assert.ok(!d.bible.find(m => m.id === '43:1').verses, 'versículos no degradan un capítulo ya completo')
+  assert.equal(markBible(d, day, []), d)
+  console.log(' - biblia en el registro rápido: capítulos, versículos y sin pisar')
+}
+
+// v10.1: etiqueta de estiramiento. ~8 min que cambian cada día, solo posturas con foto, y el servidor la guarda.
+{
+  const S = moduleOf('stretch')
+  const { nfcServerAction } = moduleOf('nfcActions')
+  const { parseNfc } = moduleOf('nfc')
+  const known = new Set([...S.ROUTINES.manana.moves, ...S.ROUTINES.noche.moves].map(m => m.name))
+  const firmas = new Set()
+  for (const when of ['manana', 'noche']) for (let d = 1; d <= 20; d++) {
+    const day = `2026-12-${String(d).padStart(2, '0')}`
+    const steps = S.variedSteps(when, day)
+    const t = S.totalSeconds(steps)
+    assert.ok(t >= 420 && t <= 520, `${when} ${day}: ${t} s no son ~8 min`)
+    assert.ok(steps.every(s => known.has(s.name)), 'solo posturas con foto y evidencia')
+    assert.deepEqual(S.variedSteps(when, day).map(s => s.name), steps.map(s => s.name), 'el mismo día da la misma rutina')
+    if (when === 'manana') assert.equal(steps[0].kind, 'dynamic', 'en la mañana arranca con movilidad')
+    firmas.add(when + steps.map(s => s.name).join('|'))
+  }
+  assert.ok(firmas.size >= 8, `la rutina casi no cambia: ${firmas.size} distintas en 40 días`)
+  assert.deepEqual(parseNfc('?nfc=estirar&k=x'), { tag: 'estirar' })
+  const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'G', onboardingComplete: true } })
+  const day = '2026-12-01'
+  const r = nfcServerAction(base, { tag: 'estirar', stretch: { when: 'noche', seconds: 470 } }, Date.now(), day)
+  assert.equal(r.next.activities.length, 1)
+  assert.ok(S.isStretch(r.next.activities[0]) && S.stretchWhen(r.next.activities[0]) === 'noche')
+  assert.ok((r.next.habits[day] ?? []).includes('stretch'), 'tacha el hábito Estiramiento')
+  assert.equal(nfcServerAction(base, { tag: 'estirar', stretch: { when: 'noche', seconds: 20 } }, Date.now(), day).next, base, 'menos de un minuto no cuenta')
+  assert.equal(nfcServerAction(base, { tag: 'estirar' }, Date.now(), day).next, base)
+  const twice = S.logStretch(r.next, 'manana', 300, day)
+  assert.equal(twice.habits[day].filter(h => h === 'stretch').length, 1, 'el hábito no se duplica')
+  console.log(' - etiqueta de estiramiento: 8 min variados, solo posturas conocidas, guarda y tacha')
+}
+
+// v10.2: bloque con varias tareas. Las palomeadas quedan hechas, las no hechas vuelven a pendientes, lo suelto va a la lista.
+{
+  const B = moduleOf('bloque')
+  let d = normalizeData({ ...EMPTY_DATA, profile: { name: 'G', onboardingComplete: true }, tasks: [
+    { id: 't1', text: 'Guion', status: 'pending', minutes: 25, level: 4, updatedAt: 1 },
+    { id: 't2', text: 'Grabar', status: 'pending', minutes: 25, level: 2, updatedAt: 1 },
+  ] })
+  const t0 = Date.parse('2026-12-01T16:00:00')
+  d = B.startBlock(d, [{ id: 't1', text: 'Guion' }, { id: 't2', text: 'Grabar' }, { text: 'Miniatura' }], 45, t0)
+  assert.equal(d.activeFocus.task, 'Guion y 2 más')
+  assert.equal(d.activeFocus.level, 4, 'el nivel del bloque es el de su tarea más importante')
+  assert.deepEqual(d.activeFocus.taskIds, ['t1', 't2'])
+  assert.equal(d.activeFocus.phase, 'active', 'sin ritual obligatorio')
+  assert.equal(d.tasks.find(t => t.id === 't1').status, 'in_progress')
+  d = B.toggleItem(d, 'tarea:t1')
+  d = { ...d, activeFocus: { ...d.activeFocus, endedAt: t0 + 30 * 60000 } }
+  d = B.closeBlock(d, { score: 5, leftoversToTasks: true }, t0 + 31 * 60000)
+  assert.equal(d.activeFocus, null)
+  assert.equal(d.tasks.find(t => t.id === 't1').status, 'done', 'palomeada queda hecha')
+  assert.equal(d.tasks.find(t => t.id === 't2').status, 'pending', 'no hecha vuelve a pendientes')
+  assert.ok(d.tasks.some(t => t.text === 'Miniatura' && t.status === 'pending'), 'lo suelto no hecho va a la lista')
+  const f = d.focus.at(-1)
+  assert.equal(f.minutes, 30)
+  assert.equal(f.result, 'Terminé: Guion')
+  assert.equal(B.startBlock(d, [{ text: '  ' }], 25), d, 'sin tareas no arranca')
+  console.log(' - bloque con varias tareas: palomeadas hechas, no hechas a pendientes, sueltas a la lista')
+}
+
+// El 40% y el oro: un círculo es de oro solo si está cerrado Y hiciste su extra ese día. Puntos: 1 cerrado, 2 oro.
+{
+  const O = moduleOf('oro')
+  const day = '2026-12-02'
+  let d = normalizeData({ ...EMPTY_DATA, profile: { name: 'G', onboardingComplete: true } })
+  d = { ...d, settings: { ...d.settings, modules: { reading: true, bible: false, training: false, focus: false, food: false } } }
+  assert.equal(O.ofrecerOro(d, day), null, 'en descanso Cuerpo se cierra solo y no se pide extra')
+  const conExtraMente = O.hacerExtra(d, 'mente', '10 minutos más de lectura', day)
+  assert.equal(O.oroDe(conExtraMente, day).mente, false, 'un extra sin cerrar el círculo no da oro')
+  d = { ...d, reading: [{ id: 'r1', day, minutes: 20, note: '', title: 'Libro' }] }
+  assert.equal(O.ofrecerOro(d, day), 'mente', 'al cerrar Mente se ofrece su 40%')
+  d = O.hacerExtra(d, 'mente', '10 minutos más de lectura', day)
+  assert.equal(O.oroDe(d, day).mente, true)
+  assert.equal(O.ofrecerOro(d, day), null)
+  assert.equal(O.hacerExtra(d, 'mente', 'otra', day), d, 'un extra por círculo al día')
+  assert.equal(O.oroDe(d, '2026-12-03').mente, false, 'el oro es del día, no se arrastra')
+  const pts = O.puntosDia(d, day)
+  assert.ok(pts >= 3, `cuerpo 1 + mente oro 2: ${pts}`)
+  assert.ok(O.isExtra(d.activities.find(a => a.note.startsWith('Extra'))))
+  assert.equal(O.extraRing({ kind: 'other', note: 'Extra: inventado: x' }), null)
+  console.log(' - el 40% y el oro: solo cerrado + extra del día, uno por círculo, puntos 1 y 2')
+}
+
+// v10.2: tabla de la semana con amigos. Semana vieja cuenta cero, empates comparten lugar, dos ganadores.
+{
+  const T = moduleOf('tablaSemana')
+  const hoy = '2026-12-03' // jueves; lunes = 2026-12-01... se calcula con mondayOf
+  const lunes = moduleOf('libre').mondayOf(hoy)
+  const pasado = moduleOf('jardin').shiftDay(lunes, -7)
+  const r = T.tabla([
+    { uid: 'yo', apodo: 'Gael', avatar: 0, racha: 5, semanaDe: lunes, puntos: 12, puntosPrev: 4, oros: 2 },
+    { uid: 'r', apodo: 'Kiki', avatar: 0, racha: 9, semanaDe: lunes, puntos: 15, puntosPrev: 14, oros: 1 },
+    { uid: 'v', apodo: 'Viejo', avatar: 0, racha: 0, semanaDe: pasado, puntos: 30, oros: 6 },
+    { uid: 'e', apodo: 'Empate', avatar: 0, racha: 1, semanaDe: lunes, puntos: 12, puntosPrev: 12, oros: 2 },
+  ], 'yo', hoy)
+  assert.deepEqual(r.filas.map(f => f.uid), ['r', 'e', 'yo', 'v'], 'orden por puntos, luego oros, luego apodo')
+  assert.equal(r.filas.find(f => f.uid === 'v').puntos, 0, 'quien no publicó esta semana arranca en cero el lunes')
+  assert.equal(r.filas.find(f => f.uid === 'yo').lugar, r.filas.find(f => f.uid === 'e').lugar, 'empate comparte lugar')
+  assert.equal(r.lider, 'r')
+  assert.equal(r.mejoro, 'yo', 'el que más mejoró contra su semana pasada (+8) también gana')
+  assert.ok(r.filas.find(f => f.uid === 'yo').yo)
+  assert.equal(T.tabla([{ uid: 'yo', apodo: 'G', avatar: 0, racha: 0, semanaDe: lunes, puntos: 9 }], 'yo', hoy).lider, null, 'solo no hay líder')
+  assert.equal(T.tabla([{ uid: 'x', apodo: 'X', avatar: 0, racha: 0, semanaDe: lunes, puntos: 999 }, { uid: 'yo', apodo: 'G', avatar: 0, racha: 0, semanaDe: lunes, puntos: 1 }], 'yo', hoy).filas[0].puntos, 42, 'nadie pasa de 42 a la semana')
+  const d = normalizeData({ ...EMPTY_DATA, profile: { name: 'G', onboardingComplete: true } })
+  const s = T.miSemana(d, hoy)
+  assert.equal(s.semanaDe, lunes)
+  assert.ok(s.puntos >= 0 && s.puntos <= 42)
+  console.log(' - tabla de la semana: semana vieja en cero, empates, líder y el que más mejoró, tope 42')
+}
+
+// v10.2: pie de página. Alterna versículo y cita por día; sin módulo Biblia, solo citas; las citas llevan fuente y puntuación humana.
+{
+  const P = moduleOf('pieDePagina')
+  const { PAGE_QUOTES } = moduleOf('pageQuotes')
+  const dias = Array.from({ length: 14 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`)
+  for (const page of ['Hoy', 'Entrenar', 'Comida', 'Tareas', 'Noche', 'Lectura', 'Amigos', 'Historial']) {
+    const kinds = dias.map(d => P.pieDe(page, d, true).kind)
+    assert.ok(kinds.includes('verso') && kinds.includes('cita'), `${page}: mezcla versículos y citas`)
+    assert.ok(dias.every(d => P.pieDe(page, d, false).kind === 'cita'), `${page}: sin Biblia solo citas`)
+    assert.deepEqual(P.pieDe(page, dias[3], true), P.pieDe(page, dias[3], true), 'mismo pie todo el día')
+    assert.ok(new Set(dias.map(d => P.pieDe(page, d, true).text)).size >= 4, `${page}: rota`)
+  }
+  assert.equal(P.pieDe('Ajustes', dias[0], true), null)
+  for (const list of Object.values(PAGE_QUOTES)) for (const q of list) {
+    assert.ok(q.who && q.source, 'toda cita lleva autor y fuente')
+    assert.ok(!/—| - |\.\.\.|…|\w\/\w/.test(q.text + q.source), `puntuación humana: ${q.text}`)
+  }
+  console.log(' - pie de página: alterna versículo y cita, sin Biblia solo citas, todas con fuente')
+}
+{
+  const leer = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')
+  const rutina = leer('src/MiRutina.tsx'), app = leer('src/App.tsx'), ob = leer('src/Onboarding.tsx'), sw = leer('public/avisos-sw.js'), main = leer('src/main.tsx')
+  assert.doesNotMatch(rutina, /Recuperaci/, 'Recuperación ya no está en Mi rutina')
+  assert.ok(/esKiki && /.test(app) && !/uid === '[A-Za-z0-9]{20,}'/.test(app), 'los ajustes de rutina de Kiki solo corren en su cuenta y sin uid a la vista')
+  assert.ok(ob.includes("modules.food") && ob.includes("'edad'"), 'la edad solo se pregunta si eligen Comida')
+  assert.ok(ob.includes('Prefiero no decirla') && ob.includes('sinEdad'), 'la edad es opcional')
+  assert.equal(normalizeData({ ...EMPTY_DATA, settings: { sinEdad: true } }).settings.sinEdad, true, 'sin edad sobrevive a la limpieza')
+  assert.equal(normalizeData({ ...EMPTY_DATA, settings: { sinEdad: 'x' } }).settings.sinEdad, undefined)
+  assert.ok(fs.existsSync(path.join(__dirname, '../public/cuerpo/base.webp')) && !fs.existsSync(path.join(__dirname, '../public/cuerpo/base.png')), 'cuerpo en WebP')
+  assert.ok(sw.includes("addEventListener('fetch'") && sw.includes('caches.open') && main.includes('serviceWorker'), 'funciona sin internet')
+  const T = moduleOf('temporada')
+  const nombres = JSON.stringify(T)
+  assert.doesNotMatch(nombres, /Flojito|Gordito|Chiquito|ito"/, 'nombres serios en la temporada')
+  const foto = leer('src/lib/fotosComida.ts')
+  assert.ok(foto.includes('indexedDB') && !/fetch\(|firestore/i.test(foto), 'las fotos de comida no salen del teléfono')
+  ok('tanda 26-nov: sin Recuperación, ajustes solo en la cuenta de Kiki, edad con Comida, cuerpo WebP, sin internet, nombres serios y fotos locales')
+}
+
+{
+  const mi = moduleOf('minutos')
+  const leer = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')
+  const t = mi.hastaTexto(Date.parse('2026-11-26T21:35:07'))
+  assert.equal(t, '2026-11-26 21:35:07', 'el pase va sin T ni zona: el lector de fechas de Atajos leía 2026-11-26T21:35:00-06:00 como las 12:00')
+  const day = '2026-11-26'
+  let d = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { minLibres: 0, candado: { llave: 'abcdefghijkmnpqrstu' } } })
+  d = mi.conCamara(d, day, 'Lagartijas', 'reps', 20, 1000, true)
+  const pase = mi.paseActivity(day, 'instagram', 5)
+  d = { ...d, activities: [...d.activities, pase], settings: { ...d.settings, candado: { llave: 'abcdefghijkmnpqrstu', desde: 1000, hasta: 301000, pase: pase.id } } }
+  d = normalizeData(d)
+  assert.equal(d.settings.candado.hasta, 301000, 'el pase abierto sobrevive a la limpieza')
+  assert.ok(/^pase:/.test(d.settings.candado.pase))
+  assert.equal(mi.saldo(d, day), 5)
+  assert.deepEqual(mi.paseAbierto(d, 2000), { desde: 1000, hasta: 301000, pase: pase.id })
+  assert.equal(mi.paseAbierto(d, 400000), null)
+  const devuelto = mi.devolverPase(d)
+  assert.equal(mi.saldo(devuelto, day), 10, 'si el atajo te regresó, te devuelve los minutos')
+  assert.deepEqual(devuelto.settings.candado, { llave: 'abcdefghijkmnpqrstu' })
+  const e = { ...d, activities: [...d.activities, mi.emergenciaActivity(day, 'instagram'), mi.emergenciaActivity(day, 'tiktok')] }
+  assert.equal(mi.saldo(e, day), 5, 'la emergencia no gasta tus minutos y no tiene límite')
+  const r = mi.devolver2611({ ...d, activities: [...d.activities, mi.paseActivity('2026-11-25', 'instagram', 5)] })
+  assert.equal(mi.saldo(r, day), 10, 'se devuelven los pases del 26-nov que el atajo no dejó usar')
+  assert.equal(r.activities.filter(a => mi.paseMinutos(a) > 0).length, 1, 'los de otros días se quedan')
+  assert.equal(normalizeData(r).settings.devolver2611, true)
+  const cand = leer('src/Candado.tsx'), cam = leer('src/CamaraReps.tsx'), sw = leer('public/avisos-sw.js')
+  assert.ok(cand.includes('Buscar ejercicio') && cand.includes('sinAcentos'), 'buscador de ejercicios sin acentos')
+  assert.ok(cand.includes('Minutos libres cada día') && cand.includes('LIBRES_OPCIONES'), 'los minutos libres se cambian en Ajustes')
+  assert.ok(cand.includes('{!data.settings.sinUsoImportante && <button') && cand.includes('role="switch"'), 'el botón de uso importante se prende o apaga en Ajustes')
+  assert.equal(normalizeData({ ...EMPTY_DATA, settings: { sinUsoImportante: true } }).settings.sinUsoImportante, true)
+  assert.ok(cand.includes('Devolverme los minutos') && cand.includes('{EMERGENCIA_MIN} min para uso importante') && !cand.includes('🚨'), 'el pase rápido no es rojo ni se llama emergencia')
+  assert.ok(cand.includes('Probar mi atajo') && /guardarPase\(llave, hastaTexto\(Date\.now\(\) \+ 60000\)\)/.test(cand), 'probar el atajo abre 1 minuto sin gastar minutos')
+  assert.ok(cam.includes('d-cam-gana') && cam.includes("'minuto'"), 'la cámara dice cuánto vas ganando')
+  assert.ok(sw.includes('Promise.race') && sw.includes('1500'), 'con señal lenta abre lo guardado')
+  ok('candado: hora del pase que entiende Atajos, devolver minutos si el atajo te regresa, emergencia de 10 min sin límite, tus minutos del 26-nov de vuelta, buscador y cuánto vas ganando')
+}
+
+{
+  const D = moduleOf('deportes')
+  const R = moduleOf('rutina')
+  const day = '2026-11-26'
+  const it = (name, kind = 'reps', target = 10) => ({ id: name, name, kind, target })
+  const semana = R.seedWeek()
+  const idx = R.weekIndex(day)
+  semana.week[idx] = { day: idx, title: 'Cuerpo completo', rounds: 3, items: [it('Sentadillas'), it('Lagartijas'), it('Dominadas', 'reps', 5), it('Plancha', 'seconds', 30), it('Desplantes')] }
+  let d = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, train: semana } })
+  assert.equal(R.routineFor(d, day).items.length, 5)
+  assert.equal(D.buscarDeportes('futb').map(x => x.name).join(), 'Fútbol,Fútbol americano', 'buscador sin acentos')
+  assert.ok(D.DEPORTES.length >= 25)
+  assert.deepEqual([[30, 1], [45, 2], [60, 2], [90, 2], [60, 3], [120, 1]].map(([m, i]) => D.nivelDe(D.carga(m, i))), ['nada', 'rebaja', 'rebaja', 'descanso', 'descanso', 'descanso'])
+  const fut = D.deportePorId('futbol')
+  const conFut = (min, int, ajusta = true) => normalizeData({ ...d, activities: [...d.activities, D.deporteActivity(day, fut, '', min, int, ajusta)] })
+  const rebaja = R.routineFor(conFut(45, 2), day)
+  assert.deepEqual(rebaja.items.map(i => i.name), ['Lagartijas', 'Dominadas', 'Plancha'], 'fútbol moderado quita pierna')
+  assert.equal(rebaja.rounds, 2, 'y baja a 2 rondas')
+  assert.equal(R.routineFor(conFut(90, 2), day), null, 'fútbol fuerte: descanso, cuenta como entreno')
+  assert.equal(R.lockActive({ ...conFut(90, 2), settings: { ...conFut(90, 2).settings, train: { ...semana, lock: true, deadline: '08:00' } } }, day, '20:00'), false, 'el deporte fuerte quita el candado de la hora de entrenar')
+  assert.equal(R.routineFor(conFut(90, 3, false), day).items.length, 5, 'solo registrarlo no cambia la rutina')
+  assert.equal(R.routineFor(conFut(30, 1), day).items.length, 5, 'algo ligero no cambia nada')
+  const esc = normalizeData({ ...d, activities: [...d.activities, D.deporteActivity(day, D.deportePorId('escalar'), '', 60, 2, true)] })
+  assert.deepEqual(R.routineFor(esc, day).items.map(i => i.name), ['Sentadillas', 'Lagartijas', 'Desplantes'], 'escalar quita jalón y abdomen')
+  const otro = normalizeData({ ...d, activities: [...d.activities, D.deporteActivity(day, null, 'Paintball', 60, 2, true)] })
+  assert.equal(D.nombreDeporte(otro.activities.at(-1)), 'Paintball')
+  assert.equal(otro.activities.at(-1).deporte, 'otro')
+  assert.equal(R.routineFor(otro, day).rounds, 2, 'un deporte que no conozco solo baja rondas')
+  assert.equal(D.decision(D.ajusteDe(conFut(45, 2), day), semana.week[idx]), 'Te quito pierna y bajo a 2 rondas.')
+  assert.equal(D.decision(D.ajusteDe(conFut(90, 2), day), semana.week[idx]), 'Hoy descansas: ya cumpliste tu entreno.')
+  assert.equal(moduleOf('xp').xpOn(conFut(90, 2), day) - moduleOf('xp').xpOn(d, day), 30, 'el deporte fuerte da XP como una rutina')
+  assert.equal(normalizeData({ ...d, activities: [{ id: 'x1', day, kind: 'other', deporte: 'NO VALE', sinAjuste: 'si' }] }).activities[0].deporte, undefined)
+  ok('otros deportes: buscador, duración e intensidad deciden descanso, quitar músculos usados o nada; solo registrarlo no cambia la rutina; da XP y quita el candado de la hora')
+}
+
+{
+  const mi = moduleOf('minutos')
+  const day = '2026-11-26'
+  const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { minLibres: 30, candado: { llave: 'abcdefghijkmnpqrstu' } } })
+  const pase = mi.paseActivity(day, 'instagram', 10)
+  const t0 = Date.parse('2026-11-26T21:00:00')
+  const d = normalizeData({ ...base, activities: [pase], settings: { ...base.settings, candado: { llave: 'abcdefghijkmnpqrstu', desde: t0, hasta: t0 + 600000, pase: pase.id } } })
+  assert.equal(mi.saldo(d, day), 20)
+  assert.equal(mi.sobranDe(d, t0 + 3 * 60000 + 20000), 6, 'a los 3 min 20 s sobran 6 completos')
+  const fin = mi.terminarPase(d, t0 + 3 * 60000 + 20000)
+  assert.equal(mi.saldo(fin, day), 26, 'ya terminé: te devuelve lo que sobró')
+  assert.match(fin.activities[0].note, /· 4 min$/)
+  assert.deepEqual(fin.settings.candado, { llave: 'abcdefghijkmnpqrstu' })
+  assert.equal(mi.saldo(mi.terminarPase(d, t0 + 5000), day), 29, 'el minuto empezado cuenta como usado')
+  assert.equal(mi.sobranDe(d, t0 + 700000), 0, 'ya vencido no devuelve nada')
+  const urg = mi.emergenciaActivity(day, 'instagram')
+  const e = normalizeData({ ...base, activities: [urg], settings: { ...base.settings, candado: { llave: 'abcdefghijkmnpqrstu', desde: t0, hasta: t0 + 600000, pase: urg.id } } })
+  assert.equal(mi.sobranDe(e, t0 + 60000), 0, 'la emergencia no devuelve minutos')
+  assert.equal(mi.terminarPase(e, t0 + 60000).activities.length, 1)
+  ok('ya terminé: cierra el pase en la nube y devuelve los minutos completos que sobran')
+}
+
+// v11: despertador de lagartijas. Se apaga solo con la meta, una vez por día, e insiste cada 5 min una hora.
+{
+  const D = moduleOf('despertador')
+  const { nfcServerAction } = moduleOf('nfcActions')
+  const { parseNfc } = moduleOf('nfc')
+  const R = moduleOf('reminders')
+  const day = '2026-12-02'
+  const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'G', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, reminders: { ...EMPTY_DATA.settings.reminders, wake: '06:30' }, despertador: { on: true, reps: 10 } } })
+  assert.deepEqual(D.despertadorDe(base), { on: true, reps: 10 })
+  assert.deepEqual(D.despertadorDe(normalizeData({ ...base, settings: { ...base.settings, despertador: { on: true, reps: 7 } } })).reps, 10, 'reps raras vuelven a 10')
+  assert.deepEqual(parseNfc('?nfc=despertar&k=x'), { tag: 'despertar' })
+  assert.equal(nfcServerAction(base, { tag: 'despertar', wake: { reps: 9 } }, Date.now(), day, '06:41').next, base, '9 de 10 no apaga')
+  assert.equal(nfcServerAction(base, { tag: 'despertar' }, Date.now(), day, '06:41').next, base, 'sin conteo no apaga')
+  const r = nfcServerAction(base, { tag: 'despertar', wake: { reps: 12 } }, Date.now(), day, '06:41')
+  assert.ok(D.despertoHoy(r.next, day))
+  assert.ok(r.next.activities.some(a => a.note === 'Despertador: 12 lagartijas a las 06:41'))
+  assert.ok(r.next.activities.some(a => a.id === `wake:${day}`), 'deja tu hora de despertar')
+  assert.equal(D.logDespertar(r.next, day, 30, '07:00'), r.next, 'una vez por día')
+  assert.equal(D.ranuraInsistir(base, day, '06:29'), null, 'antes de tu hora no insiste')
+  assert.equal(D.ranuraInsistir(base, day, '06:30'), 0)
+  assert.equal(D.ranuraInsistir(base, day, '06:46'), 3)
+  assert.equal(D.ranuraInsistir(base, day, '07:30'), null, 'después de una hora ya no')
+  assert.equal(D.ranuraInsistir(r.next, day, '06:46'), null, 'ya las hiciste')
+  assert.equal(D.ranuraInsistir({ ...base, settings: { ...base.settings, despertador: { on: false, reps: 10 } } }, day, '06:46'), null, 'apagado no insiste')
+  const at = h => new Date(`${day}T${h}:00`).getTime()
+  const k1 = R.dueNotes(base, at('06:31')).find(n => n.kind === 'alarm'), k2 = R.dueNotes(base, at('06:36')).find(n => n.kind === 'alarm')
+  assert.ok(k1 && k2 && k1.key !== k2.key, 'cada 5 min un aviso nuevo (llave distinta)')
+  assert.equal(R.dueNotes(r.next, at('06:36')).find(n => n.kind === 'alarm'), undefined)
+  ok('despertador: solo la meta lo apaga, una vez por día, deja la hora de despertar e insiste cada 5 min una hora')
+}
+
+// v11: catálogo grande de comida. Sin ids repetidos, valores físicamente posibles y se encuentra al buscar.
+{
+  const F = moduleOf('foods')
+  assert.ok(F.FOODS.length >= 400, `el catálogo creció: ${F.FOODS.length}`)
+  assert.equal(new Set(F.FOODS.map(x => x.id)).size, F.FOODS.length, 'ids únicos')
+  for (const x of F.FOODS) {
+    assert.ok(x.kcal >= 0 && x.kcal <= 1500, `${x.name}: ${x.kcal} kcal fuera de rango`)
+    assert.ok(x.protein * 4 <= x.kcal * 1.05 + 2, `${x.name}: la proteína (${x.protein} g) da más calorías que el total (${x.kcal})`)
+    assert.ok(!/—| - |\.\.\.|…|[a-záéíóú]\/[a-záéíóú]/i.test(x.name + x.unit), `puntuación humana: ${x.name}`)
+  }
+  for (const q of ['birria', 'torta ahogada', 'takis', 'tejuino', 'chilaquiles', 'big mac', 'proteina']) assert.ok(F.searchFoods(q).length > 0, `buscar "${q}"`)
+  assert.equal(F.searchFoods('ahogada')[0].id, 'torta-ahogada')
+  ok(`comida: ${F.FOODS.length} alimentos, sin ids repetidos, valores posibles y búsqueda de lo tapatío`)
+}
+
+// v11: bienvenida personalizada. Las metas encienden módulos y hábitos; el reporte es la cuenta honesta.
+{
+  const B = moduleOf('bienvenida')
+  assert.deepEqual(B.modulosDe(['fuerte']), { training: true, reading: false, bible: false, focus: false, food: false })
+  assert.equal(B.modulosDe(['dios']).bible, true)
+  assert.equal(B.modulosDe(['dios']).reading, true, 'la Biblia vive en Lectura')
+  assert.equal(B.modulosDe([]).training, true, 'sin metas, un arranque razonable')
+  assert.ok(B.habitosDe(['dormir']).includes('pantallas'))
+  assert.ok(B.habitosDe(['dios']).includes('oracion'))
+  const r = B.reporteCel(3, 13)
+  assert.equal(r.anos, Math.round(3 * 67 / 24 * 10) / 10, '3 h al día de los 13 a los 80')
+  assert.equal(r.recuperas, Math.round(67 / 24 * 10) / 10)
+  assert.equal(B.reporteCel(3, undefined).hasta, 65, 'sin edad se usa 15')
+  assert.ok(!/—| - |\.\.\.|…/.test(B.compromiso('Gael') + B.METAS.map(m => m.label + m.text).join(' ') + B.HORAS_CEL.map(h => h.label).join(' ')), 'puntuación humana')
+  ok('bienvenida: metas encienden módulos y hábitos, reporte con la cuenta honesta y compromiso con tu nombre')
+}
+// v11.1: la lectura del NFC no se duplica. Toque 1 empieza, toque 2 guarda (servidor), Terminar ACTUALIZA esa fila.
+{
+  const N = moduleOf('nfcActions'), Lx = moduleOf('lectura')
+  const t0 = Date.parse('2026-11-27T07:00:00-06:00'), day = '2026-11-27'
+  let d = normalizeData({ ...EMPTY_DATA, profile: { name: 'G', onboardingComplete: true } })
+  d = N.nfcServerAction(d, { tag: 'reading' }, t0, day).next
+  d = N.nfcServerAction(d, { tag: 'reading' }, t0 + 1527000, day).next
+  assert.equal(d.reading.length, 1, 'el segundo toque guarda una')
+  assert.ok(d.activeReading?.endedAt, 'queda detenida para completar detalles')
+  d = Lx.stopReading(d, t0 + 1600000)
+  assert.equal(d.reading.length, 1, 'Terminar no crea otra fila')
+  assert.equal(d.reading[0].seconds, 1527)
+  assert.equal(d.activeReading, null)
+  // Capítulos de la Biblia después del cronómetro: se pegan a la misma lectura.
+  d = Lx.markBible(d, day, [{ book: 42, chapter: 13 }])
+  assert.equal(d.reading.length, 1)
+  assert.equal(d.reading[0].bible.length, 1)
+  // Datos que ya quedaron dobles: se juntan, conservando capítulos y libro de la copia.
+  const a = { id: 'reading:a', day: '2026-11-26', minutes: 14, seconds: 870, note: '', title: 'La Biblia', captureMode: 'timer', source: 'bambu' }
+  const b = { id: 'reading:b', day: '2026-11-26', minutes: 15, seconds: 870, note: '', title: 'La Biblia', captureMode: 'timer', source: 'bambu', bible: [{ book: 42, from: 12, to: 12 }], location: 'Lucas 12', workId: 'work:x' }
+  const c = { id: 'reading:c', day: '2026-11-26', minutes: 10, seconds: 600, note: '', captureMode: 'timer', source: 'bambu' }
+  const m = Lx.mergeDuplicateReadings({ ...d, reading: [a, b, c] })
+  assert.deepEqual(m.reading.map(r => r.id), ['reading:a', 'reading:c'])
+  assert.equal(m.reading[0].location, 'Lucas 12'); assert.equal(m.reading[0].workId, 'work:x'); assert.equal(m.reading[0].minutes, 15)
+  assert.equal(Lx.mergeDuplicateReadings(m), m, 'sin dobles no cambia nada')
+  console.log('PASA v11.1 lectura por NFC sin duplicados y limpieza de los viejos')
+}
+
+{
+  const leer = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')
+  const top = leer('src/DuoTop.tsx'), cand = leer('src/Candado.tsx')
+  assert.ok(top.includes("'?candado=redes'") && top.includes('saldo(data, today)'), 'arriba se ven tus minutos de redes y abren el candado dentro de la app')
+  assert.ok(cand.includes('Abrir mis redes') && cand.includes("new URL('?candado=redes', document.baseURI)"), 'en Redes se abre un pase sin pasar por Safari')
+  ok('abrir mis redes desde la app de la pantalla de inicio: botón en Redes y minutos arriba')
+}
+
+{
+  const leer = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')
+  // Portado a Supabase: el cron de avisos lee candado.hasta de tus ajustes (ya no hay Firebase).
+  const R = moduleOf('reminders'), M = moduleOf('minutos')
+  const hasta = Date.parse('2026-11-27T18:00:00Z')
+  const conPase = normalizeData({ ...EMPTY_DATA, settings: { ...EMPTY_DATA.settings, candado: { llave: 'x'.repeat(24), desde: hasta - 600000, hasta, pase: 'p1' } } })
+  assert.equal(R.paseNote(conPase, hasta - 60000), null, 'antes de acabar no avisa')
+  assert.equal(R.paseNote(conPase, hasta + 120000).key, `pase:${hasta}`, 'al acabar avisa, una sola llave por pase')
+  assert.equal(R.paseNote(conPase, hasta + R.PASE_VENTANA_MS), null, 'pasada la ventana ya no')
+  assert.ok(R.dueNotes(conPase, 0, hasta + 60000).some(n => n.kind === 'pase'), 'dueNotes lo incluye con la hora real')
+  assert.equal(R.paseNote(M.terminarPase(conPase, hasta - 60000), hasta + 60000), null, 'Ya terminé lo cancela')
+  assert.equal(R.paseNote(M.devolverPase(conPase), hasta + 60000), null, 'devolver lo cancela')
+  const idx = fs.readFileSync(path.join(__dirname, '../supabase/functions/bambu-remind/index.ts'), 'utf8')
+  assert.ok(idx.includes('!paseRecien') && idx.includes('dueNotes(data, now, real)'), 'el paso barato del cron no se salta el aviso del pase')
+  ok('aviso al acabar el pase desde el cron de Supabase (y se cancela con Ya terminé o devolver)')
+}
+
+// v11.2: Tareas. El bloque muestra primero hoy y mañana; sapo único por día con bono; tablero semanal.
+{
+  const T = moduleOf('tareas'), X = moduleOf('xp')
+  const today = '2026-11-27'
+  const t = (id, dueDate, extra = {}) => ({ id, text: id, status: 'pending', minutes: 25, level: null, updatedAt: 1, ...(dueDate ? { dueDate } : {}), ...extra })
+  let d = normalizeData({ ...EMPTY_DATA, tasks: [t('dic5', '2026-12-05'), t('sin'), t('hoy', today), t('manana', '2026-11-28'), t('atrasada', '2026-11-25'), t('hecha', today, { status: 'done', completedOn: today })] })
+  const b = T.paraBloque(d, today)
+  assert.deepEqual(b.cerca.map(x => x.id), ['atrasada', 'hoy', 'manana'], 'cerca: atrasadas, hoy y mañana; nada del 5 de diciembre')
+  assert.deepEqual(b.despues.map(x => x.id), ['dic5', 'sin'])
+  d = T.marcarSapo(d, 'dic5', today)
+  assert.equal(T.sapoDe(d, today).id, 'dic5')
+  assert.equal(d.tasks.find(x => x.id === 'dic5').dueDate, today, 'el sapo se trae a hoy')
+  assert.equal(T.paraBloque(d, today).cerca[0].id, 'dic5', 'el sapo va primero en el bloque')
+  d = T.marcarSapo(d, 'hoy', today)
+  assert.deepEqual(d.tasks.filter(x => x.sapo === today).map(x => x.id), ['hoy'], 'un solo sapo por día')
+  assert.equal(T.marcarSapo(d, 'hoy', today).tasks.some(x => x.sapo), false, 'tocarlo otra vez lo quita')
+  assert.equal(normalizeData(d).tasks.find(x => x.id === 'hoy').sapo, today, 'el sapo sobrevive a la limpieza (nube)')
+  const sinSapo = X.xpOn({ ...d, tasks: d.tasks.map(x => x.id === 'manana' ? { ...x, status: 'done', completedOn: today } : x) }, today)
+  const conSapo = X.xpOn({ ...d, tasks: d.tasks.map(x => x.id === 'hoy' ? { ...x, status: 'done', completedOn: today } : x) }, today)
+  assert.equal(conSapo - sinSapo, X.XP.sapo, 'comerte el sapo vale más')
+  assert.equal(T.lunesDe('2026-11-27'), '2026-11-23'); assert.equal(T.lunesDe('2026-11-23'), '2026-11-23'); assert.equal(T.lunesDe('2026-11-29'), '2026-11-23')
+  const s = T.semanaDe(d, '2026-11-23')
+  assert.equal(s.dias.length, 7)
+  assert.deepEqual(s.dias[4].tareas.map(x => x.id), ['hoy', 'dic5', 'hecha'], 'viernes: el sapo arriba, la hecha al final (dic5 se quedó hoy al ser sapo)')
+  assert.deepEqual(s.sinFecha.map(x => x.id), ['sin'])
+  const m = T.moverTarea(d, 'hoy', '2026-11-29')
+  assert.equal(m.tasks.find(x => x.id === 'hoy').dueDate, '2026-11-29'); assert.equal(m.tasks.find(x => x.id === 'hoy').sapo, undefined, 'si mueves el sapo a otro día, deja de serlo')
+  assert.equal(T.moverTarea(d, 'sin', undefined), d, 'mover al mismo lugar no cambia nada')
+  assert.equal(T.moverTarea(d, 'manana', undefined).tasks.find(x => x.id === 'manana').dueDate, undefined, 'a sin fecha')
+  ok('tareas: bloque con hoy y mañana primero, sapo único con bono y tablero de la semana')
+}
+
+// v11.3: los anillos dicen qué cuentan (Gael no distinguía Mente de Alma con un porcentaje).
+{
+  const A = moduleOf('anillos'), O = moduleOf('oro')
+  const day = '2026-11-25'
+  const base = normalizeData({ ...EMPTY_DATA, settings: { ...EMPTY_DATA.settings, walkDaily: false, modules: { reading: true, bible: false, training: false, focus: true, food: false }, habits: [{ id: 'agua', label: 'Agua', mark: 'A' }, { id: 'cama', label: 'Cama', mark: 'C' }] }, tasks: [{ id: 't1', text: 'a', status: 'done', completedOn: day, dueDate: day, minutes: 25, level: null, updatedAt: 1 }, { id: 't2', text: 'b', status: 'pending', dueDate: day, minutes: 25, level: null, updatedAt: 1 }], habits: { [day]: ['agua'] } })
+  const d = A.detalleAnillos(base, day)
+  assert.equal(d.cuerpo, 'descanso')
+  assert.equal(d.mente, 'sin leer · 1 de 2 tareas')
+  assert.equal(d.alma, '1 de 2 hábitos')
+  assert.equal(O.RING_NAME.alma, 'Hábitos', 'el tercer anillo se llama por lo que mide')
+  assert.ok(!Object.values(O.EXTRAS).flat().some(x => /Biblia/.test(x)), 'la Biblia ya no es un paso aparte')
+  ok('anillos: cada uno dice qué cuenta y qué falta, y Alma ahora es Hábitos')
+}
+
+// v11.4: progresiones y diagnóstico. Si no sale ni una pica, primero se aprende la posición; se baja y se sube de escalón.
+{
+  const E = moduleOf('exercises'), C = moduleOf('coach'), G = moduleOf('diagnostico')
+  const hombro = E.ladder('hombro').map(e => e.id)
+  assert.deepEqual(hombro.slice(0, 3), ['pike-hold', 'pike-negative', 'pike'], 'antes de la pica: sostenida y negativa')
+  assert.equal(E.nextInLadder('pike-hold').id, 'pike-negative', 'de segundos a repeticiones cuando no hay otro igual')
+  assert.equal(E.nextInLadder('plank').id, 'hollow', 'la plancha sigue yendo a hollow (mismo tipo primero)')
+  assert.equal(E.prevInLadder('pike').id, 'pike-negative')
+  assert.equal(E.prevInLadder('pushup-knee', ['nada']), undefined, 'sin pared ni silla no hay escalón de abajo disponible')
+  assert.equal(E.prevInLadder('pushup-knee', ['nada', 'pared']).id, 'pushup-wall')
+  assert.deepEqual(E.pasoDe('pike'), { n: 3, total: E.ladder('hombro').length })
+  for (const p of G.PRUEBAS) for (const o of p.opciones) assert.ok(E.exercise(o.id) && E.exercise(o.id).slot === p.slot, `${o.id} existe y es de ${p.slot}`)
+  const day = '2026-11-27', now = Date.parse('2026-11-27T10:00:00-06:00')
+  let d = normalizeData({ ...EMPTY_DATA, settings: { ...EMPTY_DATA.settings, equipment: ['nada'] } })
+  d = G.aplicarDiagnostico(d, { empuje: 0, hombro: 0, pierna: 2 }, day, now)
+  assert.equal(d.settings.diagnostico, day)
+  assert.equal(C.currentForSlot(d, 'hombro').id, 'pike-hold', 'cero picas: arrancas sosteniendo la posición')
+  assert.equal(C.currentForSlot(d, 'empuje').id, 'pushup-knee', 'sin silla, la inclinada baja a la que sí puedes (rodillas)')
+  assert.equal(C.currentForSlot(d, 'pierna').id, 'lunge')
+  assert.equal(G.escalonPara('row-backpack', ['nada']).id, 'row-backpack', 'espalda sin equipo: se queda el de tu respuesta, no queda vacío')
+  assert.deepEqual(normalizeData(d).settings.escalones, d.settings.escalones, 'los escalones sobreviven a la limpieza (nube)')
+  // Serie registrada después del diagnóstico: manda la serie.
+  const conSerie = { ...d, sets: [{ id: 's1', day, exercise: 'pike', reps: 1, at: now + 1000 }] }
+  assert.equal(C.currentForSlot(conSerie, 'hombro').id, 'pike')
+  // "No me sale con técnica": bajar gana sobre la serie anterior.
+  const bajado = G.bajarEscalon(conSerie, 'hombro', 'pike-negative', now + 2000)
+  assert.equal(C.currentForSlot(bajado, 'hombro').id, 'pike-negative')
+  // El coach sugiere bajar si la vez pasada no llegó ni a la mitad del mínimo.
+  const ayer = { ...d, sets: [{ id: 'a', day: '2026-11-26', exercise: 'pike', reps: 1, at: now - 86400000 }, { id: 'b', day: '2026-11-26', exercise: 'pike', reps: 2, at: now - 86300000 }] }
+  const pr = C.progression(ayer, E.exercise('pike'), 2, day)
+  assert.equal(pr.verdict, 'bajar'); assert.equal(pr.prev.id, 'pike-negative')
+  assert.ok(!/—| - |…|\.\.\./.test(pr.message + G.PRUEBAS.map(p => p.pregunta + p.como + p.opciones.map(o => o.label).join('')).join('')), 'puntuación humana')
+  ok('progresiones y diagnóstico: escalones antes de la pica, arranque por respuesta y equipo, bajar gana, el coach sugiere bajar')
+}
+
+// v11.4: todo sonido que se ofrece existe en el motor (16 y 40 Hz tronaban con "Frecuencia no admitida").
+{
+  const { BINAURAL } = moduleOf('focusStats'), { AUDIO_PRESETS, binauralWav } = moduleOf('binaural')
+  for (const b of BINAURAL) assert.ok(AUDIO_PRESETS.some(p => p.beat === b.hz), `${b.label}: ${b.hz} Hz no lo genera el motor`)
+  for (const p of AUDIO_PRESETS) assert.ok(binauralWav(p.beat).byteLength > 1000, `${p.name} genera audio`)
+  ok('sonido: cada modo ofrecido genera audio de verdad')
+}
+
+// Auditoría 28-nov: de noche "Te toca" no manda a contestar las preguntas de la mañana.
+{
+  const { nowIndex } = moduleOf('pasoAhora')
+  const n = (kind, state = 'todo') => ({ kind, state })
+  const dia = [n('manana'), n('walk'), n('read'), n('night')]
+  assert.equal(nowIndex(dia, 9), 0, 'en la mañana va primero Buenos días')
+  assert.equal(nowIndex(dia, 21), 1, 'de noche salta Buenos días')
+  assert.equal(nowIndex([n('manana'), n('walk', 'done')], 21), 0, 'si es lo único pendiente, sí toca')
+  assert.equal(nowIndex([n('manana', 'done'), n('walk', 'done')], 21), -1)
+  ok('Hoy de noche: Te toca salta las preguntas de la mañana salvo que sean lo único')
+}
+
+// Auditoría 28-nov: puntuación humana en TODO texto del código, no solo en lo que sale en pantalla
+// (estados de carga y celdas vacías usaban "…" y "—"). Los comentarios no cuentan.
+{
+  const dir = path.join(__dirname, '../src'), malos = []
+  const walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
+    const p = path.join(d, e.name)
+    if (e.isDirectory()) return walk(p)
+    if (!/\.tsx?$/.test(e.name)) return
+    fs.readFileSync(p, 'utf8').split('\n').forEach((line, i) => {
+      const code = line.replace(/\/\/.*$/, '').replace(/\/\*.*?\*\//g, '')
+      if (/^\s*\*/.test(line)) return
+      if (/…|['"`>]—|—['"`<]/.test(code)) malos.push(`${path.relative(dir, p)}:${i + 1}`)
+    })
+  })
+  walk(dir)
+  assert.deepEqual(malos, [], 'puntos suspensivos o guion largo en texto de la interfaz')
+  ok('puntuación humana en todo el código: sin "…" ni "—" en textos')
+}
+
+// Auditoría 28-nov: una copia local cortada no deja la app en "cargando" para siempre.
+{
+  const { parseMirror } = moduleOf('storage')
+  const warn = console.warn; console.warn = () => {}
+  try {
+    assert.equal(parseMirror('{"reading":[{"id":"r1","day":"2026-11-2').reading.length, 0, 'copia cortada cuenta como vacía')
+    assert.equal(parseMirror(JSON.stringify({ ...EMPTY_DATA, savedAt: 5 })).savedAt, 5, 'copia sana se lee igual')
+  } finally { console.warn = warn }
+  ok('arranque: copia local ilegible cuenta como vacía y gana IndexedDB')
+}
+
+// v14: la barra de abajo de Ricardo (4 y Más, tú eliges cuántos) y Finanzas con el formato de Ricardo.
+{
+  const B = moduleOf('barra')
+  const ids = ['Hoy', 'Entrenar', 'Tareas', 'Lectura', 'Comida', 'Finanzas', 'Historial']
+  let r = B.repartirBarra(ids)
+  assert.deepEqual(r.visibles, ['Hoy', 'Entrenar', 'Tareas', 'Lectura'], 'por defecto 4 a la vista')
+  assert.deepEqual(r.enMas, ['Comida', 'Finanzas', 'Historial'], 'el resto en Más')
+  r = B.repartirBarra(ids.slice(0, 5))
+  assert.equal(r.enMas.length, 0, 'si solo sobra una sección se muestra directo, sin Más de un renglón')
+  r = B.repartirBarra(ids, { n: 3, orden: ['Finanzas', 'Hoy', 'Fantasma'] })
+  assert.deepEqual(r.visibles, ['Finanzas', 'Hoy', 'Entrenar'], 'respeta tu orden e ignora secciones que no existen')
+  assert.deepEqual(B.subirEnBarra(ids, undefined, 'Lectura').slice(0, 4), ['Hoy', 'Entrenar', 'Lectura', 'Tareas'], 'subir cambia de lugar con el de arriba')
+  assert.equal(B.repartirBarra(ids, { n: 99, orden: [] }).visibles.length, 6, 'nunca más de 6 íconos')
+  ok('barra: 4 y Más por defecto, tu orden, nunca un Más de un renglón y tope de 6')
+}
+{
+  const F = moduleOf('finanzas')
+  const R = moduleOf('records')
+  const hoy = '2026-11-30'
+  let d = normalizeData({ ...EMPTY_DATA, profile: { name: 'x', onboardingComplete: true } })
+  const mov = (monto, nota, day = hoy) => ({ tipo: 'gasto', monto, cuenta: '', categoria: 'Transporte', nota, day })
+  d = F.guardarMov(d, mov(1200, 'Camión'))
+  assert.equal(F.favoritos(d, hoy).length, 0, 'una sola vez todavía no es favorito')
+  d = F.guardarMov(d, mov(1200, 'camión ', '2026-11-29'))
+  d = F.guardarMov(d, mov(4500, 'Tacos'))
+  const favs = F.favoritos(d, hoy)
+  assert.equal(favs.length, 1, 'lo repetido dos veces se vuelve favorito')
+  assert.equal(favs[0].monto, 1200)
+  d = F.guardarMov(d, mov(1200, 'Camión', '2026-08-01'))
+  assert.equal(F.favoritos(d, hoy)[0].veces, 2, 'lo de hace más de 60 días no cuenta')
+  assert.equal(F.diasSinAnotar(d, hoy), 0)
+  assert.equal(F.categoriasOrdenadas(d, 'gasto')[0], 'Transporte', 'la categoría que más usas va primero')
+  // Ida y vuelta por la nube: las 5 colecciones nuevas sobreviven a records y a la limpieza.
+  d = F.guardarCuenta(d, { nombre: 'Efectivo', tipo: 'efectivo', saldo: 50000 })
+  d = F.guardarDeuda(d, { tipo: 'meDeben', quien: 'Ricardo', monto: 2000 })
+  d = F.guardarMeta(d, { nombre: 'Tenis', objetivo: 150000, llevas: 0 })
+  d = F.guardarFijo(d, { nombre: 'Celular', monto: 20000, cuenta: '', categoria: 'Suscripciones', dia: 5 })
+  const filas = R.toRecords(d, 1)
+  for (const c of ['cuenta', 'movimiento', 'fijo', 'ahorro', 'deuda']) assert.ok(filas.some(f => f.collection === c), `la colección ${c} sube a la nube`)
+  const vuelta = normalizeData(R.applyRecords(EMPTY_DATA, filas))
+  assert.equal(vuelta.movimientos.length, d.movimientos.length, 'los movimientos regresan completos')
+  assert.equal(vuelta.cuentas[0].nombre, 'Efectivo')
+  assert.equal(normalizeData({ ...d, settings: { ...d.settings, barra: { n: 9, orden: ['Hoy', '<script>'] } } }).settings.barra, undefined, 'barra inválida se descarta')
+  assert.deepEqual(normalizeData({ ...d, settings: { ...d.settings, barra: { n: 5, orden: ['Hoy', '<script>', 'Finanzas'] } } }).settings.barra, { n: 5, orden: ['Hoy', 'Finanzas'] })
+  ok('finanzas: favoritos que salen solos, categorías por uso y las 5 colecciones de Ricardo van y vuelven de la nube')
 }

@@ -1,6 +1,7 @@
 import type { AppData, RoutineKind, TrainingSet } from './model'
 import { CATALOG, planOf } from './rutina'
 import { esCamara } from './conteo'
+import { porDatos } from './memo'
 
 export type Exercise = { name: string; kind: RoutineKind; group: string; target: number }
 export type ExRecord = { name: string; kind: 'reps' | 'seconds'; best: number; bestDay: string; total: number; sets: number; days: number; last: string }
@@ -22,13 +23,14 @@ export const esNotaCamara = (note?: string) => note === CAMARA_SET || note === R
 export const conCamaraSet = (s: TrainingSet) => esNotaCamara(s.note) && counts(s)
 const valueOf = (s: TrainingSet) => s.seconds !== undefined ? s.seconds : s.reps ?? 0
 
-export function exerciseList(data: AppData): Exercise[] {
+export const exerciseList = (data: AppData): Exercise[] => listaEjercicios(data, '')
+const listaEjercicios = porDatos((data: AppData): Exercise[] => {
   const out = new Map<string, Exercise>()
   CATALOG.forEach(([name, kind, target, group]) => { if (kind !== 'free') out.set(name, { name, kind, group, target }) })
   planOf(data).week.forEach(rt => rt?.items.forEach(i => { if (i.kind !== 'free' && !out.has(i.name)) out.set(i.name, { name: i.name, kind: i.kind, group: 'Mi rutina', target: i.target }) }))
   data.sets.filter(counts).forEach(s => { if (!out.has(s.exercise)) out.set(s.exercise, { name: s.exercise, kind: s.seconds !== undefined ? 'seconds' : 'reps', group: 'Míos', target: valueOf(s) }) })
   return [...out.values()]
-}
+})
 
 export function records(data: AppData, before?: string, soloCamara = false): Map<string, ExRecord> {
   const out = new Map<string, ExRecord>()
@@ -53,7 +55,8 @@ export function recordTable(data: AppData, soloCamara = false): ExRecord[] {
 }
 
 export type Challenge = { name: string; kind: 'reps' | 'seconds'; target: number; week: string; best: number; doneDay: string | null }
-export function weeklyChallenge(data: AppData, today: string): Challenge | null {
+export const weeklyChallenge = porDatos(retoDeLaSemana)
+function retoDeLaSemana(data: AppData, today: string): Challenge | null {
   const week = mondayOf(today)
   const from = shift(week, -28)
   const freq = new Map<string, number>()
@@ -70,8 +73,10 @@ export function weeklyChallenge(data: AppData, today: string): Challenge | null 
   return { name, kind: prev.kind, target, week, best: thisWeek.reduce((m, s) => Math.max(m, valueOf(s)), 0), doneDay: hit ? hit.day : null }
 }
 
+// El reto (ejercicio, meta y primer día que se cumplió) es el mismo toda la semana: se calcula una vez con la
+// semana completa. doneDay es el PRIMER día que se cumplió, así que coincide con calcularlo hasta `day`.
 export function challengeXpOn(data: AppData, day: string): number {
-  const c = weeklyChallenge(data, day)
+  const c = weeklyChallenge(data, shift(mondayOf(day), 6))
   return c && c.doneDay === day ? CHALLENGE_XP : 0
 }
 

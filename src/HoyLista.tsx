@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { nowIndex } from './lib/pasoAhora'
+import { useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { Sheet } from './Sheet'
 import { activeHabits, dateKey, makeId, modulesOf, type AppData } from './lib/model'
-import type { PersonalTask } from './lib/personal'
-import { firstDay, habitOn, shiftDay, tasksFor } from './lib/jardin'
-import { clockOf, lockActive, routineFor, routineProgress } from './lib/rutina'
+import type { PersonalTask, Repite } from './lib/personal'
+import { dayScore, firstDay, GOOD, habitOn, shiftDay, tasksFor } from './lib/jardin'
+import { clockOf, COACH_FUTURE, lockActive, routineFor, routineProgress } from './lib/rutina'
 import { readOn } from './lib/lectura'
 import { broteLine, xpOn, XP } from './lib/xp'
 import { haptic } from './lib/haptic'
 import { reward } from './juice'
+import { playSound } from './lib/sounds'
 import { celebrate, useNow } from './ui'
 import { readingSeconds } from './lib/readingSession'
 import { BroteArt } from './Brote'
@@ -15,22 +17,28 @@ import { DuoIcon, type DuoIconName } from './DuoIcons'
 import { ReadSheet } from './LeerSheet'
 import { MorningSheet, morningAnswered, morningDone } from './Manana'
 import { setupMorning } from './lib/manana'
+import { alternarTarea } from './lib/tareas'
 import { removeWalkFromRoutine, walkDone, walkLabel, walkProgress, WALK_KM, WALK_MIN } from './lib/cardio'
 import { CardioSheet } from './Cardio'
 import type { Section } from './TodayPage'
-import { anillosDe, cerrados } from './lib/anillos'
+import { anillosDe, cerrados, detalleAnillos, type Anillos } from './lib/anillos'
+/** Lo que llevas del día (promedio de anillos activos) aviva el vaivén de Brote, como la energía de Finch. */
+const energiaDe = (a: Anillos) => { const v = [a.cuerpo, a.mente, a.alma].filter((x): x is number => x !== null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : .3 }
 import { AnillosDia, AnillosLeyenda } from './Anillos'
+import { ofrecerOro, oroDe, type Ring } from './lib/oro'
+import { OroInvite, OroSheet } from './Oro'
+import { BroteHabito } from './BroteHabito'
 
 type Commit = (update: (d: AppData) => AppData) => void
 
-export function newTask(text: string, dueDate?: string): PersonalTask {
-  return { id: `t-${makeId()}`, text: text.trim().slice(0, 200), status: 'pending', minutes: 25, level: null, updatedAt: Date.now(), notes: '', project: '', subtasks: [], ...(dueDate ? { dueDate } : {}) }
+/** Repetir pide fecha: una tarea que se repite sin fecha queda para `hoy`. */
+export function newTask(text: string, dueDate?: string, repite?: Repite, hoy = dateKey()): PersonalTask {
+  const day = dueDate ?? (repite ? hoy : undefined)
+  return { id: `t-${makeId()}`, text: text.trim().slice(0, 200), status: 'pending', minutes: 25, level: null, updatedAt: Date.now(), notes: '', project: '', subtasks: [], ...(day ? { dueDate: day } : {}), ...(repite ? { repite } : {}) }
 }
 export function toggleTask(commit: Commit, id: string, day = dateKey()) {
   haptic()
-  commit(d => ({ ...d, tasks: d.tasks.map(t => t.id !== id ? t : t.status === 'done'
-    ? { ...t, status: 'pending', completedOn: undefined, updatedAt: Date.now() }
-    : { ...t, status: 'done', completedOn: day, updatedAt: Date.now() }) }))
+  commit(d => alternarTarea(d, id, day))
 }
 export function removeTask(commit: Commit, id: string) {
   commit(d => ({ ...d, tasks: d.tasks.map(t => t.id === id ? { ...t, status: 'archived', updatedAt: Date.now() } : t) }))
@@ -38,6 +46,12 @@ export function removeTask(commit: Commit, id: string) {
 
 export { Sheet }
 
+/** Saludo con tu nombre según la hora: la app te habla a ti, no a un usuario. */
+function saludo(nombre: string): string {
+  const h = new Date().getHours(), primero = (nombre || '').trim().split(/\s+/)[0]
+  const base = h < 5 ? 'Ya es tarde' : h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'
+  return primero && primero !== 'Tú' ? `${base}, ${primero}` : base
+}
 type Kind = 'manana' | 'train' | 'walk' | 'list' | 'read' | 'bible' | 'night'
 type State = 'done' | 'now' | 'todo' | 'locked' | 'missed'
 type PathNode = { kind: Kind; label: string; sub?: string; icon: DuoIconName; state: State; partial?: number; xp: number; live?: boolean }
@@ -73,7 +87,7 @@ function dayNodes(data: AppData, day: string, today: string): PathNode[] {
     const p = routineProgress(data, day, rt)
     const done = p.total > 0 && p.done >= p.total
     const locked = day === today && lockActive(data, today, clockOf(Date.now()))
-    out.push({ kind: 'train', label: rt.title, sub: future ? `${rt.items.length} ejercicios` : done ? 'Completa' : `${p.done} de ${p.total} series${locked ? ' · redes bloqueadas' : ''}`, icon: locked && !done ? 'candado' : 'pesa', state: future ? 'locked' : done ? 'done' : day < today ? 'missed' : 'todo', partial: p.total ? p.done / p.total : 0, xp: XP.routine })
+    out.push({ kind: 'train', label: rt.title, sub: future ? (rt.items[0]?.name === COACH_FUTURE ? 'Lo decide tu coach' : `${rt.items.length} ejercicios`) : done ? 'Completa' : `${p.done} de ${p.total} series${locked ? ' · redes bloqueadas' : ''}`, icon: locked && !done ? 'candado' : 'pesa', state: future ? 'locked' : done ? 'done' : day < today ? 'missed' : 'todo', partial: p.total ? p.done / p.total : 0, xp: XP.routine })
   }
   if (data.settings.walkDaily) {
     const done = walkDone(data, day), got = walkLabel(data, day)
@@ -82,16 +96,13 @@ function dayNodes(data: AppData, day: string, today: string): PathNode[] {
   const items = listItems(data, day, today)
   if (items.length) {
     const d = items.filter(i => i.done).length
-    out.push({ kind: 'list', label: 'Tu lista', sub: future ? `${items.length} cosas` : `${d} de ${items.length}`, icon: 'lista', state: future ? 'locked' : d === items.length ? 'done' : day < today ? 'missed' : 'todo', partial: d / items.length, xp: XP.habit * items.length })
+    out.push({ kind: 'list', label: 'Tu lista', sub: future ? `${items.length} ${items.length === 1 ? 'cosa' : 'cosas'}` : `${d} de ${items.length}`, icon: 'lista', state: future ? 'locked' : d === items.length ? 'done' : day < today ? 'missed' : 'todo', partial: d / items.length, xp: XP.habit * items.length })
   }
   if (mods.reading) {
     const done = readOn(data, day)
     out.push({ kind: 'read', label: '¿Leíste?', sub: future ? 'Lectura' : done ? 'Sí leíste' : undefined, icon: 'libro', state: future ? 'locked' : done ? 'done' : day < today ? 'missed' : 'todo', xp: XP.read })
   }
-  if (mods.bible) {
-    const done = data.bible.some(m => m.day === day)
-    out.push({ kind: 'bible', label: 'Biblia', sub: future ? 'Un capítulo' : done ? 'Leíste hoy' : 'Un capítulo', icon: 'libro', state: future ? 'locked' : done ? 'done' : day < today ? 'missed' : 'todo', xp: XP.read })
-  }
+  // La Biblia ya no es un paso aparte (v11.1): leer es leer lo que leas. Sus capítulos se marcan en Lectura.
   // Cierra el día: ¿diste lo que traías? (la vara de Gael). Solo para quien la usa o ya pasó de las 7 pm.
   const usaNoche = data.checkins.some(c => typeof c.given === 'number')
   if (usaNoche || (day === today && new Date().getHours() >= 19)) {
@@ -99,40 +110,44 @@ function dayNodes(data: AppData, day: string, today: string): PathNode[] {
     out.push({ kind: 'night', label: 'Noche', sub: done ? 'Cerraste el día' : '¿Diste lo que traías?', icon: 'luna', state: future ? 'locked' : done ? 'done' : day < today ? 'missed' : 'todo', xp: XP.habit })
   }
   if (day === today) {
-    const i = out.findIndex(n => n.state === 'todo')
+    const i = nowIndex(out, new Date().getHours())
     if (i >= 0) out[i] = { ...out[i], state: 'now' }
   }
   return out
 }
 
-function Node({ n, x, onTap, mascot }: { n: PathNode; x: number; onTap: (el: HTMLElement) => void; mascot?: ReactNode }) {
-  return <div className={`d-step2 ${n.state}`} style={{ '--x': `${x * 62}px` } as CSSProperties}>
-    {n.state === 'now' && <span className="d-start">{n.kind === 'train' ? '¡A ENTRENAR!' : n.kind === 'read' ? '¡A LEER!' : n.kind === 'manana' ? '¡BUENOS DÍAS!' : n.kind === 'walk' ? '¡A CAMINAR!' : n.kind === 'night' ? '¡A CERRAR!' : 'EMPEZAR'}</span>}
+function Node({ n, x, onTap, mascot, tip }: { n: PathNode; x: number; onTap: (el: HTMLElement) => void; mascot?: ReactNode; tip?: string }) {
+  // v12: tu día es una caña que crece. Cada pendiente es un segmento; el avance lo llena desde abajo.
+  const p = n.partial !== undefined && n.state !== 'done' && n.state !== 'locked' ? Math.max(0, Math.min(1, n.partial)) : 0
+  return <div className={`d-step2 ${n.state}`} style={{ '--x': `${x * 62}px`, '--p': p } as CSSProperties}>
+    {n.state === 'now' && <span className="d-start">Te toca</span>}
     <button type="button" className={`d-node2 ${n.state} ${n.live ? 'live' : ''}`} onClick={e => onTap(e.currentTarget)} aria-label={`${n.label}${n.sub ? `, ${n.sub}` : ''}`}>
-      {n.partial !== undefined && n.partial > 0 && n.state !== 'done' && n.state !== 'locked' && <svg className="d-node-ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100" strokeDasharray="100" strokeDashoffset={100 - n.partial * 100} /></svg>}
+      {p > 0 && <i className="d-node-llena" aria-hidden="true" />}
       <DuoIcon name={n.state === 'done' ? 'check' : n.state === 'locked' ? 'candado' : n.icon} size={44} />
     </button>
-    <span className="d-step2-label"><b>{n.label}</b>{n.sub && <small>{n.sub}</small>}</span>
+    <span className="d-step2-label"><b>{n.label}</b>{n.sub && <small>{n.sub}</small>}{tip && <em className="d-step2-tip">{tip}</em>}</span>
     {mascot}
   </div>
 }
 
 export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commit: Commit; go: (s: Section) => void; onMessage: (t: string) => void }) {
   const today = dateKey()
-  const [sheet, setSheet] = useState<'list' | 'read' | 'manana' | 'walk' | null>(null)
+  const [sheet, setSheet] = useState<'list' | 'read' | 'bible' | 'manana' | 'walk' | null>(null)
+  const [oro, setOro] = useState<Ring | null>(null)
   const [text, setText] = useState('')
   const [daily, setDaily] = useState(false)
+  const [verAnillos, setVerAnillos] = useState(false)
   const [edit, setEdit] = useState(false)
-  const scrolled = useRef(false)
   const live = !!data.activeReading
   const now = useNow(live, 1000)
   const xpToday = xpOn(data, today)
-  const line = broteLine(data)
   const started = firstDay(data, today)
   const past = [shiftDay(today, -2), shiftDay(today, -1)].filter(d => d >= started && d < today)
-  const future = [1, 2, 3].map(n => shiftDay(today, n))
   const todayNodes = dayNodes(data, today, today).map(n => n.kind === 'read' && data.activeReading ? { ...n, live: true, sub: `Leyendo ${Math.floor(readingSeconds(data.activeReading, now) / 60)} min` } : n)
-  const allDone = todayNodes.length > 0 && todayNodes.every(n => n.state === 'done')
+  const line = broteLine(data, Date.now(), { done: todayNodes.filter(n => n.state === 'done').length, total: todayNodes.length })
+  // El cofre se abre con la misma regla que da los XP del día bueno y prende la racha: 80%.
+  const score = dayScore(data, today)
+  const allDone = score.total > 0 && score.pct >= GOOD
   const items = listItems(data, today, today)
   const anillos = anillosDe(data, today)
 
@@ -153,9 +168,10 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
   }, [data.settings.morningSetup]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (scrolled.current) return
-    scrolled.current = true
-    window.setTimeout(() => document.querySelector('.d-unit2.today')?.scrollIntoView({ block: 'start', behavior: 'auto' }), 60)
+    // Dos intentos: el segundo cubre fuentes o datos que llegan tarde y empujan el día de hoy hacia abajo.
+    const ir = () => document.querySelector('.d-unit2.today')?.scrollIntoView({ block: 'start', behavior: 'auto' })
+    const a = window.setTimeout(ir, 60), b = window.setTimeout(() => { const t = document.querySelector('.d-unit2.today'); if (t && Math.abs(t.getBoundingClientRect().top) > 120) ir() }, 450)
+    return () => { window.clearTimeout(a); window.clearTimeout(b) }
   }, [])
 
   function tap(n: PathNode, day: string) {
@@ -163,13 +179,14 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
     if (n.state === 'locked') { onMessage(`Se abre el ${dayTitle(day).toLowerCase()}.`); return }
     if (day !== today) { onMessage(n.state === 'done' ? 'Ese día lo cumpliste.' : 'Ese día ya pasó. Hoy cuenta más.'); return }
     if (n.kind === 'train') go('Entrenar')
-    else if (n.kind === 'bible') go('Lectura')
+    else if (n.kind === 'bible') setSheet('bible')
     else if (n.kind === 'night') go('Noche')
     else setSheet(n.kind)
   }
   function toggleHabit(id: string, el: HTMLElement) {
     const on = (data.habits[today] ?? []).includes(id)
     if (!on) reward(el, `+${XP.habit} XP`)
+    else playSound('undo')
     haptic(on ? 8 : [12, 30, 12])
     commit(d => { const cur = d.habits[today] ?? []; return { ...d, habits: { ...d.habits, [today]: cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id] } } })
   }
@@ -177,6 +194,7 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
     if (it.auto) return
     if (it.kind === 'habit') { toggleHabit(it.id, el); return }
     if (!it.done) reward(el, `+${XP.task} XP`)
+    else playSound('undo')
     toggleTask(commit, it.id, today)
   }
   function removeItem(it: Item) {
@@ -196,17 +214,22 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
     const done = nodes.filter(n => n.state === 'done').length
     const rt = routineFor(data, day)
     return <section className={`d-unit2 ${kind}`} key={day}>
-      <header className="d-unit2-head">
-        <div><b>{kind === 'today' ? 'Hoy' : kind === 'future' && day === shiftDay(today, 1) ? 'Mañana' : dayTitle(day)}</b>
-          <span>{kind === 'today' ? `${dayTitle(day)} · ${cerrados(anillos)} de ${[anillos.cuerpo, anillos.mente, anillos.alma].filter(v => v !== null).length} anillos` : kind === 'future' ? (rt ? rt.title : 'Día de descanso') : `${done} de ${nodes.length} hechos`}</span></div>
-        {kind === 'today' ? <AnillosDia a={anillos} />
+      {/* v11.5: la cabecera de hoy era una tarjeta de 200 px con el detalle siempre abierto. Ahora es una
+          línea; el detalle de cada anillo se abre al tocarla. */}
+      <header className={`d-unit2-head ${kind === 'today' && verAnillos ? 'abierta' : ''}`} {...(kind === 'today' ? { role: 'button', tabIndex: 0, 'aria-expanded': verAnillos, onClick: () => setVerAnillos(v => !v), onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setVerAnillos(v => !v) } } } : {})}>
+        <div><b>{kind === 'today' ? saludo(data.profile.name) : kind === 'future' && day === shiftDay(today, 1) ? 'Mañana' : dayTitle(day)}</b>
+          <span>{kind === 'today' ? <>{dayTitle(day)} · {cerrados(anillos)} de {[anillos.cuerpo, anillos.mente, anillos.alma].filter(v => v !== null).length} anillos</> : kind === 'future' ? (rt ? rt.title : 'Día de descanso') : `${done} de ${nodes.length} hechos`}</span></div>
+        {kind === 'today' ? <AnillosDia a={anillos} oro={oroDe(data, today, anillos)} />
           : <DuoIcon name={kind === 'future' ? 'candado' : kind === 'past' && done === nodes.length && nodes.length ? 'check' : 'casa'} size={36} />}
-        {kind === 'today' && <AnillosLeyenda a={anillos} />}
+        {kind === 'today' && verAnillos && <AnillosLeyenda a={anillos} oro={oroDe(data, today, anillos)} detalle={detalleAnillos(data, today)} />}
       </header>
+      {kind === 'today' && ofrecerOro(data, today, anillos) && <OroInvite ring={ofrecerOro(data, today, anillos)!} onOpen={() => setOro(ofrecerOro(data, today, anillos))} />}
+      {kind === 'today' && <BroteHabito data={data} commit={commit} onMessage={onMessage} />}
       {nodes.map((n, i) => <Node key={n.kind} n={n} x={WAVE[(offset + i) % WAVE.length]} onTap={() => tap(n, day)}
-        mascot={kind === 'today' && n.state === 'now' ? <div className={`d-mascot ${WAVE[(offset + i) % WAVE.length] > 0 ? 'left' : 'right'}`}><div className="d-mascot-say">{line.text}</div><BroteArt mood={line.mood} size={70} /></div> : undefined} />)}
+        tip={kind === 'today' && n.state === 'now' ? line.text : undefined}
+        mascot={kind === 'today' && n.state === 'now' ? <div className="d-mascot right"><BroteArt mood={line.mood} size={96} energia={energiaDe(anillos)} /></div> : undefined} />)}
       {kind === 'today' && <div className="d-step2 chest">
-        <button type="button" className={`d-chest ${allDone ? 'open' : ''}`} onClick={() => allDone ? celebrate({ kind: 'day', title: '¡Día completo!', text: `Ganaste ${xpToday} XP hoy. Tu bambú está en flor.` }) : onMessage(`Te faltan ${todayNodes.filter(n => n.state !== 'done').length} para abrir el cofre.`)} aria-label="Cofre del día">
+        <button type="button" className={`d-chest ${allDone ? 'open' : ''}`} onClick={() => allDone ? celebrate({ kind: 'day', title: '¡Día completo!', text: `Ganaste ${xpToday} XP hoy. Tu bambú está en flor.` }) : onMessage(`Vas en ${Math.round(score.pct * 100)}%. Al 80% se abre el cofre.`)} aria-label="Cofre del día">
           <DuoIcon name="cofre" size={64} off={!allDone} />
         </button>
         <span className="d-step2-label"><b>{allDone ? '¡Cofre abierto!' : 'Cofre del día'}</b><small>+{XP.goodDay} XP al 80%</small></span>
@@ -219,11 +242,18 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
   const blocks: ReactNode[] = []
   for (const d of past) { const nodes = dayNodes(data, d, today); blocks.push(unit(d, 'past', nodes, offset)); offset += nodes.length }
   blocks.push(unit(today, 'today', todayNodes, offset)); offset += todayNodes.length + 1
-  for (const d of future) { const nodes = dayNodes(data, d, today); blocks.push(unit(d, 'future', nodes, offset)); offset += nodes.length }
+  // Mañana se ve como una sola tarjeta corta: qué toca y cuántos pasos. Tres días bloqueados repetidos eran ruido.
+  const manana = shiftDay(today, 1)
+  const mananaNodes = dayNodes(data, manana, today)
+  const mananaRt = routineFor(data, manana)
+  blocks.push(<section className="d-next" key={manana} aria-label="Mañana">
+    <div><b>Mañana</b><span>{mananaRt ? mananaRt.title : 'Descanso'} · {mananaNodes.length} {mananaNodes.length === 1 ? 'paso' : 'pasos'}</span></div>
+    <ul>{mananaNodes.map(n => <li key={n.kind}><DuoIcon name={n.icon} size={22} off />{n.kind === 'train' ? (mananaRt?.title ?? n.label) : n.label}</li>)}</ul>
+  </section>)
   const doneItems = items.filter(i => i.done).length
 
   return <section className="d-page d-home">
-    <div className="d-road">{blocks}<p className="d-road-end">El camino sigue mañana</p></div>
+    <div className="d-road">{blocks}</div>
 
     {sheet === 'list' && <Sheet title="Tu lista de hoy" tall onClose={() => { setSheet(null); setEdit(false) }}>
       <div className="d-goal-top"><b>{doneItems} de {items.length} hechas</b><button type="button" className="d-link" onClick={() => setEdit(!edit)}>{edit ? 'Listo' : 'Editar'}</button></div>
@@ -249,6 +279,7 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
     </Sheet>}
     {sheet === 'walk' && <CardioSheet data={data} commit={commit} onClose={() => setSheet(null)} onMessage={onMessage} />}
     {sheet === 'manana' && <MorningSheet data={data} commit={commit} onClose={() => setSheet(null)} />}
-    {sheet === 'read' && <ReadSheet data={data} commit={commit} onClose={() => setSheet(null)} onMessage={onMessage} />}
+    {(sheet === 'read' || sheet === 'bible') && <ReadSheet data={data} commit={commit} biblia={sheet === 'bible'} onClose={() => setSheet(null)} onMessage={onMessage} />}
+    {oro && <OroSheet ring={oro} day={today} commit={commit} onClose={() => setOro(null)} />}
   </section>
 }

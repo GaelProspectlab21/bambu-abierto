@@ -48,7 +48,12 @@ function readLocal(): AppData {
   const owner = localStorage.getItem(LEGACY_OWNER_KEY) ?? localStorage.getItem(OWNER_LOCAL_KEY) ?? 'local'
   const canAdoptLegacy = owner === storageScope
   const value = localStorage.getItem(currentKey()) ?? (canAdoptLegacy ? localStorage.getItem(CURRENT_KEY) ?? localStorage.getItem(LEGACY_KEY) : null)
-  return value ? normalizeData(JSON.parse(value)) : EMPTY_DATA
+  return value ? parseMirror(value) : EMPTY_DATA
+}
+/** La copia en localStorage puede quedar cortada (iPhone sin espacio). Ilegible cuenta como vacía: así gana
+ *  IndexedDB y la app no se queda en "cargando" para siempre (auditoría 28-nov). */
+export function parseMirror(raw: string): AppData {
+  try { return normalizeData(JSON.parse(raw)) } catch (error) { console.warn('Copia local ilegible; se ignora.', error); return EMPTY_DATA }
 }
 export async function loadAppData(): Promise<{ data: AppData; mode: StorageMode }> {
   if (!localStorage.getItem(LEGACY_OWNER_KEY)) localStorage.setItem(LEGACY_OWNER_KEY, await getLocalOwnerId() ?? 'local')
@@ -67,7 +72,7 @@ export async function loadAppData(): Promise<{ data: AppData; mode: StorageMode 
       let old: unknown
       try { old = await requestValue(db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get('current')) } finally { db.close() }
       const mirror = localStorage.getItem(CURRENT_KEY) ?? localStorage.getItem(LEGACY_KEY)
-      const oldLocal = mirror ? normalizeData(JSON.parse(mirror)) : EMPTY_DATA
+      const oldLocal = mirror ? parseMirror(mirror) : EMPTY_DATA
       const oldDb = old ? normalizeData(old) : EMPTY_DATA
       legacy = (oldLocal.savedAt ?? 0) > (oldDb.savedAt ?? 0) ? oldLocal : oldDb
     }

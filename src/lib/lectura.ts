@@ -1,5 +1,7 @@
-import { makeId, type AppData, type Reading, type Work } from './model'
-import { realReading, streak } from './progress'
+import { makeId, type AppData, type BibleMark, type Reading, type Work } from './model'
+import { addChapterMarks, describeRanges, toRanges } from './bible'
+import { realReading } from './progress'
+import { rachaLectura } from './rachaLectura'
 import { finishReading, readingSeconds } from './readingSession'
 
 export const TIMER_PREFIX = 'timer:'
@@ -23,15 +25,45 @@ export function ensureBook(data: AppData, title: string): { data: AppData; id: s
   return { data: { ...data, works: [...data.works, work] }, id: work.id }
 }
 
-export function logReading(data: AppData, day: string, opts: { minutes: number; seconds?: number; book?: string; pageTo?: number; mode: 'manual' | 'timer' }): AppData {
+/**
+ * Guarda una lectura. Con `rowId` (la lectura del cronómetro), si esa fila ya existe se
+ * ACTUALIZA en lugar de crear otra: el segundo toque de la etiqueta ya la había guardado
+ * en el servidor y el botón Terminar la duplicaba (26 y 27-nov-2026).
+ */
+export function logReading(data: AppData, day: string, opts: { minutes: number; seconds?: number; book?: string; pageTo?: number; mode: 'manual' | 'timer'; rowId?: string }): AppData {
   const { data: withBook, id } = ensureBook(data, opts.book ?? '')
   const minutes = Math.max(0, Math.round(opts.minutes))
   const row: Reading = {
-    id: `reading:${makeId()}`, day, minutes, note: '', captureMode: opts.mode, source: 'bambu',
+    id: opts.rowId ?? `reading:${makeId()}`, day, minutes, note: '', captureMode: opts.mode, source: 'bambu',
     ...(opts.seconds ? { seconds: Math.round(opts.seconds) } : {}), ...(id ? { workId: id } : {}), ...(opts.pageTo ? { pageTo: opts.pageTo } : {}),
   } as Reading
   const works = id && opts.pageTo ? withBook.works.map(w => w.id === id ? { ...w, currentPage: Math.max(w.currentPage ?? 0, opts.pageTo!) } : w) : withBook.works
-  return { ...withBook, works, reading: [...withBook.reading, row] }
+  const old = withBook.reading.find(r => r.id === row.id)
+  const reading = old ? withBook.reading.map(r => r.id === row.id ? { ...old, ...row, note: old.note || row.note } : r) : [...withBook.reading, row]
+  return { ...withBook, works, reading }
+}
+
+/**
+ * Junta las lecturas que quedaron dobles por el error de arriba: mismo día, mismo cronómetro
+ * (segundos idénticos). Se queda con la primera y le suma lo que traía la otra (libro, capítulos, idea).
+ */
+export function mergeDuplicateReadings(data: AppData): AppData {
+  const keep = new Map<string, Reading>()
+  let changed = false
+  const out: Reading[] = []
+  for (const r of data.reading) {
+    const key = r.captureMode === 'timer' && r.seconds ? `${r.day}|${r.seconds}` : ''
+    const first = key ? keep.get(key) : undefined
+    if (!first) { if (key) keep.set(key, r); out.push(r); continue }
+    changed = true
+    const merged: Reading = { ...r, ...first, minutes: Math.max(first.minutes, r.minutes) }
+    for (const k of Object.keys(r) as (keyof Reading)[]) if (!first[k] && r[k]) (merged as Record<string, unknown>)[k] = r[k]
+    if (merged.title === 'Lectura' && r.title) merged.title = r.title
+    merged.id = first.id
+    keep.set(key, merged)
+    out[out.indexOf(first)] = merged
+  }
+  return changed ? { ...data, reading: out } : data
 }
 
 export function startReading(data: AppData, day: string, book: string, timerMinutes: number | null, now = Date.now()): AppData {
@@ -50,7 +82,7 @@ export function stopReading(data: AppData, now = Date.now()): AppData {
   const seconds = readingSeconds(done, now)
   const next = { ...data, activeReading: null }
   if (seconds < 30) return next
-  return logReading(next, s.day, { minutes: Math.max(1, Math.round(seconds / 60)), seconds, book: s.title, mode: 'timer' })
+  return logReading(next, s.day, { minutes: Math.max(1, Math.round(seconds / 60)), seconds, book: s.title, mode: 'timer', rowId: s.id })
 }
 
 export type ReadingStats = { weekMinutes: number; todayMinutes: number; streak: number; best: number; recent: { day: string; minutes: number; book: string }[]; perBook: { title: string; minutes: number; page?: number }[] }
@@ -60,14 +92,40 @@ export function readingStats(data: AppData, today: string): ReadingStats {
   const mon = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, '0')}-${String(monday.getDate()).padStart(2, '0')}`
   const real = data.reading.filter(realReading)
   const title = (id?: string) => data.works.find(w => w.id === id)?.title ?? 'Sin libro'
-  const st = streak(real.map(r => r.day), today)
+  const st = rachaLectura(real.map(r => r.day), today)
   const per = new Map<string, number>()
   real.forEach(r => per.set(title(r.workId), (per.get(title(r.workId)) ?? 0) + r.minutes))
   return {
     weekMinutes: real.filter(r => r.day >= mon && r.day <= today).reduce((a, r) => a + r.minutes, 0),
     todayMinutes: real.filter(r => r.day === today).reduce((a, r) => a + r.minutes, 0),
-    streak: st.current, best: st.best,
+    streak: st.actual, best: st.mejor,
     recent: [...real].sort((a, b) => b.day.localeCompare(a.day)).slice(0, 6).map(r => ({ day: r.day, minutes: r.minutes, book: title(r.workId) })),
     perBook: [...per.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([t, minutes]) => ({ title: t, minutes, page: data.works.find(w => w.title === t)?.currentPage })),
   }
+}
+
+export const BIBLIA = 'La Biblia'
+/**
+ * Marca capítulos de la Biblia en la última lectura de ese día (o en una nueva si no hay).
+ * Con UN capítulo y versículos ("1 al 12") queda como lectura parcial: no cuenta el capítulo entero.
+ */
+export function markBible(data: AppData, day: string, chapters: { book: number; chapter: number }[], verses = ''): AppData {
+  if (!chapters.length) return data
+  const v = verses.trim().slice(0, 60)
+  const partial = chapters.length === 1 && v
+  const ranges = toRanges(chapters)
+  const location = describeRanges(ranges) + (partial ? `, versículos ${v}` : '')
+  const last = data.reading.filter(r => r.day === day).at(-1)
+  const bibleWork = data.works.find(w => w.title === BIBLIA)?.id
+  const target = last && !last.bible?.length && (!last.workId || last.workId === bibleWork) ? last : null
+  const reading = target
+    ? data.reading.map(r => r.id === target.id ? { ...r, title: BIBLIA, bible: [...(r.bible ?? []), ...ranges], location } : r)
+    : [...data.reading, { id: `reading:${makeId()}`, day, minutes: 0, note: '', title: BIBLIA, bible: ranges, location, captureMode: 'manual', source: 'bambu' } as Reading]
+  let bible: BibleMark[]
+  if (partial) {
+    const { book, chapter } = chapters[0]; const id = `${book}:${chapter}`
+    const full = data.bible.some(m => m.id === id && !m.verses)
+    bible = full ? data.bible : [...data.bible.filter(m => m.id !== id), { id, book, chapter, day, verses: v, source: 'bambu' }]
+  } else bible = addChapterMarks(data.bible, chapters, day)
+  return { ...data, reading, bible }
 }

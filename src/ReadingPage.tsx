@@ -1,12 +1,17 @@
 import { BibleReader, TravelCard } from './BibleReader'
 import { useMemo, useState } from 'react'
 import { dateKey, makeId, modulesOf, type AppData, type BibleMark, type Reading, type Work } from './lib/model'
+import { firstDay } from './lib/jardin'
 import { finishReading, pauseReading, readingSeconds, type ActiveReading } from './lib/readingSession'
-import { CANON, ETAPAS, TOTAL_CHAPTERS, addChapterMarks, book, bibleProgress, describeRanges, etapaDe, nextChapters, toRanges } from './lib/bible'
-import { backfillDays, streak, realReading } from './lib/progress'
+import { CANON, ETAPAS, TOTAL_CHAPTERS, addChapterMarks, book, bibleProgress, describeRanges, nextChapters, toRanges } from './lib/bible'
+import { backfillDays, realReading } from './lib/progress'
 import { BinauralAudio } from './BinauralAudio'
-import { Card, Chips, Empty, Heading, Stepper, Tabs, fmtDay, mmss, useNow, useWakeLock } from './ui'
+import { Card, Chips, Empty, Stepper, fmtDay, mmss, useNow, useWakeLock } from './ui'
+import { freshReading } from './lib/sesionLectura'
 import { plural } from './lib/text'
+import { LecturaHero, Librero, useRacha } from './RachaLectura'
+import type { RachaLectura } from './lib/rachaLectura'
+import { motivoLectura } from './lib/motivoLectura'
 
 type Commit = (update: (d: AppData) => AppData) => void
 type Props = { data: AppData; commit: Commit; onMessage: (text: string, undo?: () => void) => void }
@@ -17,32 +22,38 @@ export const OPEN_BIBLE_KEY = 'bambu.abrirBiblia'
 function lastPlace(): { book: number; chapter: number } | null { try { const v = JSON.parse(localStorage.getItem('bambu.biblia.pos') ?? 'null') as { book: number; chapter: number } | null; return v?.book && v.chapter ? v : null } catch { return null } }
 function takeOpenBible(): boolean { try { const v = sessionStorage.getItem(OPEN_BIBLE_KEY) === '1'; sessionStorage.removeItem(OPEN_BIBLE_KEY); return v } catch { return false } }
 
+/**
+ * 29-nov, con la forma de Tareas: cabecera con la racha, UN botón verde (empezar a leer) y las pestañas en `d-seg`.
+ * Antes la racha salía dos veces (puntos de la semana y banda de 14 días) y el botón quedaba a media pantalla.
+ */
 export function ReadingPage(props: Props) {
   const [direct] = useState(takeOpenBible)
   const [tab, setTab] = useState<Tab>(direct && modulesOf(props.data.settings).bible ? 'biblia' : 'sesion')
-  const s = useMemo(() => streak(props.data.reading.filter(realReading).map(r => r.day)), [props.data.reading])
-  return <>
-    <Heading eyebrow="LECTURA" title="Tu rincón de lectura." text="Cinco minutos cuentan. El tiempo real va aparte." aside={<div className="completion"><strong>{s.current}</strong><span>días seguidos · mejor {s.best}</span></div>} />
-    <Tabs label="Lectura" value={tab} onChange={setTab} options={[['sesion', props.data.activeReading ? 'Leyendo' : 'Leer'], ...(modulesOf(props.data.settings).bible ? [['biblia', 'Biblia'] as [Tab, string]] : []), ['libros', 'Libros'], ['cronica', 'Crónica']]} />
-    {tab === 'sesion' && modulesOf(props.data.settings).bible && !props.data.activeReading && <button type="button" className="verses-quick" onClick={() => { try { sessionStorage.setItem(OPEN_BIBLE_KEY, '1') } catch { /* abre la pestaña igual */ } setTab('biblia') }}>
-      <span><strong>¿Leíste solo unos versículos?</strong><small>Ábrelos, tócalos y guarda cuánto tiempo les diste. Con tu nota si quieres.</small></span><i aria-hidden="true">→</i></button>}
-    {tab === 'sesion' && <Session {...props} />}
+  const [manual, setManual] = useState<string | null>(null)
+  const r = useRacha(props.data)
+  const leyendo = !!props.data.activeReading
+  const tabs: [Tab, string][] = [['sesion', leyendo ? 'Leyendo' : 'Leer'], ...(modulesOf(props.data.settings).bible ? [['biblia', 'Biblia'] as [Tab, string]] : []), ['libros', 'Libros'], ['cronica', 'Crónica']]
+  return <section className="d-page lectura">
+    <LecturaHero r={r} />
+    <MotivoCard data={props.data} r={r} />
+    {!leyendo && <div className="pagina-cta">
+      <button type="button" className="d-btn green wide" onClick={() => { setTab('sesion'); setManual(null); props.commit(d => d.activeReading ? d : ({ ...d, activeReading: freshReading() })) }}>Empezar lectura</button>
+      <button type="button" className="d-link" onClick={() => { setTab('sesion'); setManual(manual ? null : dateKey()) }}>Ya leí, registrar a mano</button>
+    </div>}
+    <div className="d-seg" role="tablist" aria-label="Lectura">{tabs.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
+    {tab === 'sesion' && <Session {...props} manual={manual} setManual={setManual} r={r} />}
     {tab === 'biblia' && <BibleView {...props} direct={direct} />}
     {tab === 'libros' && <Works {...props} />}
     {tab === 'cronica' && <Chronicle data={props.data} />}
-  </>
+  </section>
 }
 
-export function freshReading(): ActiveReading {
-  return { id: `reading:${makeId()}`, day: dateKey(), startedAt: Date.now(), title: '', location: '' }
-}
 
-function Session({ data, commit, onMessage }: Props) {
+function Session({ data, commit, onMessage, manual, setManual, r }: Props & { manual: string | null; setManual: (day: string | null) => void; r: RachaLectura }) {
   const bibleOn = modulesOf(data.settings).bible
   const session = data.activeReading
   const now = useNow(!!session && !session.endedAt)
   useWakeLock(!!session && !session.endedAt && !session.pausedAt)
-  const [manual, setManual] = useState<string | null>(null)
   const [chapters, setChapters] = useState<string[]>([])
   const [workId, setWorkId] = useState('')
   const [pageTo, setPageTo] = useState(0)
@@ -69,16 +80,9 @@ function Session({ data, commit, onMessage }: Props) {
     onMessage(`Lectura guardada${marks.length ? `: ${describeRanges(ranges)}` : ''}.`)
   }
   if (!session) return <div className="focus-grid">
-    <Card tone="accent">
-      <span className="eyebrow">ABRE TU LIBRO</span>
-      <h2>Un rato para ti.</h2>
-      <p>Empieza aquí o acerca el teléfono a tu etiqueta. Al terminar, vuelve a acercarlo.</p>
-      {suggestions[0] && <p className="note note-logro">Lo que sigue en tu ruta: <strong>{book(suggestions[0].book).name} {suggestions[0].chapter}</strong> ({etapaDe(suggestions[0].book)?.nombre})</p>}
-      <button className="primary-button wide" onClick={() => commit(d => d.activeReading ? d : ({ ...d, activeReading: freshReading() }))}>Empezar lectura <span>↗</span></button>
-      <button className="quiet-button" onClick={() => setManual(manual ? null : dateKey())}>Ya leí, registrar a mano</button>
-    </Card>
-    <DayBand data={data} selected={manual} onPick={day => setManual(manual === day ? null : day)} />
     {manual && <ManualReading key={manual} data={data} commit={commit} day={manual} onSaved={msg => { setManual(null); onMessage(msg) }} />}
+    <DayBand data={data} selected={manual} onPick={day => setManual(manual === day ? null : day)} />
+    <Librero r={r} />
     <RecentReadings data={data} />
   </div>
   const seconds = readingSeconds(session, now)
@@ -108,7 +112,7 @@ function Session({ data, commit, onMessage }: Props) {
   </Card>
 }
 
-function ChapterPicker({ onAdd }: { onAdd: (id: string) => void }) {
+export function ChapterPicker({ onAdd }: { onAdd: (id: string) => void }) {
   const [bookId, setBookId] = useState(43)
   const [chapter, setChapter] = useState(1)
   return <div className="chapter-picker"><select className="text-input" value={bookId} onChange={e => { setBookId(Number(e.target.value)); setChapter(1) }} aria-label="Libro">{CANON.map(id => book(id)).map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
@@ -122,9 +126,11 @@ function ChapterPicker({ onAdd }: { onAdd: (id: string) => void }) {
  */
 function DayBand({ data, selected, onPick }: { data: AppData; selected: string | null; onPick: (day: string) => void }) {
   const days = useMemo(() => backfillDays(data), [data])
-  const missing = days.filter(d => !d.read && !d.isToday).length
+  // Solo cuentan los huecos desde que empezaste a usar Bambú: a nadie se le reclaman días antes de llegar.
+  const desde = firstDay(data, dateKey())
+  const missing = days.filter(d => !d.read && !d.isToday && d.day >= desde).length
   return <Card className="day-band-card">
-    <div className="section-heading"><div><span className="eyebrow">TUS ÚLTIMOS 14 DÍAS</span><h2>{missing ? `${missing} ${missing === 1 ? 'día' : 'días'} en blanco` : 'Sin huecos'}</h2></div></div>
+    <div className="section-heading"><div><span className="eyebrow">TUS ÚLTIMOS 14 DÍAS</span><h2>{missing ? `${missing} ${missing === 1 ? 'día' : 'días'} en blanco` : 'Sin huecos todavía'}</h2></div></div>
     <p className="hint">¿Leíste y se te olvidó anotarlo? Toca el día y regístralo con su fecha.</p>
     <div className="day-band" role="group" aria-label="Últimos 14 días de lectura">{days.map(d => {
       const n = new Date(`${d.day}T12:00:00`)
@@ -204,21 +210,23 @@ function BibleView({ data, commit, onMessage, direct = false }: Props & { direct
   const groups = order === 'ruta' ? ETAPAS.map(e => ({ name: e.nombre, why: e.porQue, books: e.libros })) : [{ name: 'Antiguo Testamento', why: '', books: CANON.filter(id => book(id).testament === 'AT') }, { name: 'Nuevo Testamento', why: '', books: CANON.filter(id => book(id).testament === 'NT') }]
   if (reading) return <BibleReader data={data} commit={commit} onMessage={onMessage} start={reading} onClose={() => setReading(null)} />
   return <>
+    <div className="lec-top">
     {p.next && <Card className="read-here"><span className="eyebrow">LEER AQUÍ</span><h2>{book(p.next.book).name} {p.next.chapter}</h2>
       <p className="hint">Lees dentro de bambú y al terminar el capítulo se marca solo.</p>
-      <button type="button" className="primary-button wide" onClick={() => setReading(p.next)}>Abrir la Biblia <span>↗</span></button></Card>}
+      <button type="button" className="primary-button wide" onClick={() => setReading(p.next)}>Abrir la Biblia</button></Card>}
     <TravelCard />
     <Card tone="accent"><span className="eyebrow">LA BIBLIA</span><h2>{p.read.toLocaleString('es-MX')} de {TOTAL_CHAPTERS.toLocaleString('es-MX')} capítulos · {p.percent}%</h2>
       <div className="bar"><span style={{ width: `${p.percent}%` }} /></div>
       <p>{p.next ? <>Sigue: <strong>{book(p.next.book).name} {p.next.chapter}</strong>. </> : '¡La terminaste! '}{p.finishOn ? `A tu ritmo de 30 días (${p.perDay30.toFixed(1)} capítulos al día) terminas el ${new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${p.finishOn}T12:00:00`))}.` : 'Lee unos días y te digo cuándo terminas.'}{p.partial ? ` ${plural(p.partial, 'capítulo', 'capítulos')} a medias.` : ''}</p>
       <Chips label="Orden" value={order} onChange={v => commit(d => ({ ...d, settings: { ...d.settings, bibleOrder: v } }))} options={[['ruta', 'Ruta recomendada'], ['canonico', 'Orden de la Biblia']]} /></Card>
+    </div>
     {groups.map(g => <Card key={g.name}><h2>{g.name}</h2>{g.why && <p className="hint">{g.why}</p>}
       <div className="books">{g.books.map(id => {
         const b = book(id), done = p.byBook.get(id)
         const count = done ? [...done.values()].filter(m => !m.verses).length : 0
         return <div key={id} className="book">
           <button className="book-head" onClick={() => setOpenBook(openBook === id ? null : id)} aria-expanded={openBook === id}><strong>{b.name}</strong><small>{count}/{b.chapters}</small><span className="trazo" style={{ ['--pct' as string]: `${count / b.chapters * 100}%` }} /></button>
-          {openBook === id && <button type="button" className="quiet-button read-book" onClick={() => setReading({ book: id, chapter: Array.from({ length: b.chapters }, (_, i) => i + 1).find(c => !done?.get(c) || done.get(c)!.verses) ?? 1 })}>Leer {b.name} aquí ↗</button>}
+          {openBook === id && <button type="button" className="quiet-button read-book" onClick={() => setReading({ book: id, chapter: Array.from({ length: b.chapters }, (_, i) => i + 1).find(c => !done?.get(c) || done.get(c)!.verses) ?? 1 })}>Leer {b.name} aquí</button>}
           {openBook === id && <div className="chapters">{Array.from({ length: b.chapters }, (_, i) => { const m = done?.get(i + 1); return <button key={i} className={m ? m.verses ? 'ch partial' : 'ch read' : 'ch'} aria-pressed={!!m} title={m ? `Leído ${fmtDay(m.day)}${m.verses ? ` (versículos ${m.verses})` : ''}` : 'Sin leer'} onClick={() => toggle(id, i + 1)}>{i + 1}</button> })}</div>}
         </div>
       })}</div></Card>)}
@@ -231,7 +239,7 @@ function Works({ data, commit, onMessage }: Props) {
   const [author, setAuthor] = useState('')
   const [pages, setPages] = useState(200)
   const works = data.works.filter(w => w.title !== 'La Biblia')
-  return <>
+  return <div className="lec-libros">
     <Card><span className="eyebrow">NUEVO LIBRO</span><form onSubmit={e => { e.preventDefault(); if (!title.trim()) return; const w: Work = { id: `work:${makeId()}`, title: title.trim(), ...(author.trim() ? { author: author.trim() } : {}), totalPages: pages, currentPage: 0, status: 'reading', startedOn: dateKey() }; commit(d => ({ ...d, works: [...d.works, w] })); setTitle(''); setAuthor(''); onMessage('Libro agregado. Elígelo al cerrar tu próxima lectura.') }}>
       <label className="field-label">Título<input className="text-input" value={title} maxLength={200} onChange={e => setTitle(e.target.value)} required /></label>
       <label className="field-label">Autor <span>opcional</span><input className="text-input" value={author} maxLength={120} onChange={e => setAuthor(e.target.value)} /></label>
@@ -239,7 +247,7 @@ function Works({ data, commit, onMessage }: Props) {
       <button className="primary-button wide">Agregar libro</button></form></Card>
     {works.length ? works.map(w => { const pct = w.totalPages ? Math.round((w.currentPage ?? 0) / w.totalPages * 100) : 0; const minutes = data.reading.filter(r => r.workId === w.id).reduce((s, r) => s + r.minutes, 0); return <Card key={w.id}><div className="section-heading"><div><h2>{w.title}</h2><small>{w.author ?? ''}</small></div><span className="subtle-count">{w.status === 'done' ? 'Terminado' : `${pct}%`}</span></div><div className="bar"><span style={{ width: `${pct}%` }} /></div><p className="hint">Página {w.currentPage ?? 0}{w.totalPages ? ` de ${w.totalPages}` : ''} · {minutes} min leídos</p>
       <div className="row-actions"><button className="quiet-button" onClick={() => commit(d => ({ ...d, works: d.works.map(x => x.id === w.id ? { ...x, status: x.status === 'paused' ? 'reading' : 'paused' } : x) }))}>{w.status === 'paused' ? 'Retomar' : 'Pausar'}</button><button className="quiet-button" onClick={() => commit(d => ({ ...d, works: d.works.map(x => x.id === w.id ? { ...x, status: 'done', finishedOn: dateKey() } : x) }))}>Lo terminé</button></div></Card> }) : <Empty>Agrega el libro que lees ahora.</Empty>}
-  </>
+  </div>
 }
 
 function Chronicle({ data }: { data: AppData }) {
@@ -272,3 +280,16 @@ function Chronicle({ data }: { data: AppData }) {
   </Card>
 }
 
+
+/** v14: tres motivos para volver mañana, con tus datos. */
+function MotivoCard({ data, r }: { data: AppData; r: RachaLectura }) {
+  const m = motivoLectura(data, dateKey(), r)
+  return <div className="d-card motivo-lectura crece">
+    <div className="motivo-tres">
+      <div><small>Esta semana</small><b>{m.semana.minutos}<span> de {m.semana.meta} min</span></b><span className="fin-pista"><i style={{ width: `${m.semana.pct}%` }} /></span></div>
+      <div><small>{m.enRecord ? 'Tu récord' : 'Para tu récord'}</small><b>{m.enRecord ? r.actual : m.record ? m.record.faltan : 1}<span> {m.enRecord ? (r.actual === 1 ? 'día, el mejor' : 'días, el mejor') : (m.record?.faltan ?? 1) === 1 ? 'día más' : 'días más'}</span></b></div>
+      <div><small>Este mes</small><b>{m.mes.leidos}<span> de 30 días</span></b></div>
+    </div>
+    <p className="motivo-frase">{m.frase}</p>
+  </div>
+}

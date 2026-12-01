@@ -1,4 +1,4 @@
-//#region src/lib/readingSession.ts
+// src/lib/readingSession.ts
 var text = (v, max) => typeof v === "string" ? v.trim().slice(0, max) : "";
 function readingDetail(v) {
 	return {
@@ -39,8 +39,12 @@ function finishReading(session, now = Date.now()) {
 		endedAt: session.pausedAt ?? now
 	};
 }
-//#endregion
-//#region src/lib/personal.ts
+// src/lib/personal.ts
+var REPITE = [
+	"semana",
+	"quincena",
+	"mes"
+];
 function provenance(value) {
 	const source = typeof value.source === "string" && [
 		"bambu",
@@ -81,6 +85,7 @@ function normalizeTasks(value) {
 			level: level !== null && Number.isFinite(level) && level >= 1 && level <= 4 ? level : null,
 			dueDate: taskDay(row.dueDate),
 			completedOn: taskDay(row.completedOn),
+			...taskDay(row.sapo) ? { sapo: taskDay(row.sapo) } : {},
 			notes: typeof row.notes === "string" ? row.notes.slice(0, 4e3) : "",
 			project: typeof row.project === "string" ? row.project.slice(0, 60) : "",
 			subtasks: Array.isArray(row.subtasks) ? row.subtasks.slice(0, 100).filter((s) => !!s && typeof s === "object" && typeof s.id === "string" && typeof s.text === "string").map((s) => ({
@@ -89,18 +94,20 @@ function normalizeTasks(value) {
 				done: s.done === true
 			})) : [],
 			updatedAt: Number.isFinite(row.updatedAt) ? Number(row.updatedAt) : 0,
-			...typeof row.sourceId === "string" ? { sourceId: row.sourceId.slice(0, 160) } : {}
+			...typeof row.sourceId === "string" ? { sourceId: row.sourceId.slice(0, 160) } : {},
+			...REPITE.includes(row.repite) ? { repite: row.repite } : {},
+			...typeof row.serie === "string" && row.serie ? { serie: row.serie.slice(0, 160) } : {}
 		}];
 	});
 }
-//#endregion
-//#region src/lib/model.ts
+// src/lib/model.ts
 var ALL_MODULES = {
 	reading: true,
 	bible: true,
 	training: true,
 	focus: true,
-	food: true
+	food: true,
+	money: true
 };
 function modulesOf(settings) {
 	return settings.modules ?? ALL_MODULES;
@@ -214,6 +221,11 @@ var EMPTY_DATA = {
 	exercises: [],
 	meals: [],
 	training: [],
+	cuentas: [],
+	movimientos: [],
+	fijos: [],
+	ahorros: [],
+	deudas: [],
 	activeFocus: null,
 	activeReading: null,
 	activeWorkout: null
@@ -396,7 +408,9 @@ function cleanActivityRow(value) {
 		intensity: int(value.intensity, 1, 3),
 		note: cleanText(value.note, 300) || void 0,
 		sport,
-		km: km !== void 0 ? Math.round(km * 100) / 100 : void 0
+		km: km !== void 0 ? Math.round(km * 100) / 100 : void 0,
+		deporte: typeof value.deporte === "string" && /^[a-z]{2,20}$/.test(value.deporte) ? value.deporte : void 0,
+		sinAjuste: value.sinAjuste === true ? true : void 0
 	});
 }
 function cleanCheckinRow(value) {
@@ -501,6 +515,133 @@ function cleanMealItem(value) {
 		group,
 		foodId: cleanText(value.foodId, 60) || void 0
 	});
+}
+/** v14 · Finanzas: limpieza de registros portada 1 a 1 de la versión de Ricardo. */
+function linkPago(value) {
+	const texto = cleanText(value, 300);
+	if (!texto) return void 0;
+	try {
+		const u = new URL(/^https?:\/\//i.test(texto) ? texto : `https://${texto}`);
+		return u.protocol === "https:" && u.hostname.includes(".") ? u.href : void 0;
+	} catch {
+		return;
+	}
+}
+var TIPOS_CUENTA = [
+	"efectivo",
+	"debito",
+	"credito",
+	"ahorro"
+];
+var MAX_CENTAVOS = 1e10;
+function centavos(value, min) {
+	return typeof value === "number" && Number.isInteger(value) && value >= min && value <= MAX_CENTAVOS ? value : void 0;
+}
+function cleanCuentaRow(value) {
+	const id = idOf(value), nombre = cleanText(value.nombre, 40);
+	const inicial = centavos(value.inicial, -1e10);
+	if (!id || !nombre || !TIPOS_CUENTA.includes(value.tipo) || inicial === void 0) return null;
+	return compact({
+		id,
+		nombre,
+		tipo: value.tipo,
+		inicial: value.sinSaldo === true ? 0 : inicial,
+		orden: int(value.orden, 0, 999) ?? 0,
+		at: stamp(value.at) ?? 0,
+		archivada: value.archivada === true ? true : void 0,
+		sinSaldo: value.sinSaldo === true ? true : void 0
+	});
+}
+function cleanMovimientoRow(value) {
+	const id = idOf(value), cuenta = cleanText(value.cuenta, 160), monto = centavos(value.monto, 1);
+	const tipo = value.tipo === "gasto" || value.tipo === "ingreso" || value.tipo === "mover" ? value.tipo : null;
+	if (!id || !tipo || monto === void 0 || !isDay(value.day)) return null;
+	const destino = tipo === "mover" ? cleanText(value.destino, 160) : "";
+	if (tipo === "mover" && (!cuenta || !destino || destino === cuenta)) return null;
+	return compact({
+		id,
+		tipo,
+		monto,
+		cuenta,
+		destino: destino || void 0,
+		categoria: tipo === "mover" ? void 0 : cleanText(value.categoria, 40) || void 0,
+		nota: cleanText(value.nota, 120) || void 0,
+		day: value.day,
+		at: stamp(value.at) ?? Date.parse(`${value.day}T12:00:00`),
+		fijo: cleanText(value.fijo, 160) || void 0,
+		noDescuenta: tipo !== "mover" && cuenta && value.noDescuenta === true ? true : void 0,
+		porConfirmar: value.porConfirmar === true ? true : void 0,
+		deuda: tipo !== "mover" ? cleanText(value.deuda, 160) || void 0 : void 0
+	});
+}
+function cleanFijoRow(value) {
+	const cada = value.cada === "semana" || value.cada === "anio" ? value.cada : void 0;
+	const id = idOf(value), nombre = cleanText(value.nombre, 60), cuenta = cleanText(value.cuenta, 160), monto = centavos(value.monto, 1), dia = int(value.dia, 1, cada === "semana" ? 7 : 31);
+	const mes = cada === "anio" ? int(value.mes, 1, 12) : void 0;
+	if (!id || !nombre || monto === void 0 || dia === void 0 || cada === "anio" && mes === void 0) return null;
+	const saltar = Array.isArray(value.saltar) ? [...new Set(value.saltar.filter((m) => typeof m === "string" && /^\d{4}(-\d{2}(-\d{2})?)?$/.test(m)))].sort().slice(-60) : [];
+	return compact({
+		id,
+		nombre,
+		monto,
+		cuenta,
+		categoria: cleanText(value.categoria, 40) || "Otros",
+		dia,
+		at: stamp(value.at) ?? 0,
+		saltar: saltar.length ? saltar : void 0,
+		link: linkPago(value.link),
+		cada,
+		mes,
+		tipo: value.tipo === "ingreso" ? "ingreso" : void 0,
+		noDescuenta: cuenta && value.noDescuenta === true ? true : void 0
+	});
+}
+function cleanDeudaRow(value) {
+	const id = idOf(value), quien = cleanText(value.quien, 60), monto = centavos(value.monto, 1);
+	const tipo = value.tipo === "meDeben" || value.tipo === "debo" ? value.tipo : null;
+	if (!id || !quien || !tipo || monto === void 0) return null;
+	return compact({
+		id,
+		tipo,
+		quien,
+		monto,
+		nota: cleanText(value.nota, 120) || void 0,
+		fecha: isDay(value.fecha) ? value.fecha : void 0,
+		at: stamp(value.at) ?? 0
+	});
+}
+function cleanAhorroRow(value) {
+	const id = idOf(value), nombre = cleanText(value.nombre, 60), objetivo = centavos(value.objetivo, 1);
+	if (!id || !nombre || objetivo === void 0) return null;
+	const cuenta = cleanText(value.cuenta, 160);
+	return compact({
+		id,
+		nombre,
+		objetivo,
+		cuenta: cuenta || void 0,
+		llevas: cuenta ? void 0 : centavos(value.llevas, 0),
+		fecha: isDay(value.fecha) ? value.fecha : void 0,
+		at: stamp(value.at) ?? 0
+	});
+}
+function cleanPresupuestos(v) {
+	if (!isRecord(v)) return void 0;
+	const out = {};
+	for (const [k, m] of Object.entries(v).slice(0, 30)) {
+		const c = centavos(m, 1);
+		if (k.length > 0 && k.length <= 40 && c !== void 0) out[k] = c;
+	}
+	return Object.keys(out).length ? out : void 0;
+}
+var SECCION_BARRA = /^[A-Za-zÁÉÍÓÚáéíóúñ]{2,14}$/;
+function cleanBarra(v) {
+	if (!isRecord(v)) return void 0;
+	const n = int(v.n, 3, 6);
+	const orden = Array.isArray(v.orden) ? [...new Set(v.orden.filter((s) => typeof s === "string" && SECCION_BARRA.test(s)))].slice(0, 14) : [];
+	return n === void 0 ? void 0 : {
+		n,
+		orden
+	};
 }
 function cleanMealRow(value) {
 	const id = idOf(value);
@@ -688,8 +829,29 @@ function cleanAmigos(value) {
 	const ids = [...new Set(value.filter((x) => typeof x === "string" && /^[A-Za-z0-9]{6,128}$/.test(x)))].slice(0, 200);
 	return ids.length ? ids : void 0;
 }
+function cleanEscalones(value) {
+	if (!isRecord(value)) return void 0;
+	const out = {};
+	for (const [slot, e] of Object.entries(value).slice(0, 40)) {
+		if (!/^[a-z_]{2,20}$/.test(slot) || !isRecord(e) || typeof e.id !== "string" || !/^[a-z0-9-]{2,40}$/.test(e.id) || typeof e.at !== "number" || !Number.isFinite(e.at)) continue;
+		out[slot] = {
+			id: e.id,
+			at: e.at
+		};
+	}
+	return Object.keys(out).length ? out : void 0;
+}
 function cleanCandado(value) {
-	return isRecord(value) && typeof value.llave === "string" && /^[A-Za-z0-9]{16,40}$/.test(value.llave) ? { llave: value.llave } : void 0;
+	if (!isRecord(value) || typeof value.llave !== "string" || !/^[A-Za-z0-9]{16,40}$/.test(value.llave)) return void 0;
+	const ms = (v) => typeof v === "number" && Number.isFinite(v) && v > 0 && v < 864e13 ? Math.round(v) : void 0;
+	const desde = ms(value.desde), hasta = ms(value.hasta);
+	const pase = typeof value.pase === "string" && /^(pase|emergencia):[A-Za-z0-9-]{1,60}$/.test(value.pase) ? value.pase : void 0;
+	return {
+		llave: value.llave,
+		...desde ? { desde } : {},
+		...hasta ? { hasta } : {},
+		...pase ? { pase } : {}
+	};
 }
 function cleanAvisos(value) {
 	return isRecord(value) && typeof value.hora === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value.hora) ? { hora: value.hora } : void 0;
@@ -713,7 +875,8 @@ function cleanSettings(value) {
 			bible: m.bible !== false,
 			training: m.training !== false,
 			focus: m.focus !== false,
-			food: m.food !== false
+			food: m.food !== false,
+			money: m.money !== false
 		} : void 0,
 		footballDays: Array.isArray(v.footballDays) ? [...new Set(v.footballDays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort() : DEFAULT_SETTINGS.footballDays,
 		weeklyFocusGoal: int(v.weeklyFocusGoal, 0, 10080) ?? DEFAULT_SETTINGS.weeklyFocusGoal,
@@ -729,6 +892,8 @@ function cleanSettings(value) {
 		habits: cleanHabitDefs(v.habits),
 		age: int(v.age, 8, 99) ?? DEFAULT_SETTINGS.age,
 		trainingLevel: int(v.trainingLevel, 1, 4) ?? void 0,
+		escalones: cleanEscalones(v.escalones),
+		diagnostico: typeof v.diagnostico === "string" && /^\d{4}-\d\d-\d\d$/.test(v.diagnostico) ? v.diagnostico : void 0,
 		bibleOrder: v.bibleOrder === "canonico" ? "canonico" : "ruta",
 		sleepTarget: num(v.sleepTarget, 6, 12) ?? DEFAULT_SETTINGS.sleepTarget,
 		stepsTarget: int(v.stepsTarget, 1e3, 4e4) ?? DEFAULT_SETTINGS.stepsTarget,
@@ -742,12 +907,41 @@ function cleanSettings(value) {
 		cardioSetup: v.cardioSetup === true ? true : void 0,
 		rutina2611: v.rutina2611 === true ? true : void 0,
 		rondas2611: v.rondas2611 === true ? true : void 0,
+		toques2611: v.toques2611 === true ? true : void 0,
+		hspu2611: v.hspu2611 === true ? true : void 0,
+		quitar2611: v.quitar2611 === true ? true : void 0,
+		devolver2611: v.devolver2611 === true ? true : void 0,
 		tablas: cleanTablas(v.tablas),
 		amigos: cleanAmigos(v.amigos),
 		aprobados: cleanAmigos(v.aprobados),
 		candado: cleanCandado(v.candado),
 		widget: cleanCandado(v.widget),
-		avisos: cleanAvisos(v.avisos)
+		avisos: cleanAvisos(v.avisos),
+		barra: cleanBarra(v.barra),
+		habilidades: isRecord(v.habilidades) ? ((o) => Object.keys(o).length ? o : void 0)(Object.fromEntries(Object.entries(v.habilidades).filter(([k, n]) => /^[a-z]{2,16}$/.test(k) && Number.isInteger(n) && n >= 0 && n <= 12).slice(0, 20))) : void 0,
+		presupuestos: cleanPresupuestos(v.presupuestos),
+		hoyNo: isRecord(v.hoyNo) && isDay(v.hoyNo.day) && Array.isArray(v.hoyNo.names) ? {
+			day: v.hoyNo.day,
+			names: [...new Set(v.hoyNo.names.filter((n) => typeof n === "string" && n.length > 0 && n.length <= 80))].slice(0, 40)
+		} : void 0,
+		despertador: isRecord(v.despertador) ? {
+			on: v.despertador.on === true,
+			reps: [
+				5,
+				10,
+				15,
+				20
+			].includes(Number(v.despertador.reps)) ? Number(v.despertador.reps) : 10
+		} : void 0,
+		modo: v.modo === "competir" ? "competir" : void 0,
+		sinEdad: v.sinEdad === true ? true : void 0,
+		minLibres: int(v.minLibres, 0, 240),
+		sinUsoImportante: v.sinUsoImportante === true ? true : void 0,
+		legal: isRecord(v.legal) && typeof v.legal.version === "string" && /^\d{4}-\d\d-\d\d$/.test(v.legal.version) && typeof v.legal.fecha === "string" && v.legal.fecha.length <= 40 ? {
+			version: v.legal.version,
+			fecha: v.legal.fecha,
+			salud: v.legal.salud === true
+		} : void 0
 	});
 }
 function dateKey(date = /* @__PURE__ */ new Date()) {
@@ -759,8 +953,7 @@ function makeId() {
 function activeHabits(settings) {
 	return settings.habits.filter((h) => !h.archived);
 }
-//#endregion
-//#region src/lib/records.ts
+// src/lib/records.ts
 /**
 * El espacio de Bambú como registros sueltos.
 *
@@ -827,6 +1020,31 @@ var ARRAYS = [
 		key: "meals",
 		collection: "meal",
 		clean: cleanMealRow
+	},
+	{
+		key: "cuentas",
+		collection: "cuenta",
+		clean: cleanCuentaRow
+	},
+	{
+		key: "movimientos",
+		collection: "movimiento",
+		clean: cleanMovimientoRow
+	},
+	{
+		key: "fijos",
+		collection: "fijo",
+		clean: cleanFijoRow
+	},
+	{
+		key: "ahorros",
+		collection: "ahorro",
+		clean: cleanAhorroRow
+	},
+	{
+		key: "deudas",
+		collection: "deuda",
+		clean: cleanDeudaRow
 	}
 ];
 var META = [
@@ -962,8 +1180,7 @@ function applyRecords(data, rows) {
 	}
 	return next;
 }
-//#endregion
-//#region src/lib/progress.ts
+// src/lib/progress.ts
 function shiftDay(day, count) {
 	const value = /* @__PURE__ */ new Date(`${day}T12:00:00`);
 	value.setDate(value.getDate() + count);
@@ -1032,10 +1249,102 @@ function proteinMealsOn(data, day) {
 	if (data.meals.some((m) => m.day === day)) return dayTotals(data, day).proteinMeals;
 	return data.checkins.find((c) => c.day === day)?.proteinMeals;
 }
-//#endregion
-//#region src/lib/exercises.ts
+// src/lib/exercises.ts
+var MUSCLES = [
+	{
+		id: "pecho",
+		label: "Pecho",
+		group: "torso",
+		recoveryHours: 48,
+		weekly: [4, 10]
+	},
+	{
+		id: "espalda",
+		label: "Espalda",
+		group: "torso",
+		recoveryHours: 48,
+		weekly: [6, 14]
+	},
+	{
+		id: "hombros",
+		label: "Hombros",
+		group: "torso",
+		recoveryHours: 48,
+		weekly: [4, 10]
+	},
+	{
+		id: "triceps",
+		label: "Tríceps",
+		group: "torso",
+		recoveryHours: 48,
+		weekly: [3, 8]
+	},
+	{
+		id: "biceps",
+		label: "Bíceps",
+		group: "torso",
+		recoveryHours: 48,
+		weekly: [3, 8]
+	},
+	{
+		id: "cuello",
+		label: "Cuello",
+		group: "extra",
+		recoveryHours: 48,
+		weekly: [4, 8]
+	},
+	{
+		id: "antebrazo",
+		label: "Antebrazo",
+		group: "extra",
+		recoveryHours: 36,
+		weekly: [4, 8]
+	},
+	{
+		id: "core",
+		label: "Abdomen y core",
+		group: "extra",
+		recoveryHours: 24,
+		weekly: [4, 10]
+	},
+	{
+		id: "cuadriceps",
+		label: "Cuádriceps",
+		group: "pierna",
+		recoveryHours: 48,
+		weekly: [4, 10]
+	},
+	{
+		id: "gluteos",
+		label: "Glúteos",
+		group: "pierna",
+		recoveryHours: 48,
+		weekly: [4, 10]
+	},
+	{
+		id: "isquios",
+		label: "Isquios",
+		group: "pierna",
+		recoveryHours: 48,
+		weekly: [3, 8]
+	},
+	{
+		id: "pantorrillas",
+		label: "Pantorrillas",
+		group: "pierna",
+		recoveryHours: 24,
+		weekly: [4, 10]
+	},
+	{
+		id: "aductores",
+		label: "Aductores (ingle)",
+		group: "extra",
+		recoveryHours: 48,
+		weekly: [1, 4]
+	}
+];
 var J004 = "J004";
-new Map([
+var EXERCISES = [
 	{
 		id: "pushup-wall",
 		name: "Lagartija en pared",
@@ -1205,10 +1514,48 @@ new Map([
 		mistakes: ["Mochila suelta que se resbala al cuello"]
 	},
 	{
+		id: "pike-hold",
+		name: "Pica sostenida",
+		slot: "hombro",
+		level: 1,
+		mode: "seconds",
+		range: [20, 40],
+		muscles: {
+			hombros: 1,
+			triceps: .5
+		},
+		equipment: ["nada"],
+		cues: [
+			"Desde lagartija, camina con los pies hacia las manos hasta que tu cuerpo sea una V al revés",
+			"Brazos estirados, orejas entre los brazos, empuja el piso lejos de ti",
+			"Cadera arriba y piernas lo más rectas que puedas; respira tranquilo"
+		],
+		mistakes: ["Hombros encogidos hacia las orejas", "Espalda redonda por doblar mucho las rodillas"]
+	},
+	{
+		id: "pike-negative",
+		name: "Pica negativa (solo bajar)",
+		slot: "hombro",
+		level: 2,
+		mode: "reps",
+		range: [4, 8],
+		muscles: {
+			hombros: 1,
+			triceps: .5
+		},
+		equipment: ["nada"],
+		cues: [
+			"En posición de pica, baja la cabeza hacia el piso en 4 segundos",
+			"Codos hacia atrás, no hacia los lados",
+			"Abajo, apoya las rodillas y vuelve a la V sin empujar: solo cuenta la bajada"
+		],
+		mistakes: ["Caer de golpe en lugar de frenar", "Bajar la frente en lugar de la coronilla"]
+	},
+	{
 		id: "pike",
 		name: "Lagartija pica (pike)",
 		slot: "hombro",
-		level: 1,
+		level: 3,
 		mode: "reps",
 		range: [6, 12],
 		muscles: {
@@ -1232,7 +1579,7 @@ new Map([
 		id: "pike-elevated",
 		name: "Pike con pies en silla",
 		slot: "hombro",
-		level: 2,
+		level: 4,
 		mode: "reps",
 		range: [6, 12],
 		muscles: {
@@ -1252,7 +1599,7 @@ new Map([
 		id: "pike-parallettes",
 		name: "Pike en mini paralelas",
 		slot: "hombro",
-		level: 3,
+		level: 5,
 		mode: "reps",
 		range: [6, 12],
 		muscles: {
@@ -1824,11 +2171,505 @@ new Map([
 		],
 		mistakes: []
 	}
-].map((e) => [e.id, e]));
+];
+/** Las dos sesiones del método de Juanma (torso y pierna), adaptadas a casa. */
+var TEMPLATES = [{
+	id: "torso",
+	name: "Torso",
+	slots: [
+		"empuje",
+		"jalon",
+		"hombro",
+		"jalon_ancho",
+		"biceps",
+		"aduccion",
+		"cuello_flex",
+		"cuello_ext"
+	]
+}, {
+	id: "pierna",
+	name: "Pierna y core",
+	slots: [
+		"pierna",
+		"bisagra",
+		"pantorrilla",
+		"core",
+		"antebrazo_flex",
+		"agarre"
+	]
+}];
+/** Blindaje de futbolista: dos ejercicios con ensayos que bajan lesiones de ingle e isquio. Va en días de fútbol. */
+var SHIELD_SLOTS = ["aductor", "nordico"];
+var BY_ID = new Map(EXERCISES.map((e) => [e.id, e]));
+function exercise(id) {
+	return BY_ID.get(id);
+}
+/**
+* 29-nov: Libre, Redes y Mi rutina guardan la serie con el NOMBRE del catálogo ("Lagartijas"), no con
+* el id del coach. El coach solo buscaba por id, así que esas series no contaban para la recuperación
+* ni para "Esta semana": podía decir "te toca torso" con el pecho recién entrenado. El orden importa:
+* lo más específico primero ("talones en wall sit" es pantorrilla, "pike push up" es hombro).
+*/
+var POR_NOMBRE = [
+	[/burpee|jumping|climber|cuerda|cindy|wod/, {}],
+	[/talon/, { pantorrillas: 1 }],
+	[/nordic|isquio|femoral/, {
+		isquios: 1,
+		gluteos: .5
+	}],
+	[/puente|gluteo|hip thrust/, {
+		gluteos: 1,
+		isquios: .5
+	}],
+	[/aductor|copenhag/, { aductores: 1 }],
+	[/cuello/, { cuello: 1 }],
+	[/abs|abdom|plancha|hollow|russian|crunch|\bl sit|dragon|v-up|toes|core|elevaciones? de piernas|leg raise|bicicleta|escalador/, { core: 1 }],
+	[/handstand|pike|parado de cabeza|planche/, {
+		hombros: 1,
+		triceps: .5
+	}],
+	[/diamante|tricep|fondos en banco/, {
+		triceps: 1,
+		pecho: .5
+	}],
+	[/lagartij|push|fondo|pecho/, {
+		pecho: 1,
+		triceps: .5,
+		hombros: .5
+	}],
+	[/hombro/, {
+		hombros: 1,
+		triceps: .5
+	}],
+	[/bicep|curl/, {
+		biceps: 1,
+		antebrazo: .5
+	}],
+	[/domin|chin|pull|remo|australian|lever|muscle up|espalda|toalla/, {
+		espalda: 1,
+		biceps: .5
+	}],
+	[/antebrazo|colgar|agarre/, { antebrazo: 1 }],
+	[/sentadill|squat|desplante|zancada|wall sit|pierna|pistol|step|salto/, {
+		cuadriceps: 1,
+		gluteos: .5
+	}]
+];
+/** Qué músculos trabaja una serie, venga del coach (por id) o de Libre y Redes (por nombre). */
+function musculosDeSerie(name) {
+	const ex = exercise(name);
+	if (ex) return ex.muscles;
+	const n = name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+	return POR_NOMBRE.find(([re]) => re.test(n))?.[1] ?? {};
+}
+/** Si una serie es de torso o de pierna, por su músculo principal. */
+function grupoDeSerie(name) {
+	const principal = Object.entries(musculosDeSerie(name)).find(([, w]) => w === 1)?.[0];
+	return MUSCLES.find((m) => m.id === principal)?.group ?? null;
+}
+function ladder(slot) {
+	return EXERCISES.filter((e) => e.slot === slot).sort((a, b) => a.level - b.level);
+}
+function nextInLadder(id) {
+	const e = exercise(id);
+	if (!e) return void 0;
+	const up = ladder(e.slot).filter((x) => x.level > e.level);
+	return up.find((x) => x.mode === e.mode) ?? up[0];
+}
+/** El escalón de abajo, para cuando todavía no sale con buena técnica. */
+function prevInLadder(id, equipment) {
+	const e = exercise(id);
+	if (!e) return void 0;
+	return ladder(e.slot).filter((x) => x.level < e.level && (!equipment || x.equipment.every((q) => q === "nada" || equipment.includes(q)))).pop();
+}
+// src/lib/coach.ts
+/**
+* El coach de entrenamiento. Funciones puras: reciben tus datos y la hora, devuelven qué
+* toca. Nada aquí adivina: cada recomendación sale de lo que registraste y de una regla
+* escrita (casi todas del método de Juanma, ver juanma.ts).
+*/
+var HOUR = 36e5;
+var DAY = 24 * HOUR;
 function shift(day, n) {
 	const d = /* @__PURE__ */ new Date(`${day}T12:00:00`);
 	d.setDate(d.getDate() + n);
 	return dateKey(d);
+}
+function weekday(day) {
+	return (/* @__PURE__ */ new Date(`${day}T12:00:00`)).getDay();
+}
+function mondayOf(day) {
+	return shift(day, -((weekday(day) + 6) % 7));
+}
+/** Una serie cuenta como dura si quedaron 3 o menos repeticiones en reserva (o no se anotó). */
+function isHard(set) {
+	return set.rir === void 0 || set.rir <= 3;
+}
+function setValue(set) {
+	return set.reps ?? set.seconds ?? 0;
+}
+function footballEnd(day) {
+	return (/* @__PURE__ */ new Date(`${day}T20:00:00`)).getTime();
+}
+function muscleStates(data, now = Date.now()) {
+	const today = dateKey(new Date(now));
+	const weekStart = shift(today, -6);
+	const since = shift(today, -10);
+	const recent = data.sets.filter((s) => s.day >= since && isHard(s));
+	const sore = new Set(data.checkins.find((c) => c.day === today)?.soreness ?? []);
+	const football = data.activities.filter((a) => a.kind === "football" && a.day >= shift(today, -3) && a.day <= today);
+	return MUSCLES.map((m) => {
+		let weekSets = 0;
+		let lastAt = null;
+		const perDay = /* @__PURE__ */ new Map();
+		for (const set of recent) {
+			const weight = musculosDeSerie(set.exercise)[m.id] ?? 0;
+			if (!weight) continue;
+			if (set.day >= weekStart) weekSets += weight;
+			if (weight === 1) {
+				const entry = perDay.get(set.day) ?? {
+					sets: 0,
+					failures: 0,
+					last: 0
+				};
+				entry.sets++;
+				if (set.rir === 0) entry.failures++;
+				entry.last = Math.max(entry.last, set.at);
+				perDay.set(set.day, entry);
+				lastAt = Math.max(lastAt ?? 0, set.at);
+			}
+		}
+		let readyAt = null;
+		let reason = "Sin entrenar en los últimos días.";
+		for (const [, entry] of perDay) {
+			if (entry.sets < 2) continue;
+			const extra = entry.sets >= 6 || entry.failures >= 3 ? 24 : 0;
+			const at = entry.last + (m.recoveryHours + extra) * HOUR;
+			if (!readyAt || at > readyAt) {
+				readyAt = at;
+				reason = extra ? "Sesión fuerte: necesita un día más." : "Entrenado hace poco.";
+			}
+		}
+		if (m.group === "pierna") for (const game of football) {
+			const at = footballEnd(game.day) + 36 * HOUR;
+			if (!readyAt || at > readyAt) {
+				readyAt = at;
+				reason = "El fútbol ya cargó tus piernas.";
+			}
+		}
+		if (sore.has(m.id)) {
+			const at = (/* @__PURE__ */ new Date(`${shift(today, 1)}T08:00:00`)).getTime();
+			if (!readyAt || at > readyAt) {
+				readyAt = at;
+				reason = "Reportaste agujetas hoy.";
+			}
+		}
+		const recovering = readyAt !== null && readyAt > now;
+		const idle = !recovering && (lastAt === null || now - lastAt > 5 * DAY);
+		return {
+			id: m.id,
+			label: m.label,
+			group: m.group,
+			target: m.weekly,
+			weekSets: Math.round(weekSets * 10) / 10,
+			lastAt,
+			readyAt: recovering ? readyAt : null,
+			status: recovering ? "recuperando" : idle ? "pendiente" : "listo",
+			reason: recovering ? reason : idle ? lastAt ? "Más de 5 días sin estímulo: es prioridad." : "Aún sin registros." : "Recuperado."
+		};
+	});
+}
+function readyLabel(at, now = Date.now()) {
+	const d = new Date(at);
+	const today = dateKey(new Date(now));
+	const day = dateKey(d);
+	const part = d.getHours() < 12 ? "en la mañana" : d.getHours() < 19 ? "en la tarde" : "en la noche";
+	if (day === today) return `hoy ${part}`;
+	if (day === shift(today, 1)) return `mañana ${part}`;
+	return `el ${new Intl.DateTimeFormat("es-MX", { weekday: "long" }).format(d)} ${part}`;
+}
+/** Las sesiones de un ejercicio, de la más nueva a la más vieja. */
+function sessionsOf(data, exerciseId) {
+	const byDay = /* @__PURE__ */ new Map();
+	data.sets.filter((s) => s.exercise === exerciseId).forEach((s) => byDay.set(s.day, [...byDay.get(s.day) ?? [], s]));
+	return [...byDay.entries()].map(([day, sets]) => ({
+		day,
+		sets: sets.sort((a, b) => a.at - b.at)
+	})).sort((a, b) => b.day.localeCompare(a.day));
+}
+var DEFAULT_START = {
+	empuje: "pushup",
+	hombro: "pike",
+	jalon: "row-backpack",
+	jalon_ancho: "row-backpack-1arm",
+	aduccion: "floor-towel-pull",
+	biceps: "curl-backpack",
+	cuello_flex: "neck-curl",
+	cuello_ext: "neck-extension",
+	pierna: "squat",
+	bisagra: "glute-bridge",
+	pantorrilla: "calf-raise",
+	core: "plank",
+	antebrazo_flex: "wrist-curl",
+	antebrazo_ext: "wrist-extension",
+	agarre: "backpack-hold",
+	aductor: "copenhagen",
+	nordico: "nordic"
+};
+function available(ex, equipment) {
+	return ex.equipment.every((e) => e === "nada" || equipment.includes(e));
+}
+/** El escalón en el que estás en un patrón: el último que registraste, o el de arranque. */
+function currentForSlot(data, slot) {
+	const options = ladder(slot);
+	const ids = new Set(options.map((e) => e.id));
+	const last = [...data.sets].filter((s) => ids.has(s.exercise)).sort((a, b) => b.at - a.at)[0];
+	const elegido = data.settings.escalones?.[slot];
+	const ex = elegido && ids.has(elegido.id) ? exercise(elegido.id) : void 0;
+	if (ex && (!last || elegido.at > last.at)) return ex;
+	if (last) return exercise(last.exercise) ?? options[0];
+	const level = data.settings.trainingLevel;
+	if (level && LEVELED.includes(slot)) {
+		const usable = options.filter((e) => available(e, data.settings.equipment));
+		if (usable.length) return usable[Math.round((level - 1) / 3 * (usable.length - 1))];
+	}
+	return exercise(DEFAULT_START[slot]) ?? options[0];
+}
+/** Patrones grandes donde el nivel de arranque cambia el ejercicio. Cuello, agarre y antebrazo arrancan siempre en lo más seguro. */
+var LEVELED = [
+	"empuje",
+	"hombro",
+	"pierna",
+	"bisagra",
+	"core",
+	"jalon"
+];
+/** Doble progresión: si todas tus series tocaron el tope del rango, sube; si no, una repetición más. */
+function progression(data, ex, plannedSets = 2, today = dateKey()) {
+	const sessions = sessionsOf(data, ex.id).filter((s) => s.day < today);
+	const [lo, hi] = ex.range;
+	const unit = ex.mode === "seconds" ? "s" : "";
+	if (!sessions.length) return {
+		verdict: "nuevo",
+		last: [],
+		target: Array(plannedSets).fill(lo),
+		message: `Primera vez: busca ${lo} a ${hi}${unit} con buena técnica y anota cuántas salieron.`
+	};
+	const last = sessions[0].sets.map(setValue);
+	const prevTotal = sessions[1]?.sets.map(setValue).reduce((a, b) => a + b, 0);
+	const lastTotal = last.reduce((a, b) => a + b, 0);
+	const working = last.slice(0, plannedSets);
+	const allTop = working.length >= Math.min(plannedSets, 2) && working.every((v) => v >= hi);
+	const loaded = sessions[0].sets.some((s) => (s.loadKg ?? 0) > 0);
+	if (allTop) {
+		const next = nextInLadder(ex.id);
+		return {
+			verdict: "subir",
+			last,
+			target: Array(plannedSets).fill(lo),
+			next,
+			message: next ? `Llegaste al tope (${hi}${unit}) en todas tus series. Sube a ${next.name} y vuelve a ${lo}.` : loaded ? `Tope alcanzado con peso. Súbele 1 o 2 kg a la mochila y vuelve a ${lo}.` : `Tope alcanzado. Métele peso con la mochila o libros y vuelve a ${lo}.`
+		};
+	}
+	const prev = prevInLadder(ex.id, data.settings.equipment);
+	if (prev && working.length && Math.max(...working) < Math.ceil(lo / 2)) return {
+		verdict: "bajar",
+		last,
+		target: Array(plannedSets).fill(prev.range[0]),
+		prev,
+		message: `La vez pasada no llegaste ni a ${Math.ceil(lo / 2)}${unit}. Primero domina ${prev.name}: cuando hagas ${prev.range[1]}${prev.mode === "seconds" ? "s" : ""} en tus series, regresas aquí más fuerte.`
+	};
+	if (prevTotal && lastTotal < prevTotal * .8) return {
+		verdict: "fatiga",
+		last,
+		target: last.slice(0, plannedSets),
+		message: "La última vez saliste 20% abajo de la anterior. Repite esa meta; revisa sueño y comida."
+	};
+	const target = Array.from({ length: plannedSets }, (_, i) => Math.min(hi, (working[i] ?? working[working.length - 1] ?? lo) + (ex.mode === "seconds" ? 5 : 1)));
+	return {
+		verdict: "progresando",
+		last,
+		target,
+		message: `Última vez ${last.join(" · ")}${unit}. Hoy busca ${target.join(" · ")}${unit}.`
+	};
+}
+function dayLoad(data, day) {
+	return data.sets.filter((s) => s.day === day && isHard(s)).length >= 4 || data.activities.some((a) => a.day === day && a.kind === "football");
+}
+function sessionKind(sets) {
+	const counts = {
+		torso: 0,
+		pierna: 0
+	};
+	sets.forEach((s) => {
+		const slot = exercise(s.exercise)?.slot;
+		if (!slot) {
+			const g = grupoDeSerie(s.exercise);
+			if (g === "torso") counts.torso++;
+			if (g === "pierna") counts.pierna++;
+			return;
+		}
+		if (TEMPLATES[0].slots.includes(slot)) counts.torso++;
+		if (TEMPLATES[1].slots.includes(slot)) counts.pierna++;
+	});
+	if (!counts.torso && !counts.pierna) return null;
+	return counts.torso >= counts.pierna ? "torso" : "pierna";
+}
+function weekSessions(data, today = dateKey()) {
+	const start = mondayOf(today);
+	const days = Array.from({ length: 7 }, (_, i) => shift(start, i));
+	let torso = 0, pierna = 0;
+	days.forEach((day) => {
+		const kind = sessionKind(data.sets.filter((s) => s.day === day));
+		if (kind === "torso") torso++;
+		if (kind === "pierna") pierna++;
+	});
+	const football = new Set(data.activities.filter((a) => a.kind === "football" && days.includes(a.day)).map((a) => a.day)).size;
+	return {
+		torso,
+		pierna,
+		football,
+		days
+	};
+}
+function itemsFor(data, template, today) {
+	const slots = template === "blindaje" ? SHIELD_SLOTS : TEMPLATES.find((t) => t.id === template).slots;
+	const sets = template === "blindaje" ? 1 : 2;
+	return slots.map((slot) => {
+		let ex = currentForSlot(data, slot);
+		if (!available(ex, data.settings.equipment)) ex = ladder(slot).filter((e) => available(e, data.settings.equipment)).pop() ?? ex;
+		const n = template === "blindaje" ? sets : ex.sets ?? sets;
+		return {
+			slot,
+			exercise: ex,
+			sets: n,
+			progression: progression(data, ex, n),
+			doneToday: data.sets.filter((s) => s.day === today && s.exercise === ex.id).length
+		};
+	});
+}
+/** v14 · ¿Te alcanza la semana si mueves hoy? Sesiones que faltan contra días que quedan después de hoy. */
+function semanaFlexible(data, today = dateKey()) {
+	const week = weekSessions(data, today);
+	const legTarget = data.settings.footballDays.length >= 3 ? 1 : 2;
+	const faltan = Math.max(0, 3 - week.torso) + Math.max(0, legTarget - week.pierna);
+	const quedanDias = 6 - (weekday(today) + 6) % 7;
+	return {
+		faltan,
+		quedanDias,
+		alcanza: faltan <= quedanDias
+	};
+}
+function todayPlan(data, now = Date.now()) {
+	const today = dateKey(new Date(now));
+	const checkin = data.checkins.find((c) => c.day === today) ?? (data.checkins.find((c) => c.day === shift(today, -1))?.pain === "pecho" ? data.checkins.find((c) => c.day === shift(today, -1)) : void 0);
+	if (checkin?.pain === "pecho") return {
+		kind: "dolor",
+		urgent: true,
+		title: "Hoy no entrenes.",
+		items: [],
+		summary: "Reportaste dolor en el pecho. Avísale hoy a tu mamá, papá o un adulto. Si te falta el aire, te mareas o el dolor es fuerte, es urgencia: pide ayuda ya.",
+		reasons: [{ text: "El dolor de pecho no es agujeta. Un adulto y un médico deciden cuándo vuelves." }]
+	};
+	const states = muscleStates(data, (/* @__PURE__ */ new Date(`${today}T23:59:59`)).getTime());
+	const ready = (group) => states.filter((s) => s.group === group).every((s) => s.status !== "recuperando");
+	const week = weekSessions(data, today);
+	const footballToday = data.settings.footballDays.includes(weekday(today)) || data.activities.some((a) => a.day === today && a.kind === "football");
+	const legTarget = data.settings.footballDays.length >= 3 ? 1 : 2;
+	const reasons = [];
+	const trainedToday = sessionKind(data.sets.filter((s) => s.day === today));
+	if (checkin?.pain) reasons.push({ text: `Reportaste dolor en ${checkin.pain}: salta cualquier ejercicio que lo provoque.` });
+	if (trainedToday) return {
+		kind: trainedToday,
+		title: trainedToday === "torso" ? "Hoy ya entrenaste torso." : "Hoy ya entrenaste pierna.",
+		summary: "Termina tus series pendientes o descansa. La recuperación también construye.",
+		reasons,
+		items: itemsFor(data, trainedToday, today)
+	};
+	const hoyNo = data.settings.hoyNo?.day === today ? data.settings.hoyNo.names : [];
+	if (hoyNo.includes("*")) {
+		const f = semanaFlexible(data, today);
+		return {
+			kind: "descanso",
+			title: "Hoy lo moviste.",
+			items: [],
+			reasons,
+			summary: f.faltan ? `Te quedan ${f.faltan} ${f.faltan === 1 ? "sesión" : "sesiones"} y ${f.quedanDias} ${f.quedanDias === 1 ? "día" : "días"} para cerrar la semana.` : "Ya cerraste las sesiones de la semana."
+		};
+	}
+	if (footballToday) return {
+		kind: "futbol",
+		title: "Hoy toca fútbol.",
+		items: itemsFor(data, "blindaje", today),
+		summary: "El partido es tu sesión de pierna. En tu calentamiento, 5 minutos de blindaje: una serie de Copenhagen por lado y una de nórdico.",
+		reasons: [
+			...reasons,
+			{ text: `Tus piernas ya trabajan en el fútbol. Tu plan incluye ${legTarget === 1 ? "una sesión" : "dos sesiones"} de pierna a la semana.` },
+			{
+				text: "El Copenhagen bajó 41% los problemas de ingle en futbolistas y el nórdico baja a la mitad las lesiones de isquio.",
+				source: "HAROY"
+			}
+		]
+	};
+	if ([
+		1,
+		2,
+		3,
+		4,
+		5
+	].every((n) => dayLoad(data, shift(today, -n)))) return {
+		kind: "descanso",
+		title: "Hoy descansa.",
+		items: [],
+		summary: `Llevas cinco días seguidos con carga. Camina, estírate y cuida tu meta de ${data.settings.sleepTarget} horas de sueño: el músculo crece cuando descansas.`,
+		reasons: [...reasons, {
+			text: "Juanma se recupera bien porque hace pocas series y duerme 9 horas.",
+			source: "J009"
+		}]
+	};
+	const torsoBehind = 3 - week.torso;
+	const legBehind = legTarget - week.pierna;
+	const nextFootball = [1, 2].some((n) => data.settings.footballDays.includes(weekday(shift(today, n))));
+	const canLegs = ready("pierna") && legBehind > 0 && !data.settings.footballDays.includes(weekday(shift(today, 1)));
+	const canTorso = ready("torso") && torsoBehind > 0;
+	let kind = null;
+	if (canLegs && (!canTorso || legBehind >= torsoBehind)) kind = "pierna";
+	else if (canTorso) kind = "torso";
+	else if (ready("torso") && torsoBehind <= 0 && legBehind <= 0) kind = null;
+	if (!kind) {
+		const pending = states.filter((s) => s.status === "recuperando");
+		return {
+			kind: "descanso",
+			title: "Hoy descanso activo.",
+			items: [],
+			summary: torsoBehind <= 0 && legBehind <= 0 ? "Ya cumpliste las sesiones de la semana. Camina y estírate." : `Tus músculos siguen recuperando${pending[0]?.readyAt ? `: ${pending[0].label.toLowerCase()} listo ${readyLabel(pending[0].readyAt, now)}` : ""}.`,
+			reasons: [...reasons, { text: "Entrenar un músculo que no se ha recuperado no lo hace crecer más rápido." }]
+		};
+	}
+	reasons.push({
+		text: kind === "torso" ? `Llevas ${week.torso} de 3 sesiones de torso esta semana.` : `Llevas ${week.pierna} de ${legTarget} de pierna esta semana.`,
+		source: "J009"
+	});
+	const later = muscleStates(data, now).filter((s) => s.group === kind && s.readyAt).sort((a, b) => b.readyAt - a.readyAt)[0];
+	if (later) {
+		const hora = new Date(later.readyAt).toLocaleTimeString("es-MX", {
+			hour: "numeric",
+			minute: "2-digit"
+		});
+		reasons.push({ text: `${kind === "torso" ? "Tu torso termina" : "Tus piernas terminan"} de recuperar hoy a las ${hora}${hora.endsWith(".") ? "" : "."} Si puedes, entrena de esa hora en adelante.` });
+	}
+	if (kind === "pierna" && nextFootball) reasons.push({ text: "Hay fútbol pronto: haz las series limpias, sin llegar al fallo en pierna." });
+	if (kind === "torso") reasons.push({
+		text: "El cuello va con torso: dos series de 10 a 20 en flexión y extensión.",
+		source: "J004"
+	});
+	return {
+		kind,
+		title: kind === "torso" ? "Hoy toca torso." : "Hoy toca pierna y core.",
+		items: itemsFor(data, kind, today).filter((it) => !hoyNo.includes(it.exercise.id)),
+		reasons,
+		summary: "Dos series por ejercicio. La primera a 1 o 2 del fallo; la última hasta que la técnica se rompa."
+	};
 }
 function avg(values) {
 	return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
@@ -1879,8 +2720,355 @@ function massPlan(data, today = dateKey()) {
 		lastPhotos
 	};
 }
-//#endregion
-//#region src/lib/rutina.ts
+/**
+* La semana de lunes a domingo. Lo pasado dice lo que de verdad pasó; hoy, lo que dice el
+* coach; lo que viene es una proyección con las mismas reglas que todayPlan: fútbol en sus
+* días, 2 días entre sesiones del mismo grupo y nada de pierna la víspera del partido.
+* La proyección cambia en cuanto registras algo: es un mapa, no un contrato.
+*/
+function weekPlan(data, now = Date.now()) {
+	const today = dateKey(new Date(now));
+	const start = mondayOf(today);
+	const football = (day) => data.settings.footballDays.includes(weekday(day)) || data.activities.some((a) => a.day === day && a.kind === "football");
+	const doneOn = (day) => {
+		const out = [];
+		const kind = sessionKind(data.sets.filter((s) => s.day === day));
+		if (kind) out.push(kind);
+		if (data.activities.some((a) => a.day === day && a.kind === "football")) out.push("futbol");
+		if (!out.length && data.activities.some((a) => a.day === day && a.kind === "rest")) out.push("descanso");
+		return out;
+	};
+	const week = weekSessions(data, today);
+	const legTarget = data.settings.footballDays.length >= 3 ? 1 : 2;
+	let torsoLeft = 3 - week.torso, legLeft = legTarget - week.pierna;
+	let lastTorso = "", lastLeg = "";
+	for (let n = 1; n <= 3; n++) {
+		const d = shift(today, -n), done = doneOn(d);
+		if (!lastTorso && done.includes("torso")) lastTorso = d;
+		if (!lastLeg && (done.includes("pierna") || done.includes("futbol"))) lastLeg = d;
+	}
+	const gap = (from, to) => from ? Math.round(((/* @__PURE__ */ new Date(`${to}T12:00:00`)).getTime() - (/* @__PURE__ */ new Date(`${from}T12:00:00`)).getTime()) / DAY) : 99;
+	return Array.from({ length: 7 }, (_, i) => {
+		const day = shift(start, i);
+		const done = day <= today ? doneOn(day) : [];
+		if (day < today) return {
+			day,
+			past: true,
+			isToday: false,
+			plan: null,
+			done
+		};
+		let plan;
+		if (day === today) {
+			plan = todayPlan(data, now).kind;
+			if (done.includes("torso")) lastTorso = day;
+			else if (plan === "torso") {
+				torsoLeft--;
+				lastTorso = day;
+			}
+			if (done.includes("pierna") || plan === "futbol") lastLeg = day;
+			else if (plan === "pierna") {
+				legLeft--;
+				lastLeg = day;
+			}
+		} else if (football(day)) {
+			plan = "futbol";
+			lastLeg = day;
+		} else {
+			const legOk = legLeft > 0 && gap(lastLeg, day) >= 2 && !football(shift(day, 1));
+			const torsoOk = torsoLeft > 0 && gap(lastTorso, day) >= 2;
+			if (legOk && (!torsoOk || legLeft >= torsoLeft)) {
+				plan = "pierna";
+				legLeft--;
+				lastLeg = day;
+			} else if (torsoOk) {
+				plan = "torso";
+				torsoLeft--;
+				lastTorso = day;
+			} else plan = "descanso";
+		}
+		return {
+			day,
+			past: false,
+			isToday: day === today,
+			plan,
+			done
+		};
+	});
+}
+// src/lib/musculoNombre.ts
+var GUESS = [
+	[/handstand|pike|hombro|parado de cabeza|planche/, "Hombros"],
+	[/lagartij|push|fondo|pecho/, "Pecho"],
+	[/domin|chin|pull|remo|australian|lever|muscle up|espalda|toalla/, "Espalda"],
+	[/sentadill|squat|desplante|zancada|talon|gluteo|wall sit|puente|pierna|nordic/, "Piernas"],
+	[/abs|abdom|plancha|hollow|russian|crunch|l sit|dragon|v-up|toes/, "Abdomen"],
+	[/bicep|tricep|curl|brazo|antebrazo|colgar/, "Brazos"]
+];
+var sinAcentos = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+function musculoDeNombre(name) {
+	const n = sinAcentos(name);
+	return GUESS.find(([re]) => re.test(n))?.[1] ?? null;
+}
+// src/lib/deportes.ts
+var TODO = [
+	"Pecho",
+	"Espalda",
+	"Hombros",
+	"Brazos",
+	"Abdomen",
+	"Piernas"
+];
+var DEPORTES = [
+	{
+		id: "futbol",
+		name: "Fútbol",
+		musculos: ["Piernas"]
+	},
+	{
+		id: "basquet",
+		name: "Básquet",
+		musculos: ["Piernas", "Hombros"]
+	},
+	{
+		id: "voleibol",
+		name: "Vóleibol",
+		musculos: ["Piernas", "Hombros"]
+	},
+	{
+		id: "americano",
+		name: "Fútbol americano",
+		musculos: [
+			"Piernas",
+			"Pecho",
+			"Hombros"
+		]
+	},
+	{
+		id: "beisbol",
+		name: "Béisbol",
+		musculos: ["Hombros", "Brazos"]
+	},
+	{
+		id: "rugby",
+		name: "Rugby",
+		musculos: [
+			"Piernas",
+			"Pecho",
+			"Hombros"
+		]
+	},
+	{
+		id: "hockey",
+		name: "Hockey",
+		musculos: ["Piernas"]
+	},
+	{
+		id: "handball",
+		name: "Handball",
+		musculos: ["Piernas", "Hombros"]
+	},
+	{
+		id: "escalar",
+		name: "Escalar",
+		musculos: [
+			"Espalda",
+			"Brazos",
+			"Abdomen"
+		]
+	},
+	{
+		id: "nadar",
+		name: "Nadar",
+		musculos: [
+			"Espalda",
+			"Hombros",
+			"Pecho"
+		]
+	},
+	{
+		id: "box",
+		name: "Box",
+		musculos: [
+			"Hombros",
+			"Brazos",
+			"Abdomen"
+		]
+	},
+	{
+		id: "artes",
+		name: "Artes marciales",
+		musculos: [
+			"Piernas",
+			"Abdomen",
+			"Hombros"
+		]
+	},
+	{
+		id: "lucha",
+		name: "Lucha o jiu-jitsu",
+		musculos: [
+			"Espalda",
+			"Brazos",
+			"Abdomen"
+		]
+	},
+	{
+		id: "correr",
+		name: "Correr",
+		musculos: ["Piernas"]
+	},
+	{
+		id: "bici",
+		name: "Bici",
+		musculos: ["Piernas"]
+	},
+	{
+		id: "caminar",
+		name: "Caminar",
+		musculos: ["Piernas"]
+	},
+	{
+		id: "senderismo",
+		name: "Senderismo",
+		musculos: ["Piernas"]
+	},
+	{
+		id: "tenis",
+		name: "Tenis",
+		musculos: [
+			"Hombros",
+			"Brazos",
+			"Piernas"
+		]
+	},
+	{
+		id: "padel",
+		name: "Pádel",
+		musculos: [
+			"Hombros",
+			"Brazos",
+			"Piernas"
+		]
+	},
+	{
+		id: "frontenis",
+		name: "Frontenis",
+		musculos: [
+			"Hombros",
+			"Brazos",
+			"Piernas"
+		]
+	},
+	{
+		id: "pingpong",
+		name: "Ping pong",
+		musculos: ["Brazos"]
+	},
+	{
+		id: "badminton",
+		name: "Bádminton",
+		musculos: ["Hombros", "Piernas"]
+	},
+	{
+		id: "remo",
+		name: "Remo",
+		musculos: [
+			"Espalda",
+			"Brazos",
+			"Piernas"
+		]
+	},
+	{
+		id: "surf",
+		name: "Surf",
+		musculos: ["Espalda", "Hombros"]
+	},
+	{
+		id: "patinar",
+		name: "Patinar o skate",
+		musculos: ["Piernas"]
+	},
+	{
+		id: "baile",
+		name: "Baile",
+		musculos: ["Piernas"]
+	},
+	{
+		id: "yoga",
+		name: "Yoga",
+		musculos: []
+	},
+	{
+		id: "pilates",
+		name: "Pilates",
+		musculos: ["Abdomen"]
+	},
+	{
+		id: "crossfit",
+		name: "CrossFit",
+		musculos: TODO
+	},
+	{
+		id: "pesas",
+		name: "Gimnasio con pesas",
+		musculos: TODO
+	},
+	{
+		id: "golf",
+		name: "Golf",
+		musculos: []
+	}
+];
+function deportePorId(id) {
+	return DEPORTES.find((d) => d.id === id) ?? null;
+}
+function carga(minutos, intensidad) {
+	return minutos * (intensidad >= 3 ? 2 : intensidad === 2 ? 1.5 : 1);
+}
+function nivelDe(c) {
+	return c >= 120 ? "descanso" : c >= 45 ? "rebaja" : "nada";
+}
+function nombreDeporte(a) {
+	return deportePorId(a.deporte)?.name ?? ((a.note ?? "").replace("Deporte:", "").trim() || "Otro deporte");
+}
+function deportesOn(data, day) {
+	return data.activities.filter((a) => a.day === day && !!a.deporte);
+}
+function resumen(list) {
+	if (!list.length) return null;
+	const minutos = list.reduce((m, a) => m + (a.minutes ?? 0), 0);
+	const c = list.reduce((m, a) => m + carga(a.minutes ?? 0, a.intensity ?? 2), 0);
+	const musculos = [...new Set(list.flatMap((a) => deportePorId(a.deporte)?.musculos ?? []))];
+	return {
+		nivel: nivelDe(c),
+		musculos,
+		nombres: list.map(nombreDeporte),
+		minutos
+	};
+}
+function ajusteDe(data, day) {
+	return resumen(deportesOn(data, day).filter((a) => !a.sinAjuste));
+}
+function ajustar(rt, aj) {
+	if (!aj || aj.nivel === "nada") return rt;
+	if (aj.nivel === "descanso") return null;
+	const usado = (name) => {
+		const m = musculoDeNombre(name);
+		return !!m && aj.musculos.includes(m);
+	};
+	const items = rt.items.filter((i) => i.when || !usado(i.name)).map((i) => !i.when && i.rounds ? {
+		...i,
+		rounds: Math.min(i.rounds, 2)
+	} : i);
+	if (!items.some((i) => !i.when)) return null;
+	return {
+		...rt,
+		rounds: Math.min(rt.rounds, 2),
+		items
+	};
+}
+// src/lib/rutina.ts
 var r = (n, t) => [
 	n,
 	"reps",
@@ -1890,30 +3078,6 @@ var s = (n, t) => [
 	n,
 	"seconds",
 	t
-];
-var pistol = [
-	"Pistol squat asistida",
-	"reps",
-	5,
-	{ sides: true }
-];
-var calfOne = [
-	"Elevaciones de talón a una pierna",
-	"reps",
-	15,
-	{ sides: true }
-];
-var bridgeOne = [
-	"Puente de glúteo a una pierna",
-	"reps",
-	12,
-	{ sides: true }
-];
-var sidePlank = [
-	"Plancha lateral",
-	"seconds",
-	30,
-	{ sides: true }
 ];
 function routine(day, title, seeds) {
 	return {
@@ -1928,119 +3092,39 @@ function routine(day, title, seeds) {
 		}))
 	};
 }
-var PUSH_A = [
-	s("Handstand contra pared", 30),
-	r("Handstand toque de hombros", 0),
-	s("Planche lean", 10),
-	r("Pike push ups", 5),
-	r("Fondos", 10),
-	r("Lagartijas", 15),
-	r("Lagartijas up", 15),
-	r("Lagartijas lentas", 10),
-	r("Lagartijas diamante", 10)
+/** Rutina de inicio (v9): 3 días no seguidos, cuerpo completo, 2 rondas, sin candado. Así entra alguien que nunca ha entrenado. */
+var START_A = [
+	r("Lagartijas inclinadas", 10),
+	r("Sentadillas", 12),
+	r("Dominadas australianas", 8),
+	r("Puente de glúteo", 12),
+	s("Plancha", 30)
 ];
-var LEGS_A = [
-	r("Sentadillas", 15),
-	r("Desplantes", 15),
-	pistol,
-	s("Wall sit", 60),
-	r("Subidas de talones en wall sit", 15),
+var START_B = [
+	r("Lagartijas en rodillas", 12),
+	r("Desplantes", 10),
+	r("Dominadas australianas", 8),
 	r("Elevaciones de talones", 15),
-	calfOne,
-	bridgeOne,
-	s("Hollow hold", 45),
-	r("Abs con piernas arriba", 25),
-	r("Abs crackers", 15),
-	r("Russian twist", 55),
-	s("Plancha", 60),
-	s("Aguante isométrico de abs", 30)
-];
-var PULL = [
-	[
-		"Muscle up",
-		"reps",
-		2,
-		{ when: "before" }
-	],
-	[
-		"Dominadas",
-		"reps",
-		7,
-		{ rounds: 5 }
-	],
-	r("Curl de toalla superior", 15),
-	r("Curl de toalla inferior", 20),
-	r("Remo con toalla en barra", 10),
-	[
-		"Chin ups",
-		"reps",
-		7,
-		{ rounds: 5 }
-	],
-	s("Colgarse de la barra", 30)
-];
-var PUSH_B = [
-	s("Handstand contra pared", 30),
-	r("Handstand toque de hombros", 0),
-	r("Handstand push up con pared", 5),
-	s("Tuck planche", 15),
-	s("Planche lean", 10),
-	s("Parado de cabeza", 20),
-	r("Pike push ups", 5),
-	r("Fondos", 10),
-	r("Lagartijas down", 15),
-	r("Lagartijas con toque de hombro", 10),
-	r("Lagartijas lentas", 10),
-	r("Lagartijas diamante", 10)
-];
-var LEGS_B = [
-	r("Sentadillas", 15),
-	r("Desplantes", 15),
-	pistol,
-	s("Wall sit", 60),
-	r("Subidas de talones en wall sit", 15),
-	r("Elevaciones de talones", 15),
-	calfOne,
-	bridgeOne,
-	s("L sit", 10),
-	r("Crunches", 25),
-	sidePlank,
-	s("Hollow hold", 45),
-	r("Abs con piernas arriba", 25),
-	s("Aguante isométrico de abs", 30),
-	r("Salto de cuerda", 20)
-];
-var CORE = [
-	s("Hollow hold", 45),
-	r("Abs con piernas arriba", 25),
-	r("Abs crackers", 15),
-	r("Russian twist", 55),
-	r("Crunches", 25),
-	sidePlank,
-	s("Plancha", 60),
-	s("Aguante isométrico de abs", 30),
-	r("Burpees suaves sin lagartija", 20),
-	r("Salto de cuerda", 20),
-	[
-		"Correr 5 km o bici",
-		"free",
-		0,
-		{ when: "after" }
-	]
+	s("Plancha lateral", 20),
+	r("Jumping jacks", 30)
 ];
 function seedWeek() {
+	const start = (day, title, seeds) => ({
+		...routine(day, title, seeds),
+		rounds: 2
+	});
 	return {
 		deadline: "19:00",
-		lock: true,
+		lock: false,
 		restSeconds: 60,
 		week: [
-			routine(0, "Hombros, pecho y tríceps", PUSH_A),
-			routine(1, "Piernas y abdomen", LEGS_A),
-			routine(2, "Espalda, bíceps y antebrazo", PULL),
-			routine(3, "Hombros, pecho y tríceps", PUSH_B),
-			routine(4, "Piernas y abdomen", LEGS_B),
-			routine(5, "Espalda, bíceps y antebrazo", PULL),
-			routine(6, "Abdomen y cardio", CORE)
+			start(0, "Cuerpo completo A", START_A),
+			null,
+			start(2, "Cuerpo completo B", START_B),
+			null,
+			start(4, "Cuerpo completo A", START_A),
+			null,
+			null
 		]
 	};
 }
@@ -2051,8 +3135,56 @@ function planOf(data) {
 	return data.settings.train ?? seedWeek();
 }
 function routineFor(data, day) {
+	if (usesCoach(data)) return coachRoutine(data, day);
 	const rt = planOf(data).week[weekIndex(day)];
-	return rt && rt.items.length ? rt : null;
+	return rt && rt.items.length ? ajustar(rt, ajusteDe(data, day)) : null;
+}
+/**
+* Sin rutina propia, el día lo decide el coach original (torso y pierna según tus días de fútbol,
+* método de Juanma). Se traduce a una Routine para que Hoy, los anillos, la XP y el widget lo lean igual.
+* Cada item se llama con el id del ejercicio porque así guarda las series el coach.
+*/
+function usesCoach(data) {
+	return !data.settings.train;
+}
+var COACH_TITLE = {
+	torso: "Torso",
+	pierna: "Pierna"
+};
+/** Marca de un día futuro del coach: el plan exacto se decide ese día con tus datos. */
+var COACH_FUTURE = "plan del coach";
+function coachRoutine(data, day, now = Date.now()) {
+	const today = dateKey(new Date(now));
+	if (day === today) {
+		const plan = todayPlan(data, now);
+		if (plan.kind !== "torso" && plan.kind !== "pierna") return null;
+		return {
+			title: COACH_TITLE[plan.kind],
+			rounds: 1,
+			items: plan.items.map((it, i) => ({
+				id: `c${i}`,
+				name: it.exercise.id,
+				kind: it.exercise.mode,
+				target: it.exercise.range[0],
+				rounds: it.sets,
+				when: "before"
+			}))
+		};
+	}
+	if (day < today) return null;
+	const kind = weekPlan(data, now).find((w) => w.day === day)?.plan;
+	return kind && COACH_TITLE[kind] ? {
+		title: COACH_TITLE[kind],
+		rounds: 1,
+		items: [{
+			id: "f0",
+			name: COACH_FUTURE,
+			kind: "reps",
+			target: 0,
+			rounds: 1,
+			when: "before"
+		}]
+	} : null;
 }
 function trainedOn(data, day) {
 	return data.sets.some((x) => x.day === day);
@@ -2070,11 +3202,71 @@ function clockOf(now) {
 	const d = new Date(now);
 	return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
-//#endregion
-//#region src/lib/text.ts
+// src/lib/text.ts
 /** "1 serie", "2 series". Todo conteo visible pasa por aquí: un "1 hábitos" se nota y resta confianza. */
 function plural(n, one, many) {
 	return `${n} ${n === 1 ? one : many}`;
+}
+// src/lib/jardin.ts
+var WAKE_PREFIX = "Despertar:";
+// src/lib/despertador.ts
+var DESP_PREFIX = "Despertador:";
+var DESP_REPS = [
+	5,
+	10,
+	15,
+	20
+];
+var DESP_DEFAULT = {
+	on: false,
+	reps: 10
+};
+function despertadorDe(data) {
+	const d = data.settings.despertador;
+	const reps = DESP_REPS.find((r) => r === d?.reps) ?? DESP_DEFAULT.reps;
+	return {
+		on: d?.on === true,
+		reps
+	};
+}
+var despertoHoy = (data, day) => data.activities.some((a) => a.day === day && a.kind === "other" && !!a.note?.startsWith("Despertador:"));
+/** Guarda que te levantaste con tus lagartijas. También deja tu hora de despertar si no había. */
+function logDespertar(data, day, reps, clock) {
+	if (despertoHoy(data, day) || !(reps > 0)) return data;
+	const n = Math.min(Math.round(reps), 300);
+	const woke = data.activities.some((a) => a.day === day && a.kind === "other" && a.note?.startsWith("Despertar:"));
+	return {
+		...data,
+		activities: [
+			...data.activities,
+			{
+				id: `despertador:${day}`,
+				day,
+				kind: "other",
+				note: `${DESP_PREFIX} ${n} lagartijas a las ${clock}`
+			},
+			...woke ? [] : [{
+				id: `wake:${day}`,
+				day,
+				kind: "other",
+				note: `${WAKE_PREFIX} ${clock}`
+			}]
+		]
+	};
+}
+var mins = (hhmm) => {
+	const [h, m] = hhmm.split(":").map(Number);
+	return h * 60 + m;
+};
+/**
+* ¿Toca insistir ahora? Devuelve la ranura de 5 min (para que cada aviso tenga su llave) o null.
+* Solo dentro de la hora siguiente a tu hora de despertar y si aún no las hiciste.
+*/
+function ranuraInsistir(data, day, clock) {
+	if (!despertadorDe(data).on || despertoHoy(data, day)) return null;
+	const desde = mins(clock) - mins(data.settings.reminders.wake);
+	if (desde < 0 || desde >= 60) return null;
+	return Math.floor(desde / 5);
 }
 function minutesOf$1(hhmm) {
 	const [h, m] = hhmm.split(":").map(Number);
@@ -2193,17 +3385,49 @@ function reminderNote(kind, data, now) {
 	};
 }
 /** Todo lo que toca mandar ahora, ya filtrado por lo que hiciste. */
-function dueNotes(data, now) {
+/**
+* Aviso al acabar tu pase de redes (idea de Ricardo, 27-nov, portada de Firebase al cron de Supabase).
+* El cron corre cada 5 min, así que llega entre 0 y 5 min después de la hora. `real` es la hora real
+* (epoch), no la del reloj de pared del usuario. Si cerraste con Ya terminé, `hasta` ya no existe.
+*/
+var PASE_VENTANA_MS = 36e4;
+function paseNote(data, real) {
+	const hasta = data.settings.candado?.hasta;
+	if (!hasta || real < hasta || real >= hasta + 36e4) return null;
+	return {
+		kind: "pase",
+		key: `pase:${hasta}`,
+		url: "/?candado=redes",
+		title: "Se acabó tu tiempo de redes",
+		body: "Cierra la app y vuelve a lo tuyo. Si necesitas más, gánalo con la cámara."
+	};
+}
+function dueNotes(data, now, real = now) {
 	const r = cleanReminders(data.settings.reminders);
 	const kinds = dueKinds(r, data.settings.sleepTarget, now);
 	if (r.on) {
 		const d = new Date(now), minute = d.getHours() * 60 + d.getMinutes(), at = minutesOf$1(planOf(data).deadline);
 		if (minute >= at && minute < at + 90) kinds.push("trainLate");
 	}
-	return kinds.flatMap((kind) => {
+	const notes = kinds.flatMap((kind) => {
 		const note = reminderNote(kind, data, now);
 		return note ? [note] : [];
 	});
+	const d = new Date(now), clock = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+	const today = dateKey(d), slot = ranuraInsistir(data, today, clock);
+	if (slot !== null) {
+		const reps = despertadorDe(data).reps;
+		notes.unshift({
+			kind: "alarm",
+			key: `alarm:${today}:${slot}`,
+			url: "/?nfc=despertar",
+			title: slot === 0 ? "¡Arriba! Tus lagartijas te esperan" : `Sigues sin tus ${reps} lagartijas`,
+			body: slot === 0 ? `Haz ${reps} frente a la cámara y se apaga.` : `Te vuelvo a avisar en 5 minutos. ${reps} lagartijas y se acaba.`
+		});
+	}
+	const pase = paseNote(data, real);
+	if (pase) notes.unshift(pase);
+	return notes;
 }
 function testNote() {
 	return {
@@ -2214,8 +3438,7 @@ function testNote() {
 		body: "Así se ven tus recordatorios. Puedes cambiar las horas en Ajustes."
 	};
 }
-//#endregion
-//#region src/lib/pause.ts
+// src/lib/pause.ts
 /**
 * Pausa antes de las apps (estilo Opal, sin app nativa).
 *
@@ -2306,8 +3529,7 @@ function pauseStats(data, day) {
 		resisted: rows.filter((a) => a.note?.endsWith("resistida")).length
 	};
 }
-//#endregion
-//#region src/lib/nfc.ts
+// src/lib/nfc.ts
 /**
 * Etiquetas NFC. Cada etiqueta guarda solo un enlace (sin cuenta ni contraseña). Al
 * acercar el teléfono, el sistema abre el enlace y Bambú decide qué hacer según tu estado:
@@ -2341,7 +3563,9 @@ function parseNfc(search) {
 		"checkin",
 		"weigh",
 		"night",
-		"cama"
+		"cama",
+		"estirar",
+		"despertar"
 	].includes(tag) ? { tag } : null;
 }
 function gave(capacity, given) {
@@ -2361,11 +3585,43 @@ function verdict(capacity, given) {
 		text: `Diste ${given}% de los ${capacity}% que traías. Sin culpa: mañana se mide con la medida de mañana.`
 	};
 }
-//#endregion
-//#region src/lib/jardin.ts
-var WAKE_PREFIX = "Despertar:";
-//#endregion
-//#region src/lib/nfcActions.ts
+// src/lib/stretch.ts
+/**
+* Estiramiento diario: al despertar (movilidad suave, unos 5 min) y antes de dormir (posturas
+* sostenidas). Dosis conservadora adaptada de ACSM: 20 s, dos vueltas, sin dolor.
+* La movilidad previa no sustituye el calentamiento completo del equipo.
+*
+* Se guarda como actividad 'other' con la nota "Estiramiento: noche" (igual que el rescate), así
+* que no cambia la forma de ningún registro y los teléfonos viejos y el servidor lo conservan.
+*/
+var STRETCH_PREFIX = "Estiramiento";
+var WHEN_NOTE = {
+	manana: "mañana",
+	noche: "noche"
+};
+function stretchRow(when, seconds, day = dateKey()) {
+	return {
+		id: makeId(),
+		day,
+		kind: "other",
+		minutes: Math.max(1, Math.round(seconds / 60)),
+		note: `${STRETCH_PREFIX}: ${WHEN_NOTE[when]}`
+	};
+}
+/** Guarda un estiramiento y tacha el hábito Estiramiento si lo tienes. Lo usan la app y la etiqueta. */
+function logStretch(data, when, seconds, day = dateKey(), row = stretchRow(when, seconds, day)) {
+	const habit = activeHabits(data.settings).find((h) => h.id === "stretch");
+	const marked = (data.habits[day] ?? []).includes("stretch");
+	return {
+		...data,
+		activities: [...data.activities, row],
+		habits: habit && !marked ? {
+			...data.habits,
+			[day]: [...data.habits[day] ?? [], "stretch"]
+		} : data.habits
+	};
+}
+// src/lib/nfcActions.ts
 /**
 * Lo que hace una etiqueta NFC cuando NO hay sesión en el navegador.
 *
@@ -2469,6 +3725,38 @@ function trainingAction(data, now, day) {
 var SAME_TOUCH = 8e3;
 function nfcServerAction(data, action, now, day, clock = clockOf(now)) {
 	if (action.tag === "cama") return bedAction(data, day, clock);
+	if (action.tag === "despertar") {
+		if (despertoHoy(data, day)) return {
+			next: data,
+			title: "Ya te levantaste",
+			text: "Tus lagartijas de hoy ya estaban."
+		};
+		const meta = despertadorDe(data).reps, hechas = Math.round(action.wake?.reps ?? 0);
+		if (hechas < meta) return {
+			next: data,
+			title: "Todavía no",
+			text: `Te faltan ${meta - Math.max(0, hechas)} lagartijas para apagarla.`
+		};
+		return {
+			next: logDespertar(data, day, hechas, clock),
+			title: `¡Arriba! ${hechas} lagartijas`,
+			text: `A las ${clock}. Ya ganaste tu primer round del día.`
+		};
+	}
+	if (action.tag === "estirar") {
+		const s = action.stretch;
+		if (!s || !(s.seconds >= 60)) return {
+			next: data,
+			title: "Estiramiento sin guardar",
+			text: "Para que cuente, estira al menos un minuto."
+		};
+		const min = Math.round(Math.min(s.seconds, 1800) / 60);
+		return {
+			next: logStretch(data, s.when, Math.min(s.seconds, 1800), day),
+			title: "Estiramiento guardado",
+			text: `${min} min. Tu cuerpo te lo agradece.`
+		};
+	}
 	if (action.tag === "reading") {
 		const s = data.activeReading;
 		if (s && s.endedAt) return {
@@ -2612,5 +3900,4 @@ function nfcServerAction(data, action, now, day, clock = clockOf(now)) {
 		text: `Para ${action.tag === "focus" ? "preparar tu bloque" : action.tag === "checkin" ? "tu check-in de la mañana" : "registrar tu peso"} necesitas la app.`
 	};
 }
-//#endregion
-export { EMPTY_DATA, applyRecords, cleanSettings, diffRecords, dueKinds, dueNotes, nfcServerAction, parseNfc, testNote };
+export { EMPTY_DATA, PASE_VENTANA_MS, applyRecords, cleanSettings, diffRecords, dueKinds, dueNotes, nfcServerAction, parseNfc, testNote };

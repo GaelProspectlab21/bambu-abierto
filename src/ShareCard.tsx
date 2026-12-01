@@ -70,7 +70,7 @@ export async function semanaCard(s: Semana, apodo: string, duelos?: { ganados: n
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H
   const ctx = cv.getContext('2d')!
   ctx.fillStyle = C.page; ctx.fillRect(0, 0, W, H)
-  ctx.fillStyle = C.green; ctx.font = `900 60px ${F}`; ctx.fillText('bambú', 80, 140)
+  ctx.fillStyle = C.green; ctx.font = `700 60px 'Fraunces Variable', Georgia, serif`; ctx.fillText('bambú', 80, 140)
   ctx.fillStyle = C.ink; ctx.font = `900 96px ${F}`
   let y = wrap(ctx, apodo ? `La semana de ${apodo}` : 'Mi semana', 80, 270, W - 160, 104)
   ctx.fillStyle = C.dim; ctx.font = `800 42px ${F}`; ctx.fillText(rangoTexto(s.desde, s.hasta), 80, y + 4)
@@ -122,7 +122,7 @@ export async function semanaCard(s: Semana, apodo: string, duelos?: { ganados: n
   }
   ctx.strokeStyle = C.line; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(80, H - 170); ctx.lineTo(W - 80, H - 170); ctx.stroke()
   ctx.fillStyle = C.faint; ctx.font = `800 36px ${F}`; ctx.fillText('Todo contado con la cámara, sin trampa.', 80, H - 105)
-  ctx.fillStyle = C.green; ctx.fillText('tuagentedeia.com/bambu', 80, H - 55)
+  ctx.fillStyle = C.green; ctx.fillText(window.location.host || 'bambú', 80, H - 55)
   return new Promise((ok, fail) => cv.toBlob(b => b ? ok(b) : fail(new Error('No se pudo dibujar la imagen')), 'image/png'))
 }
 

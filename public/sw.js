@@ -1,4 +1,4 @@
-const CACHE = 'bambu-shell-v10'
+const CACHE = 'bambu-shell-v14'
 // Recordatorios: el servidor manda {title, body, url, tag}. iOS exige mostrar SIEMPRE una
 // notificación por cada push; si no, revoca el permiso.
 self.addEventListener('push', (event) => {
@@ -21,15 +21,29 @@ self.addEventListener('notificationclick', (event) => {
 // Las imágenes de error y sin señal se precargan: justo se ven cuando no hay red.
 // Los dibujos técnicos pesan casi nada: se precargan para que la técnica se vea sin señal desde el primer día.
 const DRAWN = ['pike', 'pike-elevated', 'pike-parallettes', 'curl-towel', 'hollow', 'tuck-lsit', 'copenhagen', 'nordic', 'floor-towel-pull'].flatMap((id) => [`/ejercicios/${id}-0.svg`, `/ejercicios/${id}-1.svg`])
-const CORE = ['/', '/manifest.webmanifest', '/icon.svg', '/brote.svg', '/img/error.webp', '/img/sin-senal.webp', '/img/perdido.webp', ...DRAWN]
+const CORE = ['/', '/manifest.webmanifest', '/icon.svg', '/brote.svg', '/img/error.svg', '/img/sin-senal.svg', '/img/perdido.svg', ...DRAWN]
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE)
     await cache.addAll(CORE)
     const shell = await cache.match('/')
     const html = await shell.text()
-    const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^" ]+)"/g)].map((match) => match[1])
-    await cache.addAll([...new Set(assets)])
+    // El HTML usa rutas relativas (./assets/...). Antes se buscaba solo "/assets/" y el código de la app
+    // nunca se guardaba: sin señal salía la pantalla en blanco (auditoría 28-nov).
+    const queue = [...html.matchAll(/(?:src|href)="(?:\.?\/)?(assets\/[^" ]+)"/g)].map((match) => '/' + match[1])
+    // Las secciones que cargan aparte (Entrenar, Ajustes, cámara) no salen en el HTML: se siguen desde cada JS.
+    const seen = new Set()
+    while (queue.length) {
+      const url = queue.shift()
+      if (seen.has(url)) continue
+      seen.add(url)
+      await cache.add(url)
+      if (!url.endsWith('.js') && !url.endsWith('.css')) continue
+      const code = await (await cache.match(url)).text()
+      for (const match of code.matchAll(/["'`]\.\/([A-Za-z0-9_-]+\.(?:js|css))["'`]/g)) queue.push('/assets/' + match[1])
+      // Las letras: solo el juego latino (el CSS también trae cirílico, griego y vietnamita, que no se usan).
+      for (const match of code.matchAll(/url\(["']?\.\/([A-Za-z0-9_-]+\.woff2)["']?\)/g)) if (/-latin-(?!ext)/.test(match[1])) queue.push('/assets/' + match[1])
+    }
     await self.skipWaiting()
   })())
 })
@@ -56,7 +70,9 @@ self.addEventListener('fetch', (event) => {
     return
   }
   event.respondWith((async () => {
-    const cached = await caches.match(request)
+    // ignoreVary: un script module pide con Origin y el servidor puede responder Vary: Origin; la copia
+    // guardada al instalar no lo lleva. Los archivos no cambian bajo el mismo nombre, así que es seguro.
+    const cached = await caches.match(request, { ignoreVary: true })
     if (cached) return cached
     const response = await fetch(request)
     if (response.ok) {

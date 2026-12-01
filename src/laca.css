@@ -1,0 +1,89 @@
+/* ==========================================================================
+   v14 · CAÑA VIVA: el sistema de movimiento de Bambú (docs/SISTEMA.md, sección 7).
+   Va al final de todo el CSS. Los personajes son muñecos de papel: cada pieza gira en su pivote.
+   Cinco movimientos propios:
+   1. Vaivén: la caña se mece desde la raíz. La energía de tu día lo aviva (--energia de 0 a 1).
+   2. Respira: el cuerpo se estira poquito hacia arriba, nunca a lo ancho.
+   3. Crece por nudos: lo que entra crece desde su base, uno tras otro, con el resorte brote.
+   4. Nudo: lo ganado se cierra con un pulso del resorte festejo (y su sonido de madera).
+   5. Hoja que cae: lo que sale (hoy no, borrar) cae girando como hoja, sin rebote.
+   ========================================================================== */
+
+/* ---------- Brote ---------- */
+svg.brote-art.laca { animation: none; overflow: visible; }
+.laca :is(.b-todo, .b-cuerpo, .b-respira, .b-brazo, .brote-banda, .b-sombra, .brote-leaves, .b-cara) { transform-box: view-box; }
+.laca .b-todo { transform-origin: 80px 144px; }
+.laca .b-sombra { transform-origin: 80px 146px; }
+.laca .b-cuerpo { --vaiven: calc(.8deg + 2.4deg * var(--energia, .5)); transform-origin: 80px 140px; animation: l-vaiven var(--d-vaiven-t) ease-in-out infinite; }
+.laca .b-respira { transform-origin: 80px 138px; animation: l-respira var(--d-respira-t) ease-in-out infinite; }
+.laca .b-ojos { transform-box: fill-box; transform-origin: center; animation: l-parpadeo 4.6s linear infinite; }
+.laca .brote-leaves { transform-origin: 87px 45px; animation: l-hoja 3.1s ease-in-out infinite; }
+.laca .brote-banda { transform-origin: 54px 64px; animation: l-banda 2.3s ease-in-out infinite; }
+.laca .b-brazo-i { transform-origin: 56px 100px; }
+.laca .b-brazo-d { transform-origin: 104px 100px; }
+
+@keyframes l-vaiven { 0%, 100% { transform: rotate(calc(-1 * var(--vaiven))); } 50% { transform: rotate(var(--vaiven)); } }
+@keyframes l-respira { 50% { transform: scale(1.01, 1.03); } }
+@keyframes l-parpadeo { 0%, 93%, 97%, 100% { transform: none; } 95% { transform: scaleY(.1); } }
+@keyframes l-hoja { 50% { transform: rotate(7deg); } }
+@keyframes l-banda { 50% { transform: rotate(-9deg); } }
+
+/* Ánimos (la máquina de estados de Brote, como los personajes de Duolingo) */
+.laca.mood-animo .b-brazo-d { animation: l-saluda .8s ease-in-out infinite alternate; }
+@keyframes l-saluda { to { transform: rotate(-16deg); } }
+.laca.mood-orgulloso .b-todo { animation: l-brinco 1.9s ease-in-out infinite; }
+@keyframes l-brinco { 0%, 60%, 100% { transform: none; } 18% { transform: scale(1.05, .93); } 34% { transform: translateY(-9px) scale(.97, 1.04); } 48% { transform: scale(1.02, .98); } }
+.laca:is(.mood-calma, .mood-sueno) .b-cuerpo { --vaiven: .6deg; animation-duration: 7s; }
+.laca:is(.mood-calma, .mood-sueno) .b-respira { animation-duration: 5.4s; }
+.laca.mood-sueno .brote-leaves { animation: none; transform: rotate(-16deg) scale(.92); }
+.laca.mood-susto .b-todo { animation: l-susto 720ms cubic-bezier(.3, 1.4, .5, 1) 1; }
+@keyframes l-susto { 30% { transform: translateY(-12px) scale(.95, 1.06); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+.laca.mood-sinSenal .b-cara { transform-origin: 80px 82px; animation: l-busca 3.6s ease-in-out infinite; }
+@keyframes l-busca { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+
+/* Tocar a Brote: se aplasta y brinca (clase .salta durante el resorte festejo) */
+.laca.salta .b-todo { animation: l-salto var(--d-resorte-festejo-t) cubic-bezier(.3, 1.3, .5, 1) 1; }
+.laca.salta .b-sombra { animation: l-sombra var(--d-resorte-festejo-t) ease 1; }
+@keyframes l-salto { 0% { transform: scale(1.1, .86); } 32% { transform: translateY(-18px) scale(.94, 1.08); } 62% { transform: scale(1.03, .97); } 100% { transform: none; } }
+@keyframes l-sombra { 32% { transform: scale(.68); opacity: .14; } }
+.brote-btn:active svg.brote-art.laca { transform: none; }
+
+/* ---------- El entrenador ---------- */
+svg.tallo-art.laca { animation: none; overflow: visible; }
+.laca :is(.t-todo, .t-brazo, .t-cinta) { transform-box: view-box; }
+.laca .t-todo { transform-origin: 100px 186px; animation: l-respira var(--d-respira-t) ease-in-out infinite; }
+.laca .t-brazo-i { transform-origin: 74px 106px; }
+.laca .t-brazo-d { transform-origin: 126px 106px; }
+.laca .t-cinta { transform-origin: 68px 58px; animation: l-banda 1.9s ease-in-out infinite; }
+.laca.pose-flex .t-brazo-i { animation: l-flex-i 1.6s ease-in-out infinite; }
+.laca.pose-flex .t-brazo-d { animation: l-flex-d 1.6s ease-in-out infinite; }
+@keyframes l-flex-i { 50% { transform: rotate(-6deg); } }
+@keyframes l-flex-d { 50% { transform: rotate(6deg); } }
+.laca.pose-cheer .t-brazo-i { animation: l-flex-d .7s ease-in-out infinite alternate; }
+.laca.pose-cheer .t-brazo-d { animation: l-flex-i .7s ease-in-out infinite alternate; }
+.laca.pose-cheer .t-todo { animation: l-brinco 1.5s ease-in-out infinite; }
+.laca.pose-coach .t-brazo-d { animation: l-flex-d 2.4s ease-in-out infinite; }
+.laca.pose-ok .t-brazo-d { animation: l-flex-i 2s ease-in-out infinite; }
+.laca.pose-rest .t-todo { animation-duration: 5.4s; }
+
+/* ---------- La interfaz ---------- */
+/* Crece por nudos */
+.crece { transform-origin: 50% 100%; animation: l-crece var(--d-resorte-brote-t) var(--d-resorte-brote) both; }
+.crece-nudos > * { transform-origin: 50% 100%; animation: l-crece var(--d-resorte-brote-t) var(--d-resorte-brote) both; }
+.crece-nudos > :nth-child(2) { animation-delay: 45ms; } .crece-nudos > :nth-child(3) { animation-delay: 90ms; }
+.crece-nudos > :nth-child(4) { animation-delay: 135ms; } .crece-nudos > :nth-child(5) { animation-delay: 180ms; }
+.crece-nudos > :nth-child(6) { animation-delay: 225ms; } .crece-nudos > :nth-child(n+7) { animation-delay: 270ms; }
+@keyframes l-crece { from { transform: translateY(14px) scaleY(.9); opacity: 0; } }
+/* Nudo: lo ganado */
+.nudo-pop { animation: l-nudo var(--d-resorte-festejo-t) var(--d-resorte-festejo) 1; }
+@keyframes l-nudo { from { transform: scale(.8); } }
+/* Hoja que cae: lo que sale */
+.hoja-cae { pointer-events: none; animation: l-hoja-cae 520ms cubic-bezier(.5, 0, .9, .5) forwards; }
+@keyframes l-hoja-cae { to { transform: translate(28px, 64px) rotate(14deg); opacity: 0; } }
+/* Botones: se hunden en su labio y regresan con el resorte brote, no de golpe */
+.d-btn:not(:active) { transition: transform var(--d-resorte-brote-t) var(--d-resorte-brote), box-shadow var(--d-t-toque) ease, background-color var(--d-t-cambio) ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .laca *, .crece, .crece-nudos > *, .nudo-pop, .hoja-cae { animation: none !important; }
+  .hoja-cae { opacity: 0; }
+}

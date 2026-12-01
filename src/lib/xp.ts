@@ -1,6 +1,7 @@
 import { activeHabits, dateKey, type AppData } from './model'
 import { dayScore, firstDay, gardenStats, GOOD, habitOn, shiftDay } from './jardin'
 import { clockOf, lockActive, planOf, routineFor, routineProgress } from './rutina'
+import { deporteXpOn } from './deportes'
 import { realReading } from './progress'
 import { challengeXpOn } from './libre'
 import { cardioXpOn } from './cardio'
@@ -9,8 +10,9 @@ import { dungeonXpOn } from './mazmorra'
 import { seasonXpOn } from './temporada'
 import { bossXpOn } from './jefe'
 import type { Mood } from './brote'
+import { porDatos } from './memo'
 
-export const XP = { habit: 10, task: 10, set: 2, routine: 30, goodDay: 20, read: 10 }
+export const XP = { habit: 10, task: 10, set: 2, routine: 30, goodDay: 20, read: 10, sapo: 20 }
 export const DAILY_GOAL = 50
 
 export function routineDone(data: AppData, day: string): boolean {
@@ -20,13 +22,17 @@ export function routineDone(data: AppData, day: string): boolean {
   return p.total > 0 && p.done >= p.total
 }
 
-export function xpOn(data: AppData, day: string): number {
+// Por día y por objeto de datos: totalXp la pide para cada día del historial en cada pantalla (auditoría 28-nov).
+export const xpOn = porDatos(xpDelDia)
+function xpDelDia(data: AppData, day: string): number {
   const habits = activeHabits(data.settings).filter(h => habitOn(data, h, day)).length * XP.habit
-  const tasks = data.tasks.filter(t => t.status === 'done' && t.completedOn === day).length * XP.task
+  const hechas = data.tasks.filter(t => t.status === 'done' && t.completedOn === day)
+  // El sapo vale doble más: comértelo el día que lo elegiste.
+  const tasks = hechas.length * XP.task + (hechas.some(t => t.sapo === day) ? XP.sapo : 0)
   const sets = data.sets.filter(s => s.day === day).length * XP.set
   const read = data.reading.some(r => r.day === day && realReading(r)) ? XP.read : 0
   const bonus = (routineDone(data, day) ? XP.routine : 0) + (dayScore(data, day).pct >= GOOD ? XP.goodDay : 0)
-  return habits + tasks + sets + read + bonus + challengeXpOn(data, day) + cardioXpOn(data, day) + adventureXpOn(data, day) + dungeonXpOn(data, day) + seasonXpOn(data, day) + bossXpOn(data, day)
+  return habits + tasks + sets + read + bonus + challengeXpOn(data, day) + cardioXpOn(data, day) + adventureXpOn(data, day) + dungeonXpOn(data, day) + seasonXpOn(data, day) + bossXpOn(data, day) + deporteXpOn(data, day)
 }
 
 export function totalXp(data: AppData, today = dateKey()): number {
@@ -42,7 +48,8 @@ export function levelOf(xp: number): { level: number; into: number; need: number
 }
 
 export type BroteLine = { mood: Mood; text: string }
-export function broteLine(data: AppData, now = Date.now()): BroteLine {
+/** `pasos`: lo que ve la persona en el camino de Hoy. Si llega, Brote cuenta en pasos y no en unidades internas. */
+export function broteLine(data: AppData, now = Date.now(), pasos?: { done: number; total: number }): BroteLine {
   const today = dateKey(new Date(now))
   const hour = new Date(now).getHours()
   const score = dayScore(data, today)
@@ -58,5 +65,6 @@ export function broteLine(data: AppData, now = Date.now()): BroteLine {
   if (hour < 12 && bed && !habitOn(data, bed, today)) return { mood: 'animo', text: '¡Buenos días! Tiende tu cama y toca la etiqueta.' }
   if (rt && !trained && plan.lock) return { mood: 'animo', text: `Hoy toca ${rt.title.toLowerCase()}. Antes de las ${plan.deadline}.` }
   if (score.done === 0) return { mood: 'calma', text: 'Empieza por uno. El primero es el que más cuesta.' }
+  if (pasos && pasos.total) return { mood: 'feliz', text: `¡Vas ${pasos.done} de ${pasos.total}! Sigue así.` }
   return { mood: 'feliz', text: `¡Vas ${Math.floor(score.done)} de ${score.total}! Sigue así.` }
 }

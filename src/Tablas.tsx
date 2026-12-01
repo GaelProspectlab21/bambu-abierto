@@ -106,7 +106,7 @@ export function PerfilView({ p, dir, me, rel, onBack, onToggle, back = 'Volver a
       const unit = e.kind === 'seconds' ? 's' : 'reps'
       const his = p.records[e.name] ?? 0
       const mine = me?.records[e.name] ?? 0
-      return <div key={e.name} className="d-tb-rec"><span>{e.name}</span><b>{his ? fmt(his, unit) : '—'}</b>{!isMe && me && <small className={mine > his ? 'up' : mine < his ? 'down' : ''}>Tú: {mine ? fmt(mine, unit) : '—'}</small>}</div>
+      return <div key={e.name} className="d-tb-rec"><span>{e.name}</span><b>{his ? fmt(his, unit) : 'Sin marca'}</b>{!isMe && me && <small className={mine > his ? 'up' : mine < his ? 'down' : ''}>Tú: {mine ? fmt(mine, unit) : 'sin marca'}</small>}</div>
     })}</div> : <p className="d-hint left">Todavía no tiene récords de los ejercicios de las tablas.</p>}
     <button type="button" className="d-btn white wide" onClick={onBack}>{back}</button>
   </div>
@@ -187,7 +187,7 @@ export function TablasSheet({ data, commit, onClose, onMessage }: { data: AppDat
     </div>
     <BoardPicker all={all} group={group} board={board} onGroup={setGroup} onBoard={setBoardId} />
     {failed && <div className="d-tb-empty"><p className="d-hint">No se pudieron cargar las tablas. Revisa tu señal.</p><button type="button" className="d-btn white wide" onClick={reload}>Reintentar</button></div>}
-    {!failed && !people && <p className="d-hint">Cargando tablas…</p>}
+    {!failed && !people && <p className="d-hint">Cargando tablas</p>}
     {people && <>
       <p className="d-tb-sub">{board.group === 'Récords' ? 'Mejor serie de cada quien' : board.group === 'Semana' ? 'De lunes a hoy' : 'De todos los tiempos'} · {people.length} {people.length === 1 ? 'persona' : 'personas'}{scope === 'todos' ? ' con cuenta pública' : ''}</p>
       {rows.length ? <RankList rows={rows} uid={uid} unit={board.unit} onOpen={p => setOpen(p.uid)} /> : <p className="d-hint">{scope === 'amigos' && people.length < 2 ? 'Agrega amigos desde la sección Amigos para ver su liga aquí.' : 'Nadie tiene esta todavía. Sé el primero.'}</p>}

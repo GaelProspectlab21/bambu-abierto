@@ -9,18 +9,18 @@ import { BodyCard } from './Musculos'
 import { resumenSemana, tiempoTexto } from './lib/semana'
 import { semanaCard, shareBlob } from './ShareCard'
 import { mondayOf } from './lib/libre'
-import { marcador } from './lib/duelos'
-import { cargarDuelos } from './Duelos'
+import { marcador } from './lib/retos'
+import { cargarRetos } from './Duelos'
 import { cuenta, cuentaActiva } from './lib/nube'
 
 function SemanaCard({ data, today }: { data: AppData; today: string }) {
   const s = useMemo(() => resumenSemana(data, today), [data, today])
   const [estado, setEstado] = useState('')
   async function compartir() {
-    setEstado('Dibujando…')
+    setEstado('Dibujando')
     try {
       const uid = cuentaActiva ? cuenta.guardada()?.uid : undefined
-      const ds = uid ? await Promise.race([cargarDuelos(uid).catch(() => null), new Promise<null>(r => setTimeout(() => r(null), 4000))]) : null
+      const ds = uid ? await Promise.race([cargarRetos(uid).catch(() => null), new Promise<null>(r => setTimeout(() => r(null), 4000))]) : null
       const m = ds && uid ? marcador(ds, uid, Date.parse(`${mondayOf(today)}T00:00:00`)) : null
       const apodo = data.settings.tablas?.apodo || data.profile.name
       const blob = await semanaCard(s, apodo, m && m.ganados + m.perdidos + m.empates > 0 ? m : undefined)
@@ -133,7 +133,7 @@ function Progress({ data, today }: { data: AppData; today: string }) {
       <div className="d-seg">{([[7, '7 días'], [30, '30 días']] as [Range, string][]).map(([k, l]) => <button key={k} type="button" className={range === k ? 'on' : ''} onClick={() => { setRange(k); setTip(null) }}>{l}</button>)}</div>
       <div className="d-seg">{([['pct', 'Cumplido'], ['xp', 'XP']] as [Measure, string][]).map(([k, l]) => <button key={k} type="button" className={measure === k ? 'on' : ''} onClick={() => setMeasure(k)}>{l}</button>)}</div>
     </div>
-    <p className="d-chart-sum">{sel ? <><b>{fmtDay(sel.day)}</b>: {Math.round(val(sel))}{unit}</> : <>Promedio <b>{Math.round(avg)}{unit}</b> · mejor día <b>{fmtDay(best.day)}</b> ({Math.round(val(best))}{unit})</>}</p>
+    <p className="d-chart-sum">{sel ? <><b>{fmtDay(sel.day)}</b>: {Math.round(val(sel))}{unit}</> : val(best) > 0 ? <>Promedio <b>{Math.round(avg)}{unit}</b> · mejor día <b>{fmtDay(best.day)}</b> ({Math.round(val(best))}{unit})</> : <>Todavía no hay días con avance. El primero se marca aquí.</>}</p>
     <svg className="d-chart-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${measure === 'pct' ? 'Porcentaje cumplido' : 'XP'} por día, últimos ${range} días`}>
       {[0, 0.5, 1].map(f => <g key={f}><line className="ch-grid" x1={L} x2={W} y1={y(max * f)} y2={y(max * f)} /><text className="ch-axis" x={L - 6} y={y(max * f) + 4} textAnchor="end">{Math.round(max * f)}</text></g>)}
       <line className="ch-goal" x1={L} x2={W} y1={y(goal)} y2={y(goal)} />

@@ -5,7 +5,7 @@
  */
 import { dateKey, type AppData, type TrainingSet } from './model'
 import { proteinMealsOn } from './nutrition'
-import { exercise, ladder, MUSCLES, nextInLadder, SHIELD_SLOTS, TEMPLATES, type Exercise, type Muscle, type Slot } from './exercises'
+import { exercise, grupoDeSerie, ladder, musculosDeSerie, MUSCLES, nextInLadder, prevInLadder, SHIELD_SLOTS, TEMPLATES, type Exercise, type Muscle, type Slot } from './exercises'
 
 const HOUR = 3600_000
 const DAY = 24 * HOUR
@@ -41,8 +41,7 @@ export function muscleStates(data: AppData, now = Date.now()): MuscleState[] {
     let lastAt: number | null = null
     const perDay = new Map<string, { sets: number; failures: number; last: number }>()
     for (const set of recent) {
-      const ex = exercise(set.exercise)
-      const weight = ex?.muscles[m.id] ?? 0
+      const weight = musculosDeSerie(set.exercise)[m.id] ?? 0
       if (!weight) continue
       if (set.day >= weekStart) weekSets += weight
       if (weight === 1) {
@@ -115,6 +114,10 @@ export function currentForSlot(data: AppData, slot: Slot): Exercise {
   const options = ladder(slot)
   const ids = new Set(options.map(e => e.id))
   const last = [...data.sets].filter(s => ids.has(s.exercise)).sort((a, b) => b.at - a.at)[0]
+  // v11.4: el escalón que elegiste (diagnóstico o "no me sale") gana si es más nuevo que tu última serie.
+  const elegido = data.settings.escalones?.[slot]
+  const ex = elegido && ids.has(elegido.id) ? exercise(elegido.id) : undefined
+  if (ex && (!last || elegido!.at > last.at)) return ex
   if (last) return exercise(last.exercise) ?? options[0]
   // Sin historial: arranca en el escalón que va con tu nivel (bienvenida) y con tu equipo.
   const level = data.settings.trainingLevel
@@ -127,7 +130,7 @@ export function currentForSlot(data: AppData, slot: Slot): Exercise {
 /** Patrones grandes donde el nivel de arranque cambia el ejercicio. Cuello, agarre y antebrazo arrancan siempre en lo más seguro. */
 const LEVELED: Slot[] = ['empuje', 'hombro', 'pierna', 'bisagra', 'core', 'jalon']
 
-export type Progression = { verdict: 'nuevo' | 'subir' | 'progresando' | 'fatiga' | 'repetir'; message: string; target: number[]; last: number[]; next?: Exercise }
+export type Progression = { verdict: 'nuevo' | 'subir' | 'bajar' | 'progresando' | 'fatiga' | 'repetir'; message: string; target: number[]; last: number[]; next?: Exercise; prev?: Exercise }
 
 /** Doble progresión: si todas tus series tocaron el tope del rango, sube; si no, una repetición más. */
 export function progression(data: AppData, ex: Exercise, plannedSets = 2, today = dateKey()): Progression {
@@ -152,6 +155,12 @@ export function progression(data: AppData, ex: Exercise, plannedSets = 2, today 
         : loaded ? `Tope alcanzado con peso. Súbele 1 o 2 kg a la mochila y vuelve a ${lo}.`
           : `Tope alcanzado. Métele peso con la mochila o libros y vuelve a ${lo}.` }
   }
+  // v11.4: si la vez pasada ni la mitad del mínimo salió con técnica, el escalón es muy alto: baja uno.
+  const prev = prevInLadder(ex.id, data.settings.equipment)
+  if (prev && working.length && Math.max(...working) < Math.ceil(lo / 2)) {
+    return { verdict: 'bajar', last, target: Array(plannedSets).fill(prev.range[0]), prev,
+      message: `La vez pasada no llegaste ni a ${Math.ceil(lo / 2)}${unit}. Primero domina ${prev.name}: cuando hagas ${prev.range[1]}${prev.mode === 'seconds' ? 's' : ''} en tus series, regresas aquí más fuerte.` }
+  }
   if (prevTotal && lastTotal < prevTotal * 0.8) {
     return { verdict: 'fatiga', last, target: last.slice(0, plannedSets),
       message: 'La última vez saliste 20% abajo de la anterior. Repite esa meta; revisa sueño y comida.' }
@@ -171,7 +180,13 @@ export function sessionKind(sets: TrainingSet[]): 'torso' | 'pierna' | null {
   const counts = { torso: 0, pierna: 0 }
   sets.forEach(s => {
     const slot = exercise(s.exercise)?.slot
-    if (!slot) return
+    if (!slot) {
+      // Series de Libre y Redes (por nombre): cuentan por su músculo principal.
+      const g = grupoDeSerie(s.exercise)
+      if (g === 'torso') counts.torso++
+      if (g === 'pierna') counts.pierna++
+      return
+    }
     if (TEMPLATES[0].slots.includes(slot)) counts.torso++
     if (TEMPLATES[1].slots.includes(slot)) counts.pierna++
   })
@@ -202,6 +217,23 @@ function itemsFor(data: AppData, template: 'torso' | 'pierna' | 'blindaje', toda
   })
 }
 
+/** Marca de "Hoy no" que mueve la sesión completa (en settings.hoyNo.names). */
+export const HOY_NO_TODO = '*'
+/** v14 · ¿Te alcanza la semana si mueves hoy? Sesiones que faltan contra días que quedan después de hoy. */
+export function semanaFlexible(data: AppData, today = dateKey()): { faltan: number; quedanDias: number; alcanza: boolean } {
+  const week = weekSessions(data, today)
+  const legTarget = data.settings.footballDays.length >= 3 ? 1 : 2
+  const faltan = Math.max(0, 3 - week.torso) + Math.max(0, legTarget - week.pierna)
+  const quedanDias = 6 - ((weekday(today) + 6) % 7)
+  return { faltan, quedanDias, alcanza: faltan <= quedanDias }
+}
+/** Pone o quita algo de "Hoy no". Si el día ya cambió, empieza de cero: mañana todo regresa solo. */
+export function alternarHoyNo(data: AppData, today: string, id: string): AppData {
+  const previo = data.settings.hoyNo?.day === today ? data.settings.hoyNo.names : []
+  const names = previo.includes(id) ? previo.filter(n => n !== id) : [...previo, id]
+  return { ...data, settings: { ...data.settings, hoyNo: names.length ? { day: today, names } : undefined } }
+}
+
 export function todayPlan(data: AppData, now = Date.now()): TodayPlan {
   const today = dateKey(new Date(now))
   // Si anoche reportaste dolor de pecho en la reflexión y hoy aún no hay check-in, la precaución sigue vigente.
@@ -211,7 +243,10 @@ export function todayPlan(data: AppData, now = Date.now()): TodayPlan {
       summary: 'Reportaste dolor en el pecho. Avísale hoy a tu mamá, papá o un adulto. Si te falta el aire, te mareas o el dolor es fuerte, es urgencia: pide ayuda ya.',
       reasons: [{ text: 'El dolor de pecho no es agujeta. Un adulto y un médico deciden cuándo vuelves.' }] }
   }
-  const states = muscleStates(data, now)
+  // El plan del día no cambia con la hora: un grupo está listo si termina de recuperar en algún momento de hoy.
+  // Con `now` el torso del jueves a las 6 pm salía "descanso" el sábado en la mañana y "torso" a las 6 pm (28-nov).
+  // Es la misma regla de días que usa weekPlan, así que Hoy y el mapa de la semana ya no se contradicen.
+  const states = muscleStates(data, new Date(`${today}T23:59:59`).getTime())
   const ready = (group: string) => states.filter(s => s.group === group).every(s => s.status !== 'recuperando')
   const week = weekSessions(data, today)
   const footballToday = data.settings.footballDays.includes(weekday(today)) || data.activities.some(a => a.day === today && a.kind === 'football')
@@ -221,6 +256,14 @@ export function todayPlan(data: AppData, now = Date.now()): TodayPlan {
   if (checkin?.pain) reasons.push({ text: `Reportaste dolor en ${checkin.pain}: salta cualquier ejercicio que lo provoque.` })
   if (trainedToday) {
     return { kind: trainedToday, title: trainedToday === 'torso' ? 'Hoy ya entrenaste torso.' : 'Hoy ya entrenaste pierna.', summary: 'Termina tus series pendientes o descansa. La recuperación también construye.', reasons, items: itemsFor(data, trainedToday, today) }
+  }
+  // v14 · "Hoy no" (idea de Ricardo) y semana flexible (voto de Gael): quitas un ejercicio solo por hoy, o
+  // mueves toda la sesión si todavía te alcanzan los días para cerrar la semana. Mañana todo regresa solo.
+  const hoyNo = data.settings.hoyNo?.day === today ? data.settings.hoyNo.names : []
+  if (hoyNo.includes(HOY_NO_TODO)) {
+    const f = semanaFlexible(data, today)
+    return { kind: 'descanso', title: 'Hoy lo moviste.', items: [], reasons,
+      summary: f.faltan ? `Te quedan ${f.faltan} ${f.faltan === 1 ? 'sesión' : 'sesiones'} y ${f.quedanDias} ${f.quedanDias === 1 ? 'día' : 'días'} para cerrar la semana.` : 'Ya cerraste las sesiones de la semana.' }
   }
   if (footballToday) {
     return { kind: 'futbol', title: 'Hoy toca fútbol.', items: itemsFor(data, 'blindaje', today),
@@ -250,10 +293,15 @@ export function todayPlan(data: AppData, now = Date.now()): TodayPlan {
       reasons: [...reasons, { text: 'Entrenar un músculo que no se ha recuperado no lo hace crecer más rápido.' }] }
   }
   reasons.push({ text: kind === 'torso' ? `Llevas ${week.torso} de 3 sesiones de torso esta semana.` : `Llevas ${week.pierna} de ${legTarget} de pierna esta semana.`, source: 'J009' })
+  const later = muscleStates(data, now).filter(s => s.group === kind && s.readyAt).sort((a, b) => b.readyAt! - a.readyAt!)[0]
+  if (later) {
+    const hora = new Date(later.readyAt!).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })
+    reasons.push({ text: `${kind === 'torso' ? 'Tu torso termina' : 'Tus piernas terminan'} de recuperar hoy a las ${hora}${hora.endsWith('.') ? '' : '.'} Si puedes, entrena de esa hora en adelante.` })
+  }
   if (kind === 'pierna' && nextFootball) reasons.push({ text: 'Hay fútbol pronto: haz las series limpias, sin llegar al fallo en pierna.' })
   if (kind === 'torso') reasons.push({ text: 'El cuello va con torso: dos series de 10 a 20 en flexión y extensión.', source: 'J004' })
   const title = kind === 'torso' ? 'Hoy toca torso.' : 'Hoy toca pierna y core.'
-  return { kind, title, items: itemsFor(data, kind, today), reasons,
+  return { kind, title, items: itemsFor(data, kind, today).filter(it => !hoyNo.includes(it.exercise.id)), reasons,
     summary: 'Dos series por ejercicio. La primera a 1 o 2 del fallo; la última hasta que la técnica se rompa.' }
 }
 

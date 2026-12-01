@@ -75,9 +75,9 @@ export function CardioSheet({ data, commit, onClose, onMessage }: { data: AppDat
     </>}
 
     <h3 className="d-sheet-h3">Esta semana</h3>
-    <div className="d-tiles">{SPORTS.map(s => <div key={s.id} className={`d-tile ${s.id === 'caminar' ? 'green' : s.id === 'correr' ? 'gold' : 'blue'}`}><span>{s.name}</span><b>{week[s.id].km || week[s.id].minutes ? amount(week[s.id]).split(' · ')[0] : '—'}</b></div>)}</div>
+    <div className="d-tiles">{SPORTS.map(s => <div key={s.id} className={`d-tile ${s.id === 'caminar' ? 'green' : s.id === 'correr' ? 'gold' : 'blue'}`}><span>{s.name}</span><b>{week[s.id].km || week[s.id].minutes ? amount(week[s.id]).split(' · ')[0] : '0'}</b></div>)}</div>
     <h3 className="d-sheet-h3">Tus mejores</h3>
-    <ul className="d-read-list">{SPORTS.map(s => <li key={s.id}><DuoIcon name={ICON[s.id]} size={24} /><b>{s.name}</b><em>{amount({ km: week[s.id].bestKm, minutes: week[s.id].bestMin }) || '—'}</em></li>)}</ul>
+    <ul className="d-read-list">{SPORTS.map(s => <li key={s.id}><DuoIcon name={ICON[s.id]} size={24} /><b>{s.name}</b><em>{amount({ km: week[s.id].bestKm, minutes: week[s.id].bestMin }) || 'Aún nada'}</em></li>)}</ul>
     {recent.length > 0 && <>
       <h3 className="d-sheet-h3">Antes</h3>
       <ul className="d-read-list">{recent.map(a => <li key={a.id}><span>{fmtDay(a.day)}</span><b>{SPORTS.find(s => s.id === a.sport)!.name}</b><em>{amount(a)}</em></li>)}</ul>

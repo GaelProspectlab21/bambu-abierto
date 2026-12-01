@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
-import { correoVerificado, cuenta, errorDeCuenta, mandarVerificacion, revisarVerificacion, setLocalOnly } from './lib/nube'
+import { correoVerificado, cuenta, errorDeCuenta, mandarVerificacion, revisarVerificacion, setLocalOnly, socialListo } from './lib/nube'
 import { readScope } from './lib/storage'
 import { faltantes, fusionar, resumenLocal } from './lib/fusion'
 import { activeHabits, modulesOf, type AppData, type Modules } from './lib/model'
@@ -9,8 +9,14 @@ import { planOf } from './lib/rutina'
 import { PauseSetup } from './PauseSetup'
 import { CandadoSetup } from './Candado'
 import { AvisosSetup, WidgetSetup } from './Widget'
+import { AdminAccounts } from './AdminAccounts'
+import { LegalCard } from './Legal'
+import { DESP_REPS, despertadorDe } from './lib/despertador'
 import { RemindersCard } from './RemindersCard'
 import { DuoIcon, type DuoIconName } from './DuoIcons'
+import { playSound, setSounds, soundsOn } from './lib/sounds'
+import { setTacto, tactoOn } from './lib/tacto'
+import { BARRA_MAX, BARRA_MIN, BARRA_N, ETIQUETA_BARRA, ordenBarra, subirEnBarra } from './lib/barra'
 
 type Commit = (update: (d: AppData) => AppData) => void
 type Props = {
@@ -18,7 +24,7 @@ type Props = {
   onExport: () => void; onImport: (file?: File) => void; onSignOut: () => void; onDelete: (password?: string) => Promise<void>
 }
 
-const MODS: [keyof Modules, string, DuoIconName][] = [['training', 'Entreno', 'pesa'], ['focus', 'Tareas', 'lista'], ['reading', 'Lectura', 'libro'], ['food', 'Comida', 'plato']]
+const MODS: [keyof Modules, string, DuoIconName][] = [['training', 'Entreno', 'pesa'], ['focus', 'Tareas', 'lista'], ['reading', 'Lectura', 'libro'], ['bible', 'Biblia', 'estrella'], ['food', 'Comida', 'plato'], ['money', 'Finanzas', 'cartera']]
 
 function Toggle({ on, onClick, title, text }: { on: boolean; onClick: () => void; title: string; text?: string }) {
   return <button type="button" className={`d-toggle ${on ? 'on' : ''}`} aria-pressed={on} onClick={onClick}>
@@ -32,6 +38,8 @@ function nfcPath(action: NfcAction): string {
 
 export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImport, onSignOut, onDelete }: Props) {
   const [name, setName] = useState(data.profile.name)
+  const [sound, setSound] = useState(soundsOn)
+  const [tacto, setTactoState] = useState(tactoOn)
   const [key, setKey] = useState('')
   const [confirm, setConfirm] = useState('')
   const [pass, setPass] = useState('')
@@ -61,6 +69,7 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
   const [adv, setAdv] = useState(false)
   const mods = modulesOf(data.settings)
   const plan = planOf(data)
+  const desp = despertadorDe(data)
   const set = (patch: Partial<AppData['settings']>) => commit(d => ({ ...d, settings: { ...d.settings, ...patch } }))
   const setPlan = (patch: Partial<typeof plan>) => set({ train: { ...planOf(data), ...patch } })
 
@@ -72,18 +81,6 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
     const url = nfcUrl(window.location.origin, action, key)
     if (!navigator.clipboard) { onMessage(url); return }
     navigator.clipboard.writeText(url).then(() => onMessage('Enlace copiado. Grábalo en la etiqueta con NFC Tools como URL.')).catch(() => onMessage(url))
-  }
-  function sendData() {
-    const target = 'https://tuagentedeia.com'
-    const win = window.open(`${target}/bambu/?recibir=1`, '_blank')
-    if (!win) { onMessage('Tu navegador bloqueó la ventana nueva. Intenta otra vez.'); return }
-    const onMsg = (e: MessageEvent) => {
-      if (e.origin !== target || e.source !== win) return
-      if (e.data?.type === 'bambu-listo') win.postMessage({ type: 'bambu-datos', data: JSON.parse(JSON.stringify(data)) }, target)
-      if (e.data?.type === 'bambu-recibido') { onMessage('Listo: tus datos ya están en la versión nueva.'); window.removeEventListener('message', onMsg) }
-    }
-    window.addEventListener('message', onMsg)
-    window.setTimeout(() => window.removeEventListener('message', onMsg), 10 * 60000)
   }
   function saveName() {
     const clean = name.trim().slice(0, 40)
@@ -102,24 +99,44 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
     { title: 'Cama', where: 'En la cabecera. Al tenderla tachas tu cama y queda tu hora de despertar.', icon: 'cama', action: { tag: 'cama' } },
     ...(mods.training ? [{ title: 'Piso de entreno', where: 'Donde entrenas. Un toque abre tu rutina, otro la cierra. Solo cuenta con series.', icon: 'pesa' as DuoIconName, action: { tag: 'training' } as NfcAction }] : []),
     ...(mods.reading ? [{ title: 'Lectura', where: 'En tu libro. Un toque empieza, otro termina.', icon: 'libro' as DuoIconName, action: { tag: 'reading' } as NfcAction }] : []),
+    { title: 'Estiramiento', where: 'Junto al tapete o la cama. 8 minutos guiados que cambian cada día; de mañana movilidad, de noche estiramiento.', icon: 'caminar', action: { tag: 'estirar' } },
+    ...(mods.focus ? [{ title: 'Bloque de enfoque', where: 'En tu escritorio. Abre tu bloque; si ya hay uno, te lleva a él.', icon: 'reloj' as DuoIconName, action: { tag: 'focus' } as NfcAction }] : []),
+    { title: 'Buenos días', where: 'En tu buró. Abre tus preguntas de la mañana.', icon: 'sol', action: { tag: 'checkin' } },
+    { title: 'Noche', where: 'Junto a la cama. ¿Diste lo que traías? Funciona aunque Safari no tenga sesión.', icon: 'luna', action: { tag: 'night' } },
   ]
 
   return <section className="d-page">
     <h1 className="d-title">Ajustes</h1>
 
-    {window.location.protocol === 'http:' && <div className="d-card d-move">
-      <h2>Pasar mis datos a la versión nueva</h2>
-      <p className="d-hint left">Abre tuagentedeia.com/bambu y le pasa todo lo de aquí: tu perfil, tu rutina, tus series de hoy y tus lecturas. Allá te pide confirmar.</p>
-      <button type="button" className="d-btn green wide" onClick={sendData}>Pasar mis datos</button>
-    </div>}
 
     <div className="d-card">
       <h2>Perfil</h2>
       <label className="d-field">Tu nombre<input className="d-input" value={name} maxLength={40} onChange={e => setName(e.target.value)} onBlur={saveName} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} /></label>
+      <label className="d-field">Cómo usas Bambú</label>
+      <div className="d-seg">
+        <button type="button" className={data.settings.modo !== 'competir' ? 'on' : ''} aria-pressed={data.settings.modo !== 'competir'} onClick={() => set({ modo: undefined })}>Hábitos y racha</button>
+        <button type="button" className={data.settings.modo === 'competir' ? 'on' : ''} aria-pressed={data.settings.modo === 'competir'} onClick={() => set({ modo: 'competir' })}>Solo competir</button>
+      </div>
+      <p className="d-hint left">{data.settings.modo === 'competir' ? 'Sin racha obligatoria ni camino del día: solo tus zonas y Amigos.' : 'Camino del día, objetivos y racha.'}</p>
       <label className="d-field">Qué usas</label>
       <div className="d-mods">{MODS.map(([k, l, icon]) => <button key={k} type="button" className={`d-mod ${mods[k] ? 'on' : ''}`} aria-pressed={mods[k]} onClick={() => set({ modules: { ...mods, [k]: !mods[k], ...(k === 'reading' && mods.reading ? { bible: false } : {}) } })}><DuoIcon name={icon} size={36} off={!mods[k]} /><span>{l}</span></button>)}</div>
-      {mods.food && <label className="d-field">Tu edad, solo para Comida<input className="d-input num" type="number" inputMode="numeric" min={8} max={99} value={data.settings.age} onChange={e => { const n = Number(e.target.value); if (n >= 8 && n <= 99) set({ age: n }) }} /></label>}
+      {mods.food && <label className="d-field">Tu edad (opcional, solo para Comida)<input className="d-input num" type="number" inputMode="numeric" min={8} max={99} placeholder="Opcional" value={data.settings.sinEdad ? '' : data.settings.age} onChange={e => { const n = Number(e.target.value); if (n >= 8 && n <= 99) set({ age: n, sinEdad: undefined }) }} /></label>}
     </div>
+
+    {(() => {
+      const ids = Object.keys(ETIQUETA_BARRA).filter(id => id === 'Entrenar' ? mods.training : id === 'Tareas' ? mods.focus : id === 'Lectura' ? mods.reading || mods.bible : id === 'Comida' ? mods.food : id === 'Finanzas' ? mods.money !== false : true)
+      const barra = data.settings.barra ?? { n: BARRA_N, orden: [] }
+      const orden = ordenBarra(ids, barra.orden)
+      return <div className="d-card" id="tu-barra">
+        <h2>Tu barra de abajo</h2>
+        <label className="d-field">Íconos a la vista. El resto queda en Más.</label>
+        <div className="d-seg">{Array.from({ length: BARRA_MAX - BARRA_MIN + 1 }, (_, i) => BARRA_MIN + i).map(n => <button key={n} type="button" className={barra.n === n ? 'on' : ''} onClick={() => set({ barra: { n, orden } })}>{n}</button>)}</div>
+        <ol className="barra-orden">{orden.map((id, i) => <li key={id} className={i < barra.n ? 'visible' : ''}>
+          <span>{ETIQUETA_BARRA[id]}<small>{i < barra.n ? 'a la vista' : 'en Más'}</small></span>
+          {i > 0 && <button type="button" className="d-btn white" aria-label={`Subir ${ETIQUETA_BARRA[id]}`} onClick={() => set({ barra: { n: barra.n, orden: subirEnBarra(ids, barra.orden, id) } })}>Subir</button>}
+        </li>)}</ol>
+      </div>
+    })()}
 
     {mods.training && <div className="d-card">
       <h2>Entreno</h2>
@@ -130,9 +147,28 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
     </div>}
 
     <div className="d-card">
+      <h2>Sonido</h2>
+      <Toggle on={sound} onClick={() => { const on = !sound; setSounds(on); setSound(on); if (on) playSound('day') }} title="Sonidos de Bambú" text="Madera al marcar, campanas cuando ganas algo. Con el iPhone en silencio no suena nada." />
+      {sound && <Toggle on={tacto} onClick={() => { const on = !tacto; setTacto(on); setTactoState(on); if (on) playSound('pick') }} title="Tacto al navegar" text="Un toque de madera bajito en pestañas, chips e interruptores. Los botones de acción no suenan: así el sonido de un premio sigue significando algo." />}
+    </div>
+
+    <div className="d-card">
       <h2>Despertar</h2>
       <label className="d-field">Tu meta para despertar<input className="d-input" type="time" value={data.settings.reminders.wake} onChange={e => e.target.value && set({ reminders: { ...data.settings.reminders, wake: e.target.value } })} /></label>
       <p className="d-hint left">La etiqueta de tu cama compara tu hora real con esta.</p>
+      <Toggle on={desp.on} onClick={() => set({ despertador: { ...desp, on: !desp.on } })} title="Despertador de lagartijas" text="La alarma de bambú solo se apaga cuando la cámara cuenta tus lagartijas. Si no las haces, te aviso cada 5 minutos durante una hora." />
+      {desp.on && <>
+        <label className="d-field">Cuántas lagartijas</label>
+        <div className="d-seg">{DESP_REPS.map(n => <button key={n} type="button" className={desp.reps === n ? 'on' : ''} aria-pressed={desp.reps === n} onClick={() => set({ despertador: { ...desp, reps: n } })}>{n}</button>)}</div>
+        <ol className="d-steps-guide">
+          <li><span><b>Pon tu alarma de siempre</b> en el Reloj del iPhone a las {data.settings.reminders.wake}.</span></li>
+          <li><span><b>Abre Atajos</b>, Automatización, Nueva, Alarma, elige esa alarma y marca <b>Se detiene</b>. Activa Ejecutar de inmediato.</span></li>
+          <li><span><b>Agrega la acción Abrir URL</b> y pega el enlace de abajo.</span></li>
+          <li><span><b>Activa los avisos</b> de bambú más abajo: si no haces tus lagartijas, te insisto.</span></li>
+        </ol>
+        {server ? <button type="button" className="d-btn blue wide" disabled={!key} onClick={() => copy({ tag: 'despertar' })}>Copiar enlace del Atajo</button>
+          : <a className="d-btn white wide" href={nfcPath({ tag: 'despertar' })}>Probar el despertador</a>}
+      </>}
     </div>
 
     <div className="d-card">
@@ -161,8 +197,12 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
     </div>
 
     {mods.training && <CandadoSetup data={data} commit={commit} onMessage={onMessage} cloud={cloud} />}
-    <AvisosSetup data={data} commit={commit} onMessage={onMessage} cloud={cloud} />
+    {/* Los avisos push de Kiki siguen esperando servidor (su avisos-sw.js reemplazaría a sw.js). El widget NO:
+        su tabla bambu_widget y la función bambu-llave viven en Supabase desde el 26-nov (v11.5 lo prende). */}
+    {socialListo && <AvisosSetup data={data} commit={commit} onMessage={onMessage} cloud={cloud} />}
     <WidgetSetup data={data} commit={commit} onMessage={onMessage} cloud={cloud} />
+    {cloud && <AdminAccounts onMessage={onMessage} />}
+    <LegalCard data={data} />
     {server && <PauseSetup keyValue={key} onCopy={url => { navigator.clipboard?.writeText(url).then(() => onMessage('Enlace copiado.')).catch(() => onMessage(url)) }} />}
     {server && <RemindersCard data={data} commit={commit} onMessage={onMessage} />}
 
