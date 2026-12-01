@@ -1,18 +1,16 @@
 # Cómo trabajamos Gael y Ricardo
 
-Este repo es el tronco de los dos. **Lo que está en `main` es lo único que llega a producción.** Nada se sube a la app desde otra copia ni desde un fork: así nunca se pierde algo al juntar dos versiones (en la v9 se perdieron los bloques de enfoque y las etiquetas NFC justo por eso).
+Este repo es el tronco de los dos. **Lo que entra a `main` se publica solo en la app, en unos dos minutos:** https://bambu-personal-gael.vercel.app. Es el único link. Nada se sube desde otra copia ni desde un fork aparte con su propia nube: así nunca se pierde algo al juntar dos versiones (en la v9 se perdieron los bloques de enfoque y las etiquetas NFC justo por eso).
 
-Los links exactos están en el [README](README.md#dónde-trabajamos-los-únicos-links).
-
-## La semana, siempre igual
-
-| Cuándo | Qué pasa |
+| Link | Para qué |
 |---|---|
-| **Lunes** | Cada quien abre la [lista](https://github.com/GaelProspectlab21/bambu-abierto/issues), elige **una o dos** cosas y se las asigna. Lo asignado al otro no se toca. |
-| **Martes a sábado** | Rama, cambios, PR. El otro revisa en **menos de 48 horas**. |
-| **Domingo** | Lo que entró a `main` en la semana se publica en producción. Un mensaje de 3 líneas al otro: qué salió, qué aprendimos, qué sigue. |
+| https://bambu-personal-gael.vercel.app | La app de verdad. Sale sola de `main`. |
+| El link de prueba que Vercel deja en cada PR | Probar tu cambio en el teléfono antes de que entre. Corre sin nube (datos solo en ese teléfono). |
+| https://github.com/GaelProspectlab21/bambu-abierto | El código. Ramas, PR y la [lista](https://github.com/GaelProspectlab21/bambu-abierto/issues). |
 
-Un bug que rompe algo que ya usamos (no se puede registrar, se pierde un dato) no espera al domingo: PR con la etiqueta `urgente`, el otro lo revisa ese día y sale ese día.
+## La semana
+
+Cada lunes, cada quien elige **una o dos** cosas de la lista y se las asigna. Lo asignado al otro no se toca. El otro revisa tu PR en **menos de 48 horas**. Un bug que rompe algo que ya usamos (no se puede registrar, se pierde un dato) lleva la etiqueta `urgente` y se revisa ese mismo día.
 
 ## Un cambio, en 5 pasos
 
@@ -21,13 +19,15 @@ Un bug que rompe algo que ya usamos (no se puede registrar, se pierde un dato) n
 3. **Pruebas antes de subir:** `node checks/features.cjs` y `pnpm build`. Si agregas lógica, agrega su prueba y comprueba que falla cuando rompes la lógica a propósito.
 4. **Pull request** con la plantilla: qué cambia, por qué y una captura del iPhone si se ve distinto. GitHub corre las pruebas y Vercel deja un link de prueba en el PR.
 5. **El otro abre el link de prueba en su teléfono, lo usa y aprueba.** Nadie fusiona su propio PR sin el visto bueno del otro.
+6. **Fusionas y listo:** en unos dos minutos el cambio ya está en la app de los dos. Si algo sale mal, se revierte el PR y producción regresa sola.
 
 ## Terminado quiere decir
 
 - Las pruebas pasan (GitHub las corre solo).
 - Lo probaste en el link de prueba en un iPhone, también con texto grande o pantalla angosta.
 - Si quitaste o moviste una pantalla, todas las de antes siguen teniendo un botón para llegar a ellas.
-- Si cambiaste `model.ts`, `records.ts`, `nfcActions.ts` o `stretch.ts`: corriste `pnpm build:remind` y lo avisaste en el PR (hay que redesplegar las funciones del servidor).
+- Si cambiaste `model.ts`, `records.ts`, `nfcActions.ts` o `stretch.ts`: corriste `pnpm build:remind` (GitHub lo revisa y truena si se te olvidó) y lo avisaste en el PR: las funciones del servidor se redespliegan aparte.
+- Si dibujaste o animaste algo: sigue el sistema Caña viva ([docs/SISTEMA.md](docs/SISTEMA.md)). Laca para lo dibujado, uno de los cinco movimientos y uno de los tres resortes.
 
 ## Antes de agregar algo nuevo
 

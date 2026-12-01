@@ -11,7 +11,7 @@ Hecha por Gael y Ricardo (Kiki).
 | **El repo** | https://github.com/GaelProspectlab21/bambu-abierto | El único lugar del código. Todo cambio entra por PR a `main`. |
 | **La lista** | https://github.com/GaelProspectlab21/bambu-abierto/issues | Bugs e ideas. Si no está aquí, no existe. |
 | **Revisión** | https://bambu-v9-revision.vercel.app | Siempre muestra `main`. Modo sin cuenta, no toca datos reales. Cada PR además recibe su propio link de prueba (Vercel lo comenta en el PR). |
-| **Producción** | https://bambu-personal-gael.vercel.app | La app que usamos. Solo recibe lo que ya está en `main`. |
+| **Producción** | https://bambu-personal-gael.vercel.app | La app que usamos los dos. Se publica sola cada vez que algo entra a `main` (unos dos minutos). |
 
 | | |
 |---|---|
