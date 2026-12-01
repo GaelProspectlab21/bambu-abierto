@@ -10,6 +10,7 @@ import { SessionRunner } from './SessionRunner'
 import { ExerciseFigure, FootballAsk, PlanRow, RestTimer, loadSwaps, storeSwaps, type Commit, type Swaps } from './TrainingParts'
 import { WeightChart } from './WeightChart'
 import { TalloCard } from './TalloCard'
+import { Plegable } from './Plegable'
 import { TalloArt } from './TalloArt'
 import { HabilidadesCard } from './Habilidades'
 import { PhotoLab } from './PhotoLab'
@@ -119,16 +120,13 @@ function TodayTab({ data, commit, onMessage }: Props) {
         const mate = fitted.express ? fitted.grouped.find(g => g.includes(item))?.find(i => i !== item) : undefined
         return <PlanRow key={item.slot} item={item} mate={mate?.exercise.name} express={fitted.express} data={data} open={open === item.exercise.id} onToggle={() => setOpen(open === item.exercise.id ? null : item.exercise.id)} commit={commit} onMessage={onMessage} onSwap={id => { swap(item.slot, id); setOpen(id) }} />
       })}</div>
-      {!workout && <div className="hoy-no"><span>¿Algo no se puede hoy?</span>{fitted.items.map(item => <button key={item.exercise.id} type="button" className="fin-fav" onClick={() => { commit(d => alternarHoyNo(d, today, item.exercise.id)); onMessage(`Hoy no: ${item.exercise.name}. Mañana regresa solo.`, () => commit(d => alternarHoyNo(d, today, item.exercise.id))) }}>Hoy no: {item.exercise.name}</button>)}</div>}
+      {!workout && <details className="hoy-no"><summary>¿Algo no se puede hoy?</summary><div className="hoy-no-chips">{fitted.items.map(item => <button key={item.exercise.id} type="button" className="fin-fav" onClick={() => { commit(d => alternarHoyNo(d, today, item.exercise.id)); onMessage(`Hoy no: ${item.exercise.name}. Mañana regresa solo.`, () => commit(d => alternarHoyNo(d, today, item.exercise.id))) }}>Hoy no: {item.exercise.name}</button>)}</div></details>}
     </Card>}
-    {!guided && plan.reasons.length > 0 && <details className="d-card por-que"><summary>Por qué {plan.urgent ? 'no entrenas hoy' : `toca ${DIA[plan.kind].toLowerCase()}`}</summary><ul className="reasons">{plan.reasons.map(r => <li key={r.text}>{r.text}</li>)}</ul></details>}
-    {!guided && <TalloCard data={data} now={now} compact />}
+    {!guided && <Plegable className="por-que" titulo={`Por qué ${plan.urgent ? 'no entrenas hoy' : `toca ${DIA[plan.kind].toLowerCase()}`}`} resumen="Las razones del plan y los consejos de tu entrenador">{plan.reasons.length > 0 && <ul className="reasons">{plan.reasons.map(r => <li key={r.text}>{r.text}</li>)}</ul>}<TalloCard data={data} now={now} compact /></Plegable>}
     {!guided && <WeekStrip data={data} now={now} />}
     {!guided && !workout && <HabilidadesCard data={data} commit={commit} onMessage={onMessage} />}
     {!guided && !workout && data.settings.diagnostico && <DiagnosticoCard data={data} onOpen={() => setDiag(true)} />}
-    {!guided && <Card>
-      <span className="eyebrow">OTRO EJERCICIO</span>
-      <h2>Registrar algo fuera del plan</h2>
+    {!guided && <Plegable titulo="Registrar algo fuera del plan" resumen="Un ejercicio que no está en tu sesión de hoy">
       <label className="field-label">Ejercicio<select className="text-input" value={extra} onChange={e => { setExtra(e.target.value); setOpen(e.target.value) }}>
         <option value="">Elige uno</option>
         {(Object.keys(SLOT_LABEL) as Slot[]).map(slot => <optgroup key={slot} label={SLOT_LABEL[slot]}>{ladder(slot).filter(e => available(e, data.settings.equipment)).map(e => <option key={e.id} value={e.id}>{e.name}</option>)}</optgroup>)}
@@ -139,7 +137,7 @@ function TodayTab({ data, commit, onMessage }: Props) {
         const item: PlanItem = { slot: ex.slot, exercise: ex, sets: 2, progression: progression(data, ex), doneToday: todaySets.filter(s => s.exercise === id).length }
         return <PlanRow key={id} item={item} data={data} open={open === id} onToggle={() => setOpen(open === id ? null : id)} commit={commit} onMessage={onMessage} />
       })}
-    </Card>}
+    </Plegable>}
   </>
 }
 
