@@ -1,7 +1,8 @@
 import { mmss, wodDe, wodTexto } from './wod'
 
 export type TipoReto = 'reps' | 'aguante' | 'cindy'
-export type Reto = { id: string; de: string; participantes: string[]; tipo: TipoReto; ejercicio: string; marcas: Record<string, number>; creado: number; movido: number; version: string }
+/** `marcado`: cuándo puso su marca cada quien (ms). Las filas de antes del 30-nov no lo traen. */
+export type Reto = { id: string; de: string; participantes: string[]; tipo: TipoReto; ejercicio: string; marcas: Record<string, number>; marcado?: Record<string, number>; creado: number; movido: number; version: string }
 export type EstadoReto = 'te-toca' | 'esperando' | 'terminado' | 'vencido'
 
 export const VENCE = 48 * 3600 * 1000
@@ -70,4 +71,54 @@ export function marcador(lista: Reto[], uid: string, desde: number, ahora = Date
 export function aVencer(r: Reto): { uid: string; valor: number } | null {
   const l = lugares(r)
   return l.length ? { uid: l[0].uid, valor: l[0].valor } : null
+}
+
+/**
+ * A quién puedes retar: los del directorio con la amistad ACEPTADA (el servidor les pone `siguiendo = [tú]`;
+ * a las pendientes, `[]`). Antes salía de `settings.amigos`, que nunca guarda un uid de Supabase.
+ */
+export const amigosDeReto = <T extends { uid: string; siguiendo: string[] }>(dir: T[], uid: string): T[] => dir.filter(d => d.uid !== uid && d.siguiendo.includes(uid))
+
+/** Lo que se reta, en corto: "Lagartijas, más repeticiones" o "Cindy". */
+export const queReto = (r: Pick<Reto, 'tipo' | 'ejercicio'>) => r.tipo === 'cindy' ? 'Cindy' : `${r.ejercicio}, ${nombreTipo(r.tipo).toLowerCase()}`
+
+/** Una fila de `bambu_retos` como Reto. La usan la app y el servidor de avisos (mismo código). */
+export type FilaReto = { id: string; de: string; participantes: string[] | null; tipo: string; ejercicio: string; marcas: Record<string, unknown> | null; marcado?: Record<string, unknown> | null; creado: string; movido: string }
+export function retoDesdeFila(f: FilaReto): Reto {
+  const nums = (o: Record<string, unknown> | null | undefined) => {
+    const out: Record<string, number> = {}
+    for (const [k, v] of Object.entries(o ?? {})) if (typeof v === 'number' && Number.isFinite(v)) out[k] = v
+    return out
+  }
+  return { id: f.id, de: f.de, participantes: f.participantes ?? [], tipo: tipoDeReto(f.tipo), ejercicio: f.ejercicio, marcas: nums(f.marcas), marcado: nums(f.marcado), creado: Date.parse(f.creado) || 0, movido: Date.parse(f.movido) || 0, version: f.movido }
+}
+
+/**
+ * Avisos push de retos (los manda bambu-remind, que corre cada 5 min):
+ *  - "X te retó": un reto nuevo que te toca.
+ *  - "X te superó": alguien marcó DESPUÉS de ti y te pasó. Si tú marcaste después y perdiste, ya lo viste
+ *    en la pantalla: no se avisa. Por eso hace falta `marcado`.
+ * Solo cuenta lo que pasó en la ventana; la llave evita mandarlo dos veces.
+ */
+export const AVISO_RETO_VENTANA_MS = 30 * 60000
+export type AvisoReto = { kind: 'reto'; key: string; title: string; body: string; url: string }
+export function avisosReto(lista: Reto[], uid: string, nombre: (id: string) => string, ahora = Date.now()): AvisoReto[] {
+  const out: AvisoReto[] = []
+  const url = '/?ir=retos'
+  for (const r of lista) {
+    if (!r.participantes.includes(uid)) continue
+    const que = r.tipo === 'cindy' ? 'Cindy' : `${nombreTipo(r.tipo)} en ${r.ejercicio}`
+    const mia = r.marcas[uid]
+    if (mia === undefined) {
+      if (estadoReto(r, uid, ahora) !== 'te-toca' || ahora - r.creado >= AVISO_RETO_VENTANA_MS) continue
+      const top = aVencer(r)
+      out.push({ kind: 'reto', key: `reto:${r.id}`, url, title: `${nombre(r.de)} te retó`, body: `${que}${top ? `, a vencer ${valorTexto(r, top.valor)}` : ''}. Tienes 2 días.` })
+      continue
+    }
+    const cuando = r.marcado ?? {}, yoCuando = cuando[uid] ?? 0
+    const rival = lugares(r).filter(x => x.uid !== uid && x.valor > mia && (cuando[x.uid] ?? 0) > yoCuando).sort((a, b) => cuando[b.uid] - cuando[a.uid])[0]
+    if (!rival || ahora - cuando[rival.uid] >= AVISO_RETO_VENTANA_MS) continue
+    out.push({ kind: 'reto', key: `reto:${r.id}:${rival.uid}`, url, title: `${nombre(rival.uid)} te superó`, body: `${valorTexto(r, rival.valor)} contra tu ${valorTexto(r, mia)} en ${r.ejercicio}.` })
+  }
+  return out
 }

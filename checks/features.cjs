@@ -2476,6 +2476,48 @@ ok('felicitación al ganar: solo retos terminados que ganaste sin empate, una ve
 
 ok('retos de 2 a 10: te toca, esperando, vence a las 48 h, lugares con empates, aguantar más y Cindy, cuenta 3-2-1 y corta a los 60 s exactos')
 
+{
+  const R = moduleOf('retos')
+  const M = 60000, ahora = Date.parse('2026-11-30T20:00:00Z')
+  const nombre = id => ({ ana: 'Ana', beto: 'Beto', caro: 'Caro' })[id] ?? 'Un amigo'
+  const nuevo = { id: 'n', de: 'ana', participantes: ['ana', 'beto', 'caro'], tipo: 'reps', ejercicio: 'Lagartijas', marcas: { ana: 23 }, marcado: { ana: ahora - 5 * M }, creado: ahora - 5 * M, movido: ahora - 5 * M, version: '' }
+  const av = (r, uid) => R.avisosReto([r], uid, nombre, ahora)
+  assert.deepEqual(av(nuevo, 'beto'), [{ kind: 'reto', key: 'reto:n', url: '/?ir=retos', title: 'Ana te retó', body: 'Más repeticiones en Lagartijas, a vencer 23. Tienes 2 días.' }])
+  assert.deepEqual(av(nuevo, 'ana'), [], 'quien reta no se avisa a sí mismo')
+  assert.deepEqual(av(nuevo, 'dani'), [], 'quien no está en el reto no se entera')
+  assert.deepEqual(av({ ...nuevo, creado: ahora - 40 * M }, 'beto'), [], 'fuera de la ventana ya no se avisa')
+  const supera = { ...nuevo, marcas: { ana: 23, beto: 30 }, marcado: { ana: ahora - 20 * M, beto: ahora - 2 * M } }
+  assert.deepEqual(av(supera, 'ana'), [{ kind: 'reto', key: 'reto:n:beto', url: '/?ir=retos', title: 'Beto te superó', body: '30 contra tu 23 en Lagartijas.' }])
+  assert.deepEqual(av(supera, 'beto'), [], 'quien va ganando no recibe aviso')
+  const tarde = { ...supera, marcas: { ana: 23, beto: 30, caro: 25 }, marcado: { ana: ahora - 20 * M, beto: ahora - 10 * M, caro: ahora - M } }
+  assert.deepEqual(av(tarde, 'caro'), [], 'si marcaste después y perdiste, ya lo viste en la pantalla')
+  assert.deepEqual(av(tarde, 'ana').map(x => x.key), ['reto:n:caro'], 'te avisa del último que te pasó')
+  assert.deepEqual(av({ ...supera, marcado: {} }, 'ana'), [], 'las filas de antes del 30-nov no avisan de más')
+  assert.deepEqual(av({ ...supera, marcado: { ana: ahora - 50 * M, beto: ahora - 40 * M } }, 'ana'), [], 'lo viejo no se vuelve a avisar')
+  const plancha = { ...supera, tipo: 'aguante', ejercicio: 'Plancha', marcas: { ana: 80, beto: 95 } }
+  assert.equal(av(plancha, 'ana')[0].body, '1:35 contra tu 1:20 en Plancha.')
+  assert.equal(av({ ...nuevo, tipo: 'cindy', ejercicio: 'Cindy', marcas: { ana: 382 } }, 'caro')[0].body, 'Cindy, a vencer 12 rondas + 22. Tienes 2 días.')
+  for (const n of [...av(nuevo, 'beto'), ...av(supera, 'ana'), ...av(plancha, 'ana')]) assert.doesNotMatch(n.title + n.body, /—| - |\.\.\.|\w\/\w/, 'avisos sin guiones, barras ni puntos suspensivos')
+  const fila = R.retoDesdeFila({ id: 'f', de: 'ana', participantes: ['ana', 'beto'], tipo: 'raro', ejercicio: 'Lagartijas', marcas: { ana: 20, beto: 'x' }, marcado: { ana: 1700000000000 }, creado: '2026-11-30T19:00:00Z', movido: '2026-11-30T19:30:00Z' })
+  assert.deepEqual([fila.tipo, fila.marcas, fila.marcado, fila.creado], ['reps', { ana: 20 }, { ana: 1700000000000 }, Date.parse('2026-11-30T19:00:00Z')])
+  assert.deepEqual(R.retoDesdeFila({ ...fila, marcas: null, marcado: undefined, participantes: null, creado: '', movido: '' }).marcado, {}, 'fila vieja sin marcado')
+  const srv = fs.readFileSync(path.join(__dirname, '../supabase/functions/bambu-remind/index.ts'), 'utf8')
+  assert.match(srv, /settings\.reminders\.on \? avisosReto\(/, 'el cron manda avisos de retos solo con los avisos prendidos')
+  assert.match(srv, /if \(!toca && !deRetos\.length\) continue/, 'el paso barato del cron no se salta los retos')
+  assert.match(fs.readFileSync(path.join(__dirname, '../supabase/functions/_shared/core.js'), 'utf8'), /function avisosReto\(/, 'core.js trae avisosReto: corre pnpm build:remind')
+  // Issue #15: Retos estaba muerto en producción. Pedía settings.tablas y settings.amigos, que Amigos (Supabase) nunca llena.
+  const dir = [{ uid: 'yo', siguiendo: [] }, { uid: 'kiki-uuid-con-guiones', siguiendo: ['yo'] }, { uid: 'beto', siguiendo: [] }]
+  assert.deepEqual(R.amigosDeReto(dir, 'yo').map(d => d.uid), ['kiki-uuid-con-guiones'], 'para retar: solo amistades aceptadas del directorio, no las pendientes ni tú')
+  assert.equal(R.queReto({ tipo: 'aguante', ejercicio: 'Plancha' }), 'Plancha, aguantar más')
+  assert.equal(R.queReto({ tipo: 'cindy', ejercicio: 'Cindy' }), 'Cindy')
+  const duelos = fs.readFileSync(path.join(__dirname, '../src/Duelos.tsx'), 'utf8')
+  assert.doesNotMatch(duelos, /settings\.(tablas|amigos|aprobados)/, 'Retos no depende del perfil viejo de Tablas ni de settings.amigos')
+  assert.match(duelos, /amigosDeReto\(dir, uid\)/, 'Retos saca a tus amigos del directorio del servidor')
+  assert.match(fs.readFileSync(path.join(__dirname, '../src/MiRutina.tsx'), 'utf8'), /\{retoAviso\}[\s\S]*<TrainingPage[\s\S]*\{retoAviso\}\s*\{subBar\}/, 'Rutina (coach y rutina propia) avisa arriba cuando te retaron')
+  assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8'), /useFelicitar\([^)]*settings\.tablas/, 'la felicitación al ganar no pide el perfil viejo')
+}
+ok('avisos de retos: te retaron, o alguien te superó después de tu marca (no si tú marcaste después), una vez por rival y solo con avisos prendidos')
+
 async function versionChecks() {
   const V = moduleOf('version')
   assert.ok(V.faltaArchivo(new TypeError('Failed to fetch dynamically imported module: https://x/assets/MiRutina-a.js')))
@@ -3149,7 +3191,7 @@ async function audioChecks() {
   assert.equal(R.paseNote(M.terminarPase(conPase, hasta - 60000), hasta + 60000), null, 'Ya terminé lo cancela')
   assert.equal(R.paseNote(M.devolverPase(conPase), hasta + 60000), null, 'devolver lo cancela')
   const idx = fs.readFileSync(path.join(__dirname, '../supabase/functions/bambu-remind/index.ts'), 'utf8')
-  assert.ok(idx.includes('!paseRecien') && idx.includes('dueNotes(data, now, real)'), 'el paso barato del cron no se salta el aviso del pase')
+  assert.ok(/const toca = despierta \|\| paseRecien \|\|/.test(idx) && /dueNotes\(applyRecords\([^;]*\), now, real\)/.test(idx), 'el paso barato del cron no se salta el aviso del pase')
   ok('aviso al acabar el pase desde el cron de Supabase (y se cancela con Ya terminé o devolver)')
 }
 

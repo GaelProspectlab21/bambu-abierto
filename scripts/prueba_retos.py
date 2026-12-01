@@ -58,6 +58,9 @@ begin
   perform public.bambu_marcar_reto(r, 15); ok := ok || 'B marca|';
   begin perform public.bambu_marcar_reto(r, 30); mal := mal || 'B marcó dos veces|'; exception when others then ok := ok || 'una sola marca por persona|'; end;
   begin update public.bambu_retos set marcas = '{}' where id = r; mal := mal || 'B editó marcas directo|'; exception when others then ok := ok || 'sin update directo|'; end;
+  begin update public.bambu_retos set marcado = '{}' where id = r; mal := mal || 'B editó las horas directo|'; exception when others then ok := ok || 'las horas de marca no se editan|'; end;
+  select marcado ? a::text and marcado ? b::text and (marcado->>b::text)::bigint >= (marcado->>a::text)::bigint into procedure_ok from public.bambu_retos where id = r;
+  if procedure_ok then ok := ok || 'cada marca guarda su hora (aviso te superó)|'; else mal := mal || 'falta la hora de cada marca|'; end if;
   delete from public.bambu_retos where id = r;
   perform set_config('role', 'postgres', true);
   select count(*) into n from public.bambu_retos where id = r and marcas ? b::text;

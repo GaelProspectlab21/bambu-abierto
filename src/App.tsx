@@ -323,7 +323,7 @@ export default function App() {
   const esKiki = useEsCuenta(userId, CUENTA_KIKI)
   usePublicarPerfil(data, cloudConfigured && cloudReady ? userId : undefined)
   usePublicarEstado(data, cloudConfigured && cloudReady ? userId : undefined)
-  useFelicitar(cloudConfigured && cloudReady && data.settings.tablas ? userId : undefined)
+  useFelicitar(cloudConfigured && cloudReady && amigosListo ? userId : undefined)
   useEffect(() => {
     if (ready && cloudReady && data.profile.onboardingComplete && !data.settings.rutina2611) commit(d => d.settings.rutina2611 ? d : ajustarRutina2611(d))
     if (ready && cloudReady && data.settings.rondas2611) commit(d => d.settings.rondas2611 ? deshacerRondas2611(d) : d)

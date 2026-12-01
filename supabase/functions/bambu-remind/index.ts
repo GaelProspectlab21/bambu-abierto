@@ -9,7 +9,7 @@
 import webpush from 'npm:web-push@3.6.7'
 import { createClient } from 'npm:@supabase/supabase-js@2.112.3'
 // @ts-types="../_shared/core.d.ts"
-import { applyRecords, cleanSettings, dueKinds, dueNotes, EMPTY_DATA, PASE_VENTANA_MS, testNote } from '../_shared/core.js'
+import { applyRecords, AVISO_RETO_VENTANA_MS, avisosReto, cleanSettings, dueKinds, dueNotes, EMPTY_DATA, PASE_VENTANA_MS, retoDesdeFila, testNote } from '../_shared/core.js'
 
 type Note = { kind: string; key: string; title: string; body: string; url: string }
 type RecordRow = { collection: string; id: string; payload: Record<string, unknown>; deleted: boolean; clientUpdatedAt: number }
@@ -59,12 +59,29 @@ async function send(subs: Sub[], note: Note): Promise<{ endpoint: string; status
   }))
 }
 
+/** Retos que se movieron en la ventana de avisos (te retaron o alguien marcó) y el apodo de cada quien. */
+async function retosRecientes() {
+  const desde = new Date(Date.now() - AVISO_RETO_VENTANA_MS).toISOString()
+  const { data, error } = await db.from('bambu_retos').select('*').gte('movido', desde).limit(1000)
+  if (error) throw new Error(`retos: ${error.message}`)
+  const retos = (data ?? []).map(f => retoDesdeFila(f))
+  const nombres = new Map<string, string>()
+  const ids = [...new Set(retos.flatMap(r => r.participantes))]
+  if (ids.length) {
+    const { data: perfiles, error: e2 } = await db.from('bambu_perfiles').select('user_id,apodo').in('user_id', ids)
+    if (e2) throw new Error(`perfiles: ${e2.message}`)
+    for (const p of perfiles ?? []) if (p.apodo) nombres.set(p.user_id, String(p.apodo))
+  }
+  return { retos, nombre: (id: string) => nombres.get(id) ?? 'Un amigo' }
+}
+
 async function runCron() {
   const { data: subs, error } = await db.from('bambu_push_subs').select('endpoint,user_id,p256dh,auth,tz')
   if (error) throw new Error(`subs: ${error.message}`)
   const byUser = new Map<string, Sub[]>()
   for (const s of (subs ?? []) as Sub[]) byUser.set(s.user_id, [...(byUser.get(s.user_id) ?? []), s])
   const report: unknown[] = []
+  const recientes = byUser.size ? await retosRecientes() : { retos: [], nombre: () => '' }
   for (const [userId, list] of byUser) {
     const now = wallClock(list[0].tz)
     // Paso barato primero: solo los ajustes. Si a esta hora no toca nada, no se carga el historial.
@@ -77,9 +94,12 @@ async function runCron() {
     // El aviso de fin de pase tampoco depende de los recordatorios: basta con que tu pase acabe de cerrarse.
     const real = Date.now(), hasta = settings.candado?.hasta ?? 0
     const paseRecien = hasta > 0 && real >= hasta && real < hasta + PASE_VENTANA_MS
-    if (!despierta && !paseRecien && !dueKinds(settings.reminders, settings.sleepTarget, now).length) continue
-    const data = applyRecords({ ...EMPTY_DATA }, await rowsOf(userId))
-    for (const note of dueNotes(data, now, real)) {
+    // Retos: te retaron o alguien te superó. Con los avisos apagados no se manda.
+    const deRetos = settings.reminders.on ? avisosReto(recientes.retos, userId, recientes.nombre, real) : []
+    const toca = despierta || paseRecien || dueKinds(settings.reminders, settings.sleepTarget, now).length > 0
+    if (!toca && !deRetos.length) continue
+    const notes = [...deRetos, ...(toca ? dueNotes(applyRecords({ ...EMPTY_DATA }, await rowsOf(userId)), now, real) : [])]
+    for (const note of notes) {
       // Se apunta ANTES de enviar: si dos corridas se cruzan, solo una gana la fila.
       const { data: claimed, error: logError } = await db.from('bambu_push_log').insert({ user_id: userId, key: note.key }).select('key')
       if (logError?.code === '23505') continue
@@ -110,7 +130,7 @@ async function runTest(jwt: string) {
   return Response.json({ sent: results.filter(r => r.status === 201 || r.status === 200).length, results })
 }
 
-const ORIGINS = ['https://bambu-personal-gael.vercel.app', 'http://localhost:4173', 'http://localhost:5173']
+const ORIGINS = ['https://bambu-personal-gael.vercel.app', 'https://mibambu.vercel.app', 'http://localhost:4173', 'http://localhost:5173']
 function cors(req: Request): Record<string, string> {
   const origin = req.headers.get('origin') ?? ''
   return { 'Access-Control-Allow-Origin': ORIGINS.includes(origin) ? origin : ORIGINS[0], 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS', Vary: 'Origin' }

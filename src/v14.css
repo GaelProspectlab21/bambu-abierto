@@ -214,3 +214,30 @@ details.hoy-no > summary { cursor: pointer; min-height: 44px; display: flex; ali
 /* Una tarjeta que vive dentro de un pliegue pierde su marco y su título (el pliegue ya lo dice). */
 .plegable.sin-titulo-dentro .plegable-cuerpo > :is(.d-card, .card) { border: 0; box-shadow: none; padding: 0; background: none; }
 .plegable.sin-titulo-dentro .plegable-cuerpo > :is(.d-card, .card) > :is(h2, .d-card-head):first-child { display: none; }
+
+/* ---------- Retos con amigos (issue #15) ---------- */
+/* La entrada desde Rutina: brasa, porque es un compromiso que te toca a ti. */
+button.d-card.d-reto-aviso { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-color: var(--d-orange); box-shadow: 0 4px 0 color-mix(in oklab, var(--d-orange) 55%, var(--d-page)); }
+button.d-card.d-reto-aviso:active { box-shadow: none; }
+.d-reto-aviso-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.d-reto-aviso b { font-size: var(--d-fs-3); font-weight: 900; overflow-wrap: break-word; }
+.d-reto-aviso small { color: var(--d-dim); font-size: var(--d-fs-1); font-weight: 800; overflow-wrap: break-word; }
+.d-reto-aviso > i, .d-reto-ir { flex: none; font-style: normal; font-size: 26px; font-weight: 900; color: var(--d-dim); }
+/* La lista: el texto baja de renglón en vez de cortarse; una sola acción por fila. */
+.d-retos-lista { display: grid; }
+.d-duelos .d-am-who b, .d-duelos .d-am-who small { white-space: normal; overflow-wrap: break-word; }
+.d-duelo.gane b { color: var(--d-gold-ink); }
+.d-duelo.gane small { color: var(--d-dim); }
+/* El resultado: el entrenador festeja al ganador y su fila cierra con un nudo. */
+.d-reto-festejo { display: flex; align-items: center; gap: 14px; }
+.d-reto-festejo p { margin: 0; display: grid; gap: 2px; min-width: 0; }
+.d-reto-festejo b { font-family: var(--title); font-size: var(--d-fs-5); font-weight: 700; line-height: 1.05; color: var(--d-gold-ink); overflow-wrap: break-word; }
+.d-reto-festejo small { font-size: var(--d-fs-3); font-weight: 900; color: var(--d-ink); font-variant-numeric: tabular-nums; }
+.d-reto-lugares li.gana { background: var(--d-gold-light); box-shadow: inset 0 0 0 2px var(--d-gold); }
+.d-reto-lugares em { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.d-reto-lugares b { min-width: 0; overflow-wrap: anywhere; }
+/* En pantallas angostas el reto que te toca baja Aceptar a su renglón: si no, el texto queda en cinco. */
+@media (max-width: 359px) { .d-duelo.te-toca { flex-wrap: wrap; } .d-duelo.te-toca .d-btn.small { flex: 1 0 100%; } }
+/* El tipo de reto elegido se marca como los chips (verde), no en azul: Caña viva no lleva azul. */
+.d-reto-tipo.on { background: var(--d-green-light); border-color: var(--d-green); box-shadow: 0 4px 0 var(--d-green-lip); }
+.d-reto-tipo.on b { color: var(--d-green-ink); }

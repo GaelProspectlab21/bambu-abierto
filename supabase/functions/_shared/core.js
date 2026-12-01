@@ -3900,4 +3900,167 @@ function nfcServerAction(data, action, now, day, clock = clockOf(now)) {
 		text: `Para ${action.tag === "focus" ? "preparar tu bloque" : action.tag === "checkin" ? "tu check-in de la mañana" : "registrar tu peso"} necesitas la app.`
 	};
 }
-export { EMPTY_DATA, PASE_VENTANA_MS, applyRecords, cleanSettings, diffRecords, dueKinds, dueNotes, nfcServerAction, parseNfc, testNote };
+// src/lib/wod.ts
+var WODS = { cindy: {
+	nombre: "Cindy",
+	seg: 1200,
+	partes: [
+		{
+			ej: "Dominadas",
+			reps: 5
+		},
+		{
+			ej: "Lagartijas",
+			reps: 10
+		},
+		{
+			ej: "Sentadillas",
+			reps: 15
+		}
+	],
+	como: "Pon el teléfono de lado a unos 3 metros, que se vean la barra y el piso.",
+	reglas: [
+		"20 minutos: 5 dominadas, 10 lagartijas y 15 sentadillas. Todas las rondas que puedas.",
+		"Cuando terminas un ejercicio te digo cuál sigue.",
+		"Media repetición vale cero. Si sales de Bambú se guarda lo que llevas."
+	]
+} };
+var wodDe = (nombre) => WODS[nombre.trim().toLowerCase()];
+var porRonda = (w) => w.partes.reduce((m, p) => m + p.reps, 0);
+function wodTexto(w, total) {
+	const r = porRonda(w), rondas = Math.floor(total / r), resto = total % r;
+	return `${rondas} ${rondas === 1 ? "ronda" : "rondas"}${resto ? ` + ${resto}` : ""}`;
+}
+var mmss = (s) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
+var TIPOS = [
+	{
+		tipo: "reps",
+		nombre: "Más repeticiones",
+		texto: "60 segundos con la cámara. Gana quien haga más.",
+		ejercicios: [
+			"Lagartijas",
+			"Sentadillas",
+			"Fondos",
+			"Dominadas",
+			"Burpees",
+			"Jumping jacks",
+			"Lagartijas diamante",
+			"Pike push ups",
+			"Chin ups",
+			"Dominadas australianas"
+		]
+	},
+	{
+		tipo: "aguante",
+		nombre: "Aguantar más",
+		texto: "Sin límite. El tiempo corre con la postura correcta; si la pierdes 3 segundos, se acaba.",
+		ejercicios: [
+			"Plancha",
+			"Plancha con brazos estirados",
+			"Plancha lateral",
+			"Wall sit",
+			"Colgarse de la barra",
+			"Hollow hold",
+			"L sit"
+		]
+	},
+	{
+		tipo: "cindy",
+		nombre: "Cindy",
+		texto: "20 minutos de 5 dominadas, 10 lagartijas y 15 sentadillas. Gana quien haga más.",
+		ejercicios: ["Cindy"]
+	}
+];
+var tipoDeReto = (t) => t === "aguante" || t === "cindy" ? t : "reps";
+var nombreTipo = (t) => TIPOS.find((x) => x.tipo === t)?.nombre ?? "";
+function valorTexto(r, v) {
+	if (r.tipo === "aguante") return mmss(v);
+	if (r.tipo === "cindy") {
+		const w = wodDe(r.ejercicio) ?? wodDe("Cindy");
+		return w ? wodTexto(w, v) : String(v);
+	}
+	return String(v);
+}
+function estadoReto(r, uid, ahora = Date.now()) {
+	const vencido = r.creado > 0 && ahora - r.creado > 1728e5;
+	if (r.participantes.every((p) => p in r.marcas)) return "terminado";
+	if (!(uid in r.marcas)) return vencido ? "vencido" : "te-toca";
+	return vencido ? "terminado" : "esperando";
+}
+function lugares(r) {
+	const filas = r.participantes.filter((p) => p in r.marcas).map((p) => ({
+		uid: p,
+		valor: r.marcas[p]
+	})).sort((a, b) => b.valor - a.valor || a.uid.localeCompare(b.uid));
+	return filas.map((f) => ({
+		...f,
+		lugar: filas.findIndex((x) => x.valor === f.valor) + 1
+	}));
+}
+function aVencer(r) {
+	const l = lugares(r);
+	return l.length ? {
+		uid: l[0].uid,
+		valor: l[0].valor
+	} : null;
+}
+function retoDesdeFila(f) {
+	const nums = (o) => {
+		const out = {};
+		for (const [k, v] of Object.entries(o ?? {})) if (typeof v === "number" && Number.isFinite(v)) out[k] = v;
+		return out;
+	};
+	return {
+		id: f.id,
+		de: f.de,
+		participantes: f.participantes ?? [],
+		tipo: tipoDeReto(f.tipo),
+		ejercicio: f.ejercicio,
+		marcas: nums(f.marcas),
+		marcado: nums(f.marcado),
+		creado: Date.parse(f.creado) || 0,
+		movido: Date.parse(f.movido) || 0,
+		version: f.movido
+	};
+}
+/**
+* Avisos push de retos (los manda bambu-remind, que corre cada 5 min):
+*  - "X te retó": un reto nuevo que te toca.
+*  - "X te superó": alguien marcó DESPUÉS de ti y te pasó. Si tú marcaste después y perdiste, ya lo viste
+*    en la pantalla: no se avisa. Por eso hace falta `marcado`.
+* Solo cuenta lo que pasó en la ventana; la llave evita mandarlo dos veces.
+*/
+var AVISO_RETO_VENTANA_MS = 18e5;
+function avisosReto(lista, uid, nombre, ahora = Date.now()) {
+	const out = [];
+	const url = "/?ir=retos";
+	for (const r of lista) {
+		if (!r.participantes.includes(uid)) continue;
+		const que = r.tipo === "cindy" ? "Cindy" : `${nombreTipo(r.tipo)} en ${r.ejercicio}`;
+		const mia = r.marcas[uid];
+		if (mia === void 0) {
+			if (estadoReto(r, uid, ahora) !== "te-toca" || ahora - r.creado >= 18e5) continue;
+			const top = aVencer(r);
+			out.push({
+				kind: "reto",
+				key: `reto:${r.id}`,
+				url,
+				title: `${nombre(r.de)} te retó`,
+				body: `${que}${top ? `, a vencer ${valorTexto(r, top.valor)}` : ""}. Tienes 2 días.`
+			});
+			continue;
+		}
+		const cuando = r.marcado ?? {}, yoCuando = cuando[uid] ?? 0;
+		const rival = lugares(r).filter((x) => x.uid !== uid && x.valor > mia && (cuando[x.uid] ?? 0) > yoCuando).sort((a, b) => cuando[b.uid] - cuando[a.uid])[0];
+		if (!rival || ahora - cuando[rival.uid] >= 18e5) continue;
+		out.push({
+			kind: "reto",
+			key: `reto:${r.id}:${rival.uid}`,
+			url,
+			title: `${nombre(rival.uid)} te superó`,
+			body: `${valorTexto(r, rival.valor)} contra tu ${valorTexto(r, mia)} en ${r.ejercicio}.`
+		});
+	}
+	return out;
+}
+export { AVISO_RETO_VENTANA_MS, EMPTY_DATA, PASE_VENTANA_MS, applyRecords, avisosReto, cleanSettings, diffRecords, dueKinds, dueNotes, nfcServerAction, parseNfc, retoDesdeFila, testNote };
