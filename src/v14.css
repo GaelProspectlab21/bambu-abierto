@@ -190,3 +190,7 @@
 .comida-piso { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--d-gold); pointer-events: none; }
 .comida-piso small { position: absolute; right: 0; top: -18px; font-weight: 900; font-size: 11px; color: var(--d-gold); }
 @media (prefers-reduced-motion: reduce) { .comida-barras i { animation: none; } }
+
+/* El botón de Google vive en un iframe claro: si la página es oscura, el navegador le pinta un fondo blanco
+   para que no se mezclen. Con el mismo esquema que su documento queda transparente. */
+.d-google-slot iframe { color-scheme: light; }
