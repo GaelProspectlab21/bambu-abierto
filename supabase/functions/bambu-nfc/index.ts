@@ -8,7 +8,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.112.3'
 import { applyRecords, diffRecords, EMPTY_DATA, nfcServerAction, parseNfc } from '../_shared/core.js'
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } })
-const ORIGINS = ['https://bambu-personal-gael.vercel.app', 'http://localhost:4173', 'http://localhost:5173']
+const ORIGINS = ['https://bambu-personal-gael.vercel.app', 'https://mibambu.vercel.app', 'http://localhost:4173', 'http://localhost:5173']
 type Row = { collection: string; id: string; payload: Record<string, unknown>; deleted: boolean; clientUpdatedAt: number }
 
 function headers(req: Request): Record<string, string> {

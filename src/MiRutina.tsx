@@ -14,7 +14,7 @@ import { ArmarSheet, CambiarSheet, ElegirRutina } from './ArmarRutina'
 import { cambiarEnSemana, minutosDe, quitarDeSemana, recortar, type Tiempo } from './lib/armar'
 import { Progreso } from './Progreso'
 import { RedesPage } from './Candado'
-import { DuelosPage, useDuelosToca } from './Duelos'
+import { DuelosPage, RetoPendiente, useDuelosToca } from './Duelos'
 import { BotonCamara, CamaraValor } from './Candado'
 import { conCamara } from './lib/minutos'
 import { DeporteSheet } from './DeporteSheet'
@@ -301,10 +301,13 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
   </div>
   if (mode === 'libre' && aventura) return <div className="d-page">{modeBar}<button type="button" className="d-back-link" onClick={() => setAventura(false)}>‹ Libre</button><AventuraPage data={data} commit={commit} /></div>
   if (mode === 'libre') return <div className="d-page">{modeBar}<AventuraCard data={data} commit={commit} onAbrir={() => setAventura(true)} /><LibrePage data={data} commit={commit} onAmigos={onIr ? () => onIr('Amigos') : undefined} /></div>
-  if (mode === 'duelos') return <div className="d-page">{modeBar}<DuelosPage data={data} commit={commit} onMessage={onMessage} onAmigos={onIr ? () => onIr('Amigos') : undefined} /></div>
+  if (mode === 'duelos') return <div className="d-page">{modeBar}<DuelosPage commit={commit} onMessage={onMessage} onAmigos={onIr ? () => onIr('Amigos') : undefined} /></div>
+  // Si un amigo te retó, Rutina te lo dice arriba y te lleva a Retos (la pestaña sola se pierde).
+  const retoAviso = socialListo && <RetoPendiente onAbrir={() => setMode('duelos')} />
   if (mode === 'redes') return <div className="d-page">{modeBar}<RedesPage data={data} commit={commit} onAjustes={onIr ? () => onIr('Ajustes') : undefined} /></div>
   // Sin rutina propia manda el coach original: distribución por tus días de fútbol, fotos de cada ejercicio y sesión guiada.
   if (usesCoach(data)) return <div className="d-page">{modeBar}
+    {retoAviso}
     <TrainingPage data={data} commit={commit} onMessage={onMessage} embedded />
     <button type="button" className="d-link d-coach-switch" onClick={() => { savePlan(seedWeek()); onMessage('Listo, ahora armas tu propia rutina por día.') }}>Prefiero armar mi propia rutina por día</button>
   </div>
@@ -325,6 +328,7 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
   </section>
   return <section className="d-page">
     {modeBar}
+    {retoAviso}
     {subBar}
     <div className="d-days" role="tablist" aria-label="Días">{WEEK_SHORT.map((d, i) => <button key={i} type="button" role="tab" aria-selected={view === i} className={`${view === i ? 'on' : ''} ${i === todayIdx ? 'today' : ''} ${plan.week[i] ? '' : 'rest'}`} onClick={() => { setView(i); setEditing(false) }}>{d}</button>)}</div>
 

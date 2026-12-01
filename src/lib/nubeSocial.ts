@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 import { type Dir, type Perfil } from './perfil'
 import { DUELO_EJ } from './duelosViejos'
-import { MAX_PERSONAS, tipoDeReto, type Reto, type TipoReto } from './retos'
+import { MAX_PERSONAS, retoDesdeFila, type FilaReto, type Reto, type TipoReto } from './retos'
 import { codigoAmigo, dueloDesdeFila, enlaceLlave, llaveSocial, perfilDesdeFila, perfilFila, repeticiones, type Amistad, type Duelo, type EstadoWidget } from './nubeSocialFormato'
 export type { Duelo, EstadoWidget } from './nubeSocialFormato'
 
@@ -163,12 +163,6 @@ export const urlWidget = (llave: string) => enlaceLlave(baseLlave(), 'widget', l
 
 // Retos de grupo (v11, Ricardo). Crear, marcar y salir pasan por RPC: el servidor valida amistad,
 // ejercicio y topes, y cada quien marca una sola vez. Misma forma que tenía firebase.ts.
-type FilaReto = { id: string; de: string; participantes: string[]; tipo: string; ejercicio: string; marcas: Record<string, unknown> | null; creado: string; movido: string }
-function retoDesdeFila(f: FilaReto): Reto {
-  const marcas: Record<string, number> = {}
-  for (const [k, v] of Object.entries(f.marcas ?? {})) if (typeof v === 'number') marcas[k] = v
-  return { id: f.id, de: f.de, participantes: f.participantes ?? [], tipo: tipoDeReto(f.tipo), ejercicio: f.ejercicio, marcas, creado: Date.parse(f.creado) || 0, movido: Date.parse(f.movido) || 0, version: f.movido }
-}
 export async function misRetos(uid: string): Promise<Reto[]> {
   await yo(uid)
   const { data, error } = await db().from('bambu_retos').select('*').contains('participantes', [uid]).order('movido', { ascending: false }).limit(60)

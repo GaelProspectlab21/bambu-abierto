@@ -14,7 +14,7 @@
 // bambu_jev_usage, para que un bucle no vacíe el saldo de OpenRouter.
 import { createClient } from 'npm:@supabase/supabase-js@2.112.3'
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } })
-const ORIGINS = ['https://bambu-personal-gael.vercel.app', 'http://localhost:4173', 'http://localhost:5173']
+const ORIGINS = ['https://bambu-personal-gael.vercel.app', 'https://mibambu.vercel.app', 'http://localhost:4173', 'http://localhost:5173']
 const URL = 'https://openrouter.ai/api/alpha/decisions'
 const MODEL = 'typesafe/jev-1.13'
 

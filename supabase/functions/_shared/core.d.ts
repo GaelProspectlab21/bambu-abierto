@@ -6,7 +6,12 @@ export declare const EMPTY_DATA: Record<string, unknown>
 export declare function applyRecords(data: Record<string, unknown>, rows: Row[]): Record<string, unknown>
 export declare function cleanSettings(value: unknown): Settings
 export declare function dueKinds(reminders: unknown, sleepTarget: number, now: number): string[]
-export declare function dueNotes(data: Record<string, unknown>, now: number): Note[]
+export declare function dueNotes(data: Record<string, unknown>, now: number, real?: number): Note[]
+export declare const PASE_VENTANA_MS: number
+type Reto = { id: string; participantes: string[]; [k: string]: unknown }
+export declare const AVISO_RETO_VENTANA_MS: number
+export declare function retoDesdeFila(fila: Record<string, unknown>): Reto
+export declare function avisosReto(lista: Reto[], uid: string, nombre: (id: string) => string, ahora?: number): Note[]
 export declare function testNote(): Note
 export declare function diffRecords(prev: Record<string, unknown>, next: Record<string, unknown>, now?: number): Row[]
 export declare function parseNfc(search: string): { tag: string; habit?: string } | null
