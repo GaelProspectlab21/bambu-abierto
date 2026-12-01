@@ -12,8 +12,7 @@ export function TalloCard({ data, now, compact = false }: { data: AppData; now: 
   if (compact) {
     const [first, ...rest] = say.lines
     if (!first) return null
-    return <section className="card tallo-mini" aria-label="Consejos de tu coach">
-      <TalloArt pose="ok" size={56} />
+    return <section className="tallo-mini sin-arte" aria-label="Consejos de tu entrenador">
       <div><span className="eyebrow">TU COACH DICE</span><p className={`tone-${first.tone}`}><b>{TONE[first.tone]}</b> {first.text}</p>
         {rest.length > 0 && <details><summary>{rest.length === 1 ? 'Un consejo más' : `${rest.length} consejos más`}</summary><ul>{rest.map(l => <li key={l.text} className={`tone-${l.tone}`}><b>{TONE[l.tone]}</b> {l.text}</li>)}</ul></details>}</div>
     </section>

@@ -1,3 +1,4 @@
+import { Plegable } from './Plegable'
 import { useMemo, useState } from 'react'
 import { StretchCard } from './Stretch'
 import { activeHabits, dateKey, modulesOf, type AppData, type Checkin } from './lib/model'
@@ -110,13 +111,16 @@ export function NightPage({ data, commit, onMessage, go }: { data: AppData; comm
   }
   return <>
     <Heading eyebrow="REFLEXIÓN DE LA NOCHE" title="¿Diste lo que traías?" text="Cinco minutos. No se trata de dar más, sino de dar lo que había." aside={<BroteArt mood="sueno" size={72} />} />
-    {m.training && <StretchCard data={data} mode="noche" />}
+    {/* v14: la Noche es una reflexión de 3 minutos (voto de Gael). Arriba solo lo que se contesta hoy;
+        el cuerpo, los hábitos y los números quedan plegados con su resumen. Nada se quitó. */}
+    {row?.capacity === undefined && <>
     <Card className="measure-card">
       <span className="eyebrow">TU MEDIDA</span>
       <label className="slider-label">Con cuánto amaneciste<output>{capacity}%</output>
         <input type="range" min="0" max="100" step="5" value={capacity} onChange={e => setCapacity(Number(e.target.value))} /></label>
       {row?.capacity !== undefined && <p className="hint">Lo marcaste en la mañana. Cámbialo solo si te equivocaste, no porque el día salió distinto.</p>}
     </Card>
+    </>}
     <VaraCard data={data} day={today} capacity={capacity} anchors={anchors} felt={felt} onAnchors={setAnchors} onFelt={setFelt}
       onToggleFree={id => commit(d => ({ ...d, checkins: d.checkins.map(c => c.day !== today ? c : { ...c, promises: c.promises?.map(p => p.id === id ? { ...p, done: !p.done || undefined } : p) }) }))} />
     {ready && <Card className="measure-card">
@@ -124,7 +128,24 @@ export function NightPage({ data, commit, onMessage, go }: { data: AppData; comm
       {v.kind === 'parte' && <><label className="field-label">¿Qué te frenó? (opcional)</label>
         <Chips label="Qué te frenó" value={blocker} onChange={b => setBlocker(blocker === b ? '' : b)} options={BLOCKERS.map(b => [b, b] as [string, string])} /></>}
     </Card>}
-    <Comparators data={data} day={today} capacity={capacity} />
+    <Card>
+      <span className="eyebrow">TU LÍNEA</span>
+      <h2>¿Qué hice hoy por {north}?</h2>
+      {votesToday.total > 0 && <p className="night-votes">Hoy registraste <b>{plural(votesToday.total, 'hecho', 'hechos')}</b> a favor de esa persona. Los hechos ya hablaron; tu línea dice lo que sentiste.</p>}
+      <textarea className="text-input" aria-label="Tu línea de hoy" rows={3} maxLength={600} value={text} onChange={e => setText(e.target.value)} placeholder="Una línea basta. Escríbela tú." />
+      <p className="hint">Esta parte es solo tuya: Bambú no la escribe ni la corrige.</p>
+    </Card>
+    <div className="save-bar"><button className="primary-button wide" onClick={save} disabled={!ready}>{ready ? 'Guardar y cerrar el día' : 'Responde las 3 preguntas de tu vara'} <span>☾</span></button></div>
+    {m.training && <StretchCard data={data} mode="noche" />}
+    <Plegable titulo="Tu cuerpo y tus números" resumen={[`Sueño ${sleep} h`, energy ? `energía ${energy} de 5` : 'falta tu energía', pain ? `dolor en ${pain}` : '', activeHabits(data.settings).length ? `${activeHabits(data.settings).length} hábitos` : ''].filter(Boolean).join(' · ')}>
+      {row?.capacity !== undefined && <>
+    <Card className="measure-card">
+      <span className="eyebrow">TU MEDIDA</span>
+      <label className="slider-label">Con cuánto amaneciste<output>{capacity}%</output>
+        <input type="range" min="0" max="100" step="5" value={capacity} onChange={e => setCapacity(Number(e.target.value))} /></label>
+      {row?.capacity !== undefined && <p className="hint">Lo marcaste en la mañana. Cámbialo solo si te equivocaste, no porque el día salió distinto.</p>}
+    </Card>
+      </>}
     <Card>
       <span className="eyebrow">TU CUERPO</span>
       <label className="field-label">Horas que dormiste anoche</label>
@@ -140,15 +161,9 @@ export function NightPage({ data, commit, onMessage, go }: { data: AppData; comm
       </>}
     </Card>
     {activeHabits(data.settings).length > 0 && <Card><span className="eyebrow">TUS HÁBITOS DE HOY</span><HabitList data={data} commit={commit} day={today} /></Card>}
-    <Card>
-      <span className="eyebrow">TU LÍNEA</span>
-      <h2>¿Qué hice hoy por {north}?</h2>
-      {votesToday.total > 0 && <p className="night-votes">Hoy registraste <b>{plural(votesToday.total, 'hecho', 'hechos')}</b> a favor de esa persona. Los hechos ya hablaron; tu línea dice lo que sentiste.</p>}
-      <textarea className="text-input" aria-label="Tu línea de hoy" rows={3} maxLength={600} value={text} onChange={e => setText(e.target.value)} placeholder="Una línea basta. Escríbela tú." />
-      <p className="hint">Esta parte es solo tuya: Bambú no la escribe ni la corrige.</p>
-    </Card>
+    <Comparators data={data} day={today} capacity={capacity} />
     <GivenHistory data={data} today={today} />
-    <div className="save-bar"><button className="primary-button wide" onClick={save} disabled={!ready}>{ready ? 'Guardar y cerrar el día' : 'Responde las 3 preguntas de tu vara'} <span>☾</span></button></div>
+    </Plegable>
     {closing && <ClosingSheet day={today} data={{ ...data, checkins: [...data.checkins.filter(c => c.day !== today), { ...(row ?? { id: today, day: today }), id: today, day: today, capacity, given, anchors }] }} onClose={() => { setClosing(false); onMessage('Día cerrado.'); go('Hoy') }} />}
   </>
 }

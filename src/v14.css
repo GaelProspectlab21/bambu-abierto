@@ -194,3 +194,23 @@
 /* El botón de Google vive en un iframe claro: si la página es oscura, el navegador le pinta un fondo blanco
    para que no se mezclen. Con el mismo esquema que su documento queda transparente. */
 .d-google-slot iframe { color-scheme: light; }
+
+/* ---------- Pliegues: lo secundario con su resumen de una línea ---------- */
+details.plegable { padding: 0; gap: 0; }
+details.plegable > summary { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) 24px; gap: 2px 10px; align-items: center; min-height: 56px; padding: 14px 18px; cursor: pointer; }
+details.plegable > summary::-webkit-details-marker { display: none; }
+details.plegable > summary::after { content: '›'; grid-column: 2; grid-row: 1 / span 2; justify-self: end; font-size: 26px; font-weight: 900; color: var(--d-dim); transition: transform var(--d-resorte-cana-t) var(--d-resorte-cana); }
+details.plegable[open] > summary::after { transform: rotate(90deg); }
+.plegable-titulo { font-weight: 900; font-size: var(--d-fs-3); color: var(--d-ink); }
+details.plegable > summary small { grid-column: 1; color: var(--d-dim); font-weight: 700; font-size: var(--d-fs-1); overflow-wrap: anywhere; }
+.plegable-cuerpo { display: grid; gap: 14px; padding: 0 18px 18px; }
+details.plegable[open] .plegable-cuerpo { animation: l-crece var(--d-resorte-brote-t) var(--d-resorte-brote) both; }
+.plegable-cuerpo > .card, .plegable-cuerpo > .d-card { margin: 0; }
+.tallo-mini.sin-arte { display: block; padding: 0; background: none; border: 0; box-shadow: none; }
+details.hoy-no { display: block; margin-top: 12px; padding-top: 10px; border-top: 2px solid var(--d-line); }
+details.hoy-no > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--d-dim); font-weight: 800; font-size: var(--d-fs-2); }
+.hoy-no-chips { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; }
+@media (prefers-reduced-motion: reduce) { details.plegable[open] .plegable-cuerpo { animation: none; } }
+/* Una tarjeta que vive dentro de un pliegue pierde su marco y su título (el pliegue ya lo dice). */
+.plegable.sin-titulo-dentro .plegable-cuerpo > :is(.d-card, .card) { border: 0; box-shadow: none; padding: 0; background: none; }
+.plegable.sin-titulo-dentro .plegable-cuerpo > :is(.d-card, .card) > :is(h2, .d-card-head):first-child { display: none; }

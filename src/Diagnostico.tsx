@@ -14,7 +14,6 @@ export function DiagnosticoCard({ data, onOpen }: { data: AppData; onOpen: () =>
   const hecho = data.settings.diagnostico
   if (hecho) return <button type="button" className="d-link diag-repetir" onClick={onOpen}>Repetir mi diagnóstico de fuerza</button>
   return <section className="d-card diag-card">
-    <BroteArt mood="animo" look="coach" size={84} />
     <div>
       <h2>Antes de entrenar: tu diagnóstico</h2>
       <p>Cinco preguntas, dos minutos. Con eso arranco cada ejercicio en el escalón que sí te sale con buena técnica.</p>

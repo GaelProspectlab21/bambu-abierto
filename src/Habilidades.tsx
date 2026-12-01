@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { dateKey, makeId, type AppData } from './lib/model'
 import { HABILIDADES, faseDe, intervalo, moverPaso, pasoDe, type Habilidad } from './lib/habilidades'
 import { Sheet } from './Sheet'
+import { Plegable } from './Plegable'
 import { playSound } from './lib/sounds'
 import { chime } from './ui'
 import { haptic } from './lib/haptic'
@@ -23,8 +24,9 @@ function Nudos({ total, hechos }: { total: number; hechos: number }) {
 export function HabilidadesCard({ data, commit, onMessage }: { data: AppData; commit: Commit; onMessage: (t: string, undo?: () => void) => void }) {
   const [abierta, setAbierta] = useState<Habilidad | null>(null)
   const niveles = data.settings.habilidades
-  return <div className="d-card hab-card">
-    <div className="d-card-head"><h2>Habilidades</h2></div>
+  const empezadas = HABILIDADES.filter(h => niveles?.[h.id] !== undefined)
+  const resumen = empezadas.length ? empezadas.slice(0, 2).map(h => `${h.nombre}: paso ${pasoDe(niveles, h) + 1} de ${h.pasos.length}`).join(' · ') : 'Seis escaleras desde cero, paso por paso'
+  return <Plegable className="hab-card" titulo="Habilidades" resumen={resumen}>
     <p className="d-hint left">Desde cero, paso por paso. Cada nudo es un paso que ya te sale con técnica.</p>
     <div className="hab-lista crece-nudos">{HABILIDADES.map(h => {
       const i = pasoDe(niveles, h)
@@ -34,7 +36,7 @@ export function HabilidadesCard({ data, commit, onMessage }: { data: AppData; co
       </button>
     })}</div>
     {abierta && <HabilidadSheet h={abierta} data={data} commit={commit} onMessage={onMessage} onClose={() => setAbierta(null)} />}
-  </div>
+  </Plegable>
 }
 
 function HabilidadSheet({ h, data, commit, onMessage, onClose }: { h: Habilidad; data: AppData; commit: Commit; onMessage: (t: string, undo?: () => void) => void; onClose: () => void }) {

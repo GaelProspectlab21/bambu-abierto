@@ -11,6 +11,7 @@ import { CandadoSetup } from './Candado'
 import { AvisosSetup, WidgetSetup } from './Widget'
 import { AdminAccounts } from './AdminAccounts'
 import { LegalCard } from './Legal'
+import { Plegable } from './Plegable'
 import { DESP_REPS, despertadorDe } from './lib/despertador'
 import { RemindersCard } from './RemindersCard'
 import { DuoIcon, type DuoIconName } from './DuoIcons'
@@ -138,22 +139,19 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
       </div>
     })()}
 
-    {mods.training && <div className="d-card">
-      <h2>Entreno</h2>
+    {mods.training && <Plegable titulo="Entreno">
       <label className="d-field">Hora límite para entrenar<input className="d-input" type="time" value={plan.deadline} onChange={e => e.target.value && setPlan({ deadline: e.target.value })} /></label>
       <Toggle on={plan.lock} onClick={() => setPlan({ lock: !plan.lock })} title="Candado de redes" text="Si a esa hora no has entrenado, Instagram y TikTok no se abren hasta que lo hagas." />
       <label className="d-field">Descanso entre rondas</label>
       <div className="d-seg">{[0, 30, 60, 90, 120].map(n => <button key={n} type="button" className={plan.restSeconds === n ? 'on' : ''} onClick={() => setPlan({ restSeconds: n })}>{n ? `${n}s` : 'Sin'}</button>)}</div>
-    </div>}
+    </Plegable>}
 
-    <div className="d-card">
-      <h2>Sonido</h2>
+    <Plegable titulo="Sonido">
       <Toggle on={sound} onClick={() => { const on = !sound; setSounds(on); setSound(on); if (on) playSound('day') }} title="Sonidos de Bambú" text="Madera al marcar, campanas cuando ganas algo. Con el iPhone en silencio no suena nada." />
       {sound && <Toggle on={tacto} onClick={() => { const on = !tacto; setTacto(on); setTactoState(on); if (on) playSound('pick') }} title="Tacto al navegar" text="Un toque de madera bajito en pestañas, chips e interruptores. Los botones de acción no suenan: así el sonido de un premio sigue significando algo." />}
-    </div>
+    </Plegable>
 
-    <div className="d-card">
-      <h2>Despertar</h2>
+    <Plegable titulo="Despertar">
       <label className="d-field">Tu meta para despertar<input className="d-input" type="time" value={data.settings.reminders.wake} onChange={e => e.target.value && set({ reminders: { ...data.settings.reminders, wake: e.target.value } })} /></label>
       <p className="d-hint left">La etiqueta de tu cama compara tu hora real con esta.</p>
       <Toggle on={desp.on} onClick={() => set({ despertador: { ...desp, on: !desp.on } })} title="Despertador de lagartijas" text="La alarma de bambú solo se apaga cuando la cámara cuenta tus lagartijas. Si no las haces, te aviso cada 5 minutos durante una hora." />
@@ -169,10 +167,10 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
         {server ? <button type="button" className="d-btn blue wide" disabled={!key} onClick={() => copy({ tag: 'despertar' })}>Copiar enlace del Atajo</button>
           : <a className="d-btn white wide" href={nfcPath({ tag: 'despertar' })}>Probar el despertador</a>}
       </>}
-    </div>
+    </Plegable>
 
-    <div className="d-card">
-      <div className="d-card-head"><h2>Etiquetas NFC</h2><DuoIcon name="etiqueta" size={40} /></div>
+    <Plegable titulo="Etiquetas NFC">
+      <DuoIcon name="etiqueta" size={40} />
       <ol className="d-steps-guide">
         <li><span><b>Compra etiquetas NTAG215</b> (las redondas de pegar). Una por lugar: cabecera de la cama, piso donde entrenas.</span></li>
         <li><span><b>Copia el enlace</b> de cada una aquí abajo. Lleva tu llave, así funciona aunque Safari no tenga sesión.</span></li>
@@ -194,7 +192,7 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
         </li>)}
       </ul>
       {!server && mods.training && <a className="d-btn white wide" href="?nfc=pause&app=instagram">Probar candado</a>}
-    </div>
+    </Plegable>
 
     {mods.training && <CandadoSetup data={data} commit={commit} onMessage={onMessage} cloud={cloud} />}
     {/* Los avisos push de Kiki siguen esperando servidor (su avisos-sw.js reemplazaría a sw.js). El widget NO:

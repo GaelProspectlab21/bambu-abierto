@@ -4,9 +4,9 @@ import { currentWeight, dayTotals, frequentMeals, mealTotals, PHASE_LABEL, planF
 import { FoodLogger, saveMeal } from './FoodLogger'
 import { FoodCheckin } from './FoodCheckin'
 import { NutrientesCard } from './NutrientesCard'
+import { Plegable } from './Plegable'
 import { DuoIcon } from './DuoIcons'
 import { reward } from './juice'
-import { haptic } from './lib/haptic'
 import { borrarFotoComida, fotoComida, prepararFoto } from './lib/fotosComida'
 import { GRUPO_NOMBRE, gruposComida, serieComida, statsComida } from './lib/comidaStats'
 
@@ -223,8 +223,7 @@ export function FoodPage({ data, commit, onMessage }: Props) {
     </div>
 
     <div className="d-card">
-      <div className="d-card-head"><h2>¿Qué comiste?</h2></div>
-      <div className="d-chips d-comida-slots">{SLOTS.map(s => <button key={s} type="button" className={slot === s ? 'on' : ''} aria-pressed={slot === s} onClick={() => { haptic(6); setSlot(s) }}>{SLOT_LABEL[s]}</button>)}</div>
+      <div className="d-card-head"><h2>¿Qué comiste?</h2><span className="d-comida-cuenta">{SLOT_LABEL[slot]}</span></div>
       {usual.length > 0 && <>
         <p className="d-hint left">Lo de siempre, en un toque</p>
         <div className="d-comida-usual">{usual.map(m => { const x = mealTotals(m); return <button key={m.id} type="button" onClick={e => deSiempre(m, e)}>
@@ -238,12 +237,12 @@ export function FoodPage({ data, commit, onMessage }: Props) {
       <input ref={archivo} className="visually-hidden" type="file" accept="image/*" capture="environment" aria-label="Tomar foto de tu comida" onChange={e => { void conFoto(e.target.files?.[0]); e.target.value = '' }} />
     </div>
 
-    <NutrientesCard data={data} day={today} kcal={t.kcal} />
+    <Plegable className="sin-titulo-dentro" titulo="Lo que traía tu comida" resumen="Fibra, azúcar, sodio y más, de lo que registraste hoy"><NutrientesCard data={data} day={today} kcal={t.kcal} /></Plegable>
     {growth && <FoodCheckin />}
 
     <PorTiempo data={data} today={today} growth={growth} fotos={fotos} onAgregar={s => { setSlot(s); setFoto(null); setOpen(s) }} onBorrar={remove} />
     <Estadisticas data={data} today={today} metas={metas} growth={growth} />
-    <Metas data={data} commit={commit} growth={growth} plan={plan} />
+    {metas ? <Plegable className="sin-titulo-dentro" titulo="Tus metas" resumen={growth ? `Piso de ${metas.kcal} kcal y ${metas.protein} g de proteína` : `${metas.kcal} kcal y ${metas.protein} g de proteína`}><Metas data={data} commit={commit} growth={growth} plan={plan} /></Plegable> : <Metas data={data} commit={commit} growth={growth} plan={plan} />}
     {open && <FoodLogger data={data} commit={commit} slot={open} foto={foto} growth={growth && !(plan as GrowthPlan).floor} onClose={() => { setOpen(null); setFoto(null) }} onMessage={onMessage} />}
   </section>
 }
