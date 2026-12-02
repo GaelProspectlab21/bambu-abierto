@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, type MouseEvent } from 'react'
-import { dateKey, type AppData, type CuentaTipo, type DeudaTipo, type Movimiento, type MovTipo } from './lib/model'
+import { useEffect, useMemo, useState, type CSSProperties, type MouseEvent } from 'react'
+import { dateKey, type AppData, type CuentaTipo, type DeudaTipo, type MetaAhorro, type Movimiento, type MovTipo } from './lib/model'
 import {
   aCentavos, activas, categoriasOrdenadas, cobrarFijos, confirmar, borrarMov, cadaTexto, deudas, diasSinAnotar, favoritos, fijosMes,
   guardarCuenta, guardarDeuda, guardarFijo, guardarMeta, guardarMov, guardarPresupuestos, mesDe, mesMas, movimientosMes, nombreMes,
@@ -15,28 +15,36 @@ import { playSound } from './lib/sounds'
 
 type Commit = (update: (d: AppData) => AppData) => void
 type Props = { data: AppData; commit: Commit; onMessage: (t: string, undo?: () => void) => void }
-type Tab = 'dias' | 'resumen' | 'cuentas' | 'fijos'
 type Forma = 'cuenta' | 'fijo' | 'deuda' | 'meta' | 'topes' | null
 
 const ayer = (hoy: string) => dateKey(new Date(Date.parse(`${hoy}T12:00:00`) - 86400000))
+/** Un color por categoría (tokens --d-m*), igual en la lista y en las barras: idea de Ricardo. */
+const colorDe = (m: { tipo: MovTipo; categoria?: string }) => {
+  if (m.tipo === 'ingreso') return 'var(--d-green)'
+  const i = (CATEGORIAS_GASTO as readonly string[]).indexOf(m.categoria ?? 'Otros')
+  return m.tipo === 'mover' || i < 0 || m.categoria === 'Otros' ? 'var(--d-m9)' : `var(--d-m${i % 9})`
+}
+const pinta = (c: string) => ({ '--c': c }) as CSSProperties
 
 /**
- * Finanzas (v14). Ricardo la inventó y a Gael le encantó; lo que pidió fue menos fricción para tenerla al
- * día. Ingeniería inversa de Money Manager: el resumen del mes arriba (entró, salió, quedó), anotar con
- * teclado propio en dos toques (monto, categoría y se guarda), lo de siempre en un toque (favoritos que se
- * aprenden solos), los fijos que preguntan "¿ya lo pagaste?" y la lista por día con su total.
+ * Finanzas (1-dic). El orden es el de Ricardo: una sola página que abre con cuánto tienes. La mecánica es
+ * la de la v14 (ingeniería inversa de Money Manager): teclado propio de dos toques, lo de siempre en un
+ * toque y los fijos que preguntan "¿ya pasó?". Arriba lo de diario (cuánto tienes, anotar, tu meta, el
+ * mes y sus movimientos); abajo lo que se toca poco (fijos, deudas, cuentas y seis meses).
  */
 export function FinanzasPage({ data, commit, onMessage }: Props) {
   const hoy = dateKey()
   const [mes, setMes] = useState(mesDe(hoy))
-  const [tab, setTab] = useState<Tab>('dias')
   const [anotar, setAnotar] = useState<{ tipo: MovTipo; editar?: Movimiento } | null>(null)
   const [forma, setForma] = useState<Forma>(null)
+  const [apartar, setApartar] = useState<MetaAhorro | null>(null)
 
   useEffect(() => { if (cobrarFijos(data, hoy) !== data) commit(d => cobrarFijos(d, hoy)) }, [data.fijos, hoy]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const res = useMemo(() => resumenMes(data, mes), [data, mes])
+  const t = useMemo(() => totales(data), [data])
+  const esteMes = useMemo(() => resumenMes(data, mesDe(hoy)), [data, hoy])
   const favs = useMemo(() => favoritos(data, hoy), [data, hoy])
+  const conSaldo = activas(data).filter(c => !c.sinSaldo && c.tipo !== 'credito')
   const pend = porConfirmar(data)
   const sin = diasSinAnotar(data, hoy)
 
@@ -54,17 +62,16 @@ export function FinanzasPage({ data, commit, onMessage }: Props) {
   }
 
   return <section className="d-page fin">
-    <header className="fin-cabeza crece">
-      <div className="fin-mes">
-        <button type="button" className="d-x" aria-label="Mes anterior" onClick={() => setMes(mesMas(mes, -1))}>‹</button>
-        <h1>{nombreMes(mes)}</h1>
-        <button type="button" className="d-x" aria-label="Mes siguiente" disabled={mes >= mesDe(hoy)} onClick={() => setMes(mesMas(mes, 1))}>›</button>
+    <header className="fin-tienes crece">
+      <div>
+        {t.conSaldo > 0
+          ? <h1><small>Tienes</small>{pesos(t.tienes)}</h1>
+          : <h1><small>Este mes salió</small>{pesos(esteMes.salio)}</h1>}
+        <p>{t.conSaldo === 0 ? 'Agrega una cuenta abajo y aquí ves cuánto tienes.'
+          : t.debes > 0 ? `Debes ${pesos(t.debes)} de tarjeta`
+            : conSaldo.length === 1 ? `En ${conSaldo[0].nombre}` : `Entre ${conSaldo.length} cuentas`}</p>
       </div>
-      <div className="fin-tres">
-        <div><small>Entró</small><b>{pesos(res.entro)}</b></div>
-        <div><small>Salió</small><b>{pesos(res.salio)}</b></div>
-        <div className={`fin-quedo ${res.quedo >= 0 ? 'bien' : ''}`}><small>Quedó</small><b>{pesos(res.quedo, true)}</b></div>
-      </div>
+      <DuoIcon name="cartera" size={52} />
     </header>
 
     {pend.length > 0 && <div className="d-card fin-confirmar crece">
@@ -82,27 +89,121 @@ export function FinanzasPage({ data, commit, onMessage }: Props) {
       <button type="button" className="d-btn white" onClick={() => setAnotar({ tipo: 'ingreso' })}>Me entró</button>
     </div>
     {favs.length > 0 && <div className="fin-favs" role="group" aria-label="Lo de siempre, de un toque">
+      <small className="fin-favs-tit" aria-hidden="true">De un toque</small>
       {favs.map(f => <button key={`${f.tipo}${f.categoria}${f.monto}${f.nota}`} type="button" className={`fin-fav ${f.tipo}`} onClick={(e: MouseEvent<HTMLButtonElement>) => guardar({ tipo: f.tipo, monto: f.monto, cuenta: f.cuenta, categoria: f.categoria, nota: f.nota, day: hoy }, undefined, e.currentTarget)}>
         <span>{f.nota || f.categoria}</span><b>{pesos(f.monto)}</b></button>)}
     </div>}
     {sin !== null && sin >= 2 && <p className="d-hint">Llevas {sin} días sin anotar. Diez segundos al día y siempre sabes cuánto tienes.</p>}
     {sin === null && <p className="d-hint">Anota lo primero que gastes hoy. Lo que repitas se vuelve un botón de un toque aquí arriba.</p>}
 
-    <div className="d-mode four fin-tabs" role="tablist">
-      {([['dias', 'Días'], ['resumen', 'Resumen'], ['cuentas', 'Cuentas'], ['fijos', 'Fijos y deudas']] as [Tab, string][]).map(([id, txt]) =>
-        <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{txt}</button>)}
-    </div>
-
-    {tab === 'dias' && <Dias data={data} mes={mes} onEditar={m => setAnotar({ tipo: m.tipo, editar: m })} />}
-    {tab === 'resumen' && <Resumen data={data} mes={mes} onTopes={() => setForma('topes')} />}
-    {tab === 'cuentas' && <Cuentas data={data} hoy={hoy} commit={commit} onNueva={setForma} />}
-    {tab === 'fijos' && <FijosDeudas data={data} hoy={hoy} commit={commit} onNueva={setForma} onAbonar={(id, tipo, quien, pendiente) => guardar({ tipo: tipo === 'meDeben' ? 'ingreso' : 'gasto', monto: pendiente, cuenta: activas(data)[0]?.id ?? '', categoria: 'Otros', nota: `${tipo === 'meDeben' ? 'Me pagó' : 'Le pagué a'} ${quien}`, day: hoy, deuda: id })} />}
+    <Metas data={data} hoy={hoy} onNueva={() => setForma('meta')} onApartar={setApartar} onQuitar={id => commit(d => quitarMeta(d, id))} />
+    <Mes data={data} mes={mes} hoy={hoy} setMes={setMes} onTopes={() => setForma('topes')} />
+    <Movimientos key={mes} data={data} mes={mes} onEditar={m => setAnotar({ tipo: m.tipo, editar: m })} />
+    <FijosDeudas data={data} hoy={hoy} commit={commit} onNueva={setForma} onAbonar={(id, tipo, quien, pendiente) => guardar({ tipo: tipo === 'meDeben' ? 'ingreso' : 'gasto', monto: pendiente, cuenta: activas(data)[0]?.id ?? '', categoria: 'Otros', nota: `${tipo === 'meDeben' ? 'Me pagó' : 'Le pagué a'} ${quien}`, day: hoy, deuda: id })} />
+    <Cuentas data={data} onNueva={() => setForma('cuenta')} />
+    <SeisMeses data={data} mes={mes} />
 
     {anotar && <Anotar data={data} hoy={hoy} tipo={anotar.tipo} editar={anotar.editar} onClose={() => setAnotar(null)}
       onBorrar={anotar.editar ? () => { const id = anotar.editar!.id; commit(d => borrarMov(d, id)); setAnotar(null); onMessage('Borrado.') } : undefined}
       onGuardar={(mov, el) => { guardar(mov, anotar.editar?.id, el); setAnotar(null) }} />}
     {forma && <Formas forma={forma} data={data} commit={commit} onClose={() => setForma(null)} onMessage={onMessage} />}
+    {apartar && <Apartar meta={apartar} onClose={() => setApartar(null)} onGuardar={(c, el) => {
+      const m = apartar
+      commit(d => guardarMeta(d, { nombre: m.nombre, objetivo: m.objetivo, llevas: (m.llevas ?? 0) + c, fecha: m.fecha }, m.id))
+      reward(el); haptic(); playSound('complete')
+      onMessage(`Apartaste ${pesos(c)} para ${m.nombre}`); setApartar(null)
+    }} />}
   </section>
+}
+
+/** Arriba de todo, después de anotar: para qué ahorras y cuánto te falta. */
+function Metas({ data, hoy, onNueva, onApartar, onQuitar }: { data: AppData; hoy: string; onNueva: () => void; onApartar: (m: MetaAhorro) => void; onQuitar: (id: string) => void }) {
+  if (!data.ahorros.length) return <div className="d-card">
+    <div className="d-card-head"><h2>¿Ahorras para algo?</h2><button type="button" className="d-link" onClick={onNueva}>Nueva meta</button></div>
+    <p className="d-hint left">Unos tenis, un juego, un regalo. Aquí ves cuánto te falta.</p>
+  </div>
+  return <div className="d-card fin-metas">
+    <div className="d-card-head"><h2>{data.ahorros.length === 1 ? 'Tu meta' : 'Tus metas'}</h2><button type="button" className="d-link" onClick={onNueva}>Nueva</button></div>
+    {data.ahorros.map(m => {
+      const p = progresoMeta(data, m, hoy)
+      return <div key={m.id} className="fin-meta">
+        <div className="fin-meta-head"><b>{m.nombre}</b><span>{p.pct}%</span></div>
+        <span className="fin-pista oro" role="progressbar" aria-label={m.nombre} aria-valuenow={p.pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${p.pct ? Math.max(3, p.pct) : 0}%` }} /></span>
+        <div className="fin-meta-pie">
+          <small>{p.pct >= 100 ? 'Lo lograste.' : `${pesos(p.llevas)} de ${pesos(m.objetivo)}, faltan ${pesos(p.faltan)}${p.porMes ? `, ${pesos(p.porMes)} al mes` : ''}`}</small>
+          {p.mide === 'manual' && p.pct < 100 && <button type="button" className="d-btn white" onClick={() => onApartar(m)}>Aparté</button>}
+          <button type="button" className="d-link" onClick={() => onQuitar(m.id)}>Quitar</button>
+        </div>
+      </div>
+    })}
+  </div>
+}
+
+function Apartar({ meta, onGuardar, onClose }: { meta: MetaAhorro; onGuardar: (centavos: number, el: HTMLElement) => void; onClose: () => void }) {
+  const [txt, setTxt] = useState('')
+  const c = aCentavos(txt)
+  return <Sheet title={`Apartar para ${meta.nombre}`} onClose={onClose}>
+    <label className="d-field">Cuánto apartaste<input className="d-input" inputMode="decimal" value={txt} onChange={e => setTxt(e.target.value)} placeholder="$0" /></label>
+    <button type="button" className="d-btn green wide" disabled={!c} onClick={e => c && onGuardar(c, e.currentTarget)}>Guardar</button>
+  </Sheet>
+}
+
+/** El mes que eliges con las flechas: entró, salió, en qué se fue y los topes. "Te quedó" solo sale si
+ *  entró algo: sin ingresos el mes siempre queda en negativo y asustaba aunque tuvieras dinero. */
+function Mes({ data, mes, hoy, setMes, onTopes }: { data: AppData; mes: string; hoy: string; setMes: (m: string) => void; onTopes: () => void }) {
+  const res = resumenMes(data, mes)
+  const topes = presupuestoMes(data, mes)
+  const mayor = Math.max(1, ...res.porCategoria.map(c => c.monto))
+  return <div className="d-card fin-mescard">
+    <div className="fin-mes">
+      <button type="button" className="d-x" aria-label="Mes anterior" onClick={() => setMes(mesMas(mes, -1))}>‹</button>
+      <h2>{nombreMes(mes)}</h2>
+      <button type="button" className="d-x" aria-label="Mes siguiente" disabled={mes >= mesDe(hoy)} onClick={() => setMes(mesMas(mes, 1))}>›</button>
+    </div>
+    <div className="fin-tres">
+      <div><small>Entró</small><b className={res.entro ? 'mas' : ''}>{pesos(res.entro)}</b></div>
+      <div><small>Salió</small><b>{pesos(res.salio)}</b></div>
+      {res.entro > 0 && <div className={`fin-quedo ${res.quedo >= 0 ? 'bien' : ''}`}><small>Te quedó</small><b>{pesos(res.quedo, true)}</b></div>}
+    </div>
+    {res.porCategoria.length > 0 && <>
+      <h3 className="fin-sub">En qué se fue</h3>
+      <ul className="fin-barras">{res.porCategoria.map(c => <li key={c.categoria} style={pinta(colorDe({ tipo: 'gasto', categoria: c.categoria }))}><span>{c.categoria}</span><i style={{ width: `${Math.max(4, c.monto / mayor * 100)}%` }} /><b>{pesos(c.monto)}</b></li>)}</ul>
+    </>}
+    {topes.length > 0 && <>
+      <h3 className="fin-sub">Topes</h3>
+      <ul className="fin-topes">{topes.map(t => <li key={t.categoria} className={t.estado}><span>{t.categoria}</span><span className="fin-pista"><i style={{ width: `${Math.min(100, t.pct)}%` }} /></span><small>{t.gastado > t.tope ? `${pesos(t.gastado - t.tope)} arriba` : `Quedan ${pesos(t.tope - t.gastado)}`}</small></li>)}</ul>
+    </>}
+    <button type="button" className="d-link fin-topes-link" onClick={onTopes}>{topes.length ? 'Cambiar topes' : 'Ponle tope a lo que se te va'}</button>
+  </div>
+}
+
+/** Los movimientos del mes por día, con su total. Enseña los tres días más recientes y el resto a un toque. */
+function Movimientos({ data, mes, onEditar }: { data: AppData; mes: string; onEditar: (m: Movimiento) => void }) {
+  const [todo, setTodo] = useState(false)
+  const movs = movimientosMes(data, mes).filter(m => !m.porConfirmar)
+  const nombre = new Map(data.cuentas.map(c => [c.id, c.nombre]))
+  const porDia = new Map<string, Movimiento[]>()
+  for (const m of [...movs].sort((a, b) => b.day.localeCompare(a.day) || b.at - a.at)) porDia.set(m.day, [...(porDia.get(m.day) ?? []), m])
+  const dias = [...porDia.entries()]
+  return <div className="d-card fin-movs">
+    <h2>Movimientos</h2>
+    {!movs.length && <p className="d-hint left">Sin movimientos en {nombreMes(mes)}.</p>}
+    {(todo ? dias : dias.slice(0, 3)).map(([day, lista]) => {
+      const neto = lista.reduce((s, m) => s + (m.tipo === 'ingreso' ? m.monto : m.tipo === 'gasto' ? -m.monto : 0), 0)
+      return <div key={day} className="fin-dia">
+        <div className="fin-dia-head"><h3>{fmtDay(day)}</h3><span className={neto >= 0 ? 'mas' : ''}>{pesos(neto, true)}</span></div>
+        {lista.map(m => {
+          const titulo = m.tipo === 'mover' ? `${nombre.get(m.cuenta) ?? 'Cuenta'} a ${nombre.get(m.destino ?? '') ?? 'cuenta'}` : m.nota || m.categoria || 'Sin nota'
+          return <button key={m.id} type="button" className="fin-mov" onClick={() => onEditar(m)} aria-label={`Cambiar ${titulo}`}>
+            <i className="fin-ini" style={pinta(colorDe(m))} aria-hidden="true">{titulo.trim().charAt(0).toUpperCase()}</i>
+            <span><b>{titulo}</b><small>{[m.nota ? m.categoria : '', nombre.get(m.cuenta)].filter(Boolean).join(' · ')}</small></span>
+            <span className={`fin-monto ${m.tipo}`}>{m.tipo === 'ingreso' ? '+' : ''}{pesos(m.monto)}</span>
+          </button>
+        })}
+      </div>
+    })}
+    {dias.length > 3 && <button type="button" className="d-link" onClick={() => setTodo(!todo)}>{todo ? 'Ver menos' : `Ver los ${dias.length} días`}</button>}
+  </div>
 }
 
 /** El teclado propio: el monto primero, luego tocas la categoría y se guarda. Dos toques. */
@@ -151,70 +252,31 @@ function Anotar({ data, hoy, tipo: tipo0, editar, onGuardar, onBorrar, onClose }
   </Sheet>
 }
 
-function Dias({ data, mes, onEditar }: { data: AppData; mes: string; onEditar: (m: Movimiento) => void }) {
-  const movs = movimientosMes(data, mes).filter(m => !m.porConfirmar)
-  const nombre = new Map(data.cuentas.map(c => [c.id, c.nombre]))
-  const porDia = new Map<string, Movimiento[]>()
-  for (const m of [...movs].sort((a, b) => b.day.localeCompare(a.day) || b.at - a.at)) porDia.set(m.day, [...(porDia.get(m.day) ?? []), m])
-  if (!movs.length) return <p className="d-hint">Sin movimientos en {nombreMes(mes)}.</p>
-  return <div className="fin-dias">{[...porDia.entries()].map(([day, lista]) => {
-    const neto = lista.reduce((s, m) => s + (m.tipo === 'ingreso' ? m.monto : m.tipo === 'gasto' ? -m.monto : 0), 0)
-    return <div key={day} className="d-card fin-dia">
-      <div className="fin-dia-head"><h3>{fmtDay(day)}</h3><span className={neto >= 0 ? 'mas' : ''}>{pesos(neto, true)}</span></div>
-      {lista.map(m => <button key={m.id} type="button" className="fin-mov" onClick={() => onEditar(m)} aria-label={`Cambiar ${m.nota || m.categoria || 'movimiento'}`}>
-        <span><b>{m.tipo === 'mover' ? `${nombre.get(m.cuenta) ?? 'Cuenta'} a ${nombre.get(m.destino ?? '') ?? 'cuenta'}` : m.nota || m.categoria}</b>
-          <small>{[m.nota ? m.categoria : '', nombre.get(m.cuenta)].filter(Boolean).join(' · ')}</small></span>
-        <span className={`fin-monto ${m.tipo}`}>{m.tipo === 'ingreso' ? '+' : m.tipo === 'gasto' ? '' : ''}{pesos(m.monto)}</span>
-      </button>)}
-    </div>
-  })}</div>
-}
-
-function Resumen({ data, mes, onTopes }: { data: AppData; mes: string; onTopes: () => void }) {
-  const res = resumenMes(data, mes)
-  const topes = presupuestoMes(data, mes)
-  const meses = ultimosMeses(data, mes, 6)
-  const max = Math.max(1, ...meses.flatMap(m => [m.entro, m.salio]))
-  const mayor = Math.max(1, ...res.porCategoria.map(c => c.monto))
-  return <>
-    <div className="d-card">
-      <h2>En qué se fue</h2>
-      {res.porCategoria.length === 0 ? <p className="d-hint">Todavía no hay gastos este mes.</p>
-        : <ul className="fin-barras">{res.porCategoria.map(c => <li key={c.categoria}><span>{c.categoria}</span><i style={{ width: `${Math.max(4, c.monto / mayor * 100)}%` }} /><b>{pesos(c.monto)}</b></li>)}</ul>}
-    </div>
-    <div className="d-card">
-      <div className="d-card-head"><h2>Topes del mes</h2><button type="button" className="d-link" onClick={onTopes}>{topes.length ? 'Cambiar' : 'Poner topes'}</button></div>
-      {topes.length === 0 ? <p className="d-hint">Ponle tope a lo que se te va, como salidas o compras, y aquí ves cuánto te queda.</p>
-        : <ul className="fin-topes">{topes.map(t => <li key={t.categoria} className={t.estado}><span>{t.categoria}</span><span className="fin-pista"><i style={{ width: `${Math.min(100, t.pct)}%` }} /></span><small>{t.gastado > t.tope ? `${pesos(t.gastado - t.tope)} arriba` : `Quedan ${pesos(t.tope - t.gastado)}`}</small></li>)}</ul>}
-    </div>
-    <div className="d-card">
-      <h2>Seis meses</h2>
-      <div className="fin-meses" role="img" aria-label={meses.map(m => `${nombreMes(m.mes)}: entró ${pesos(m.entro)}, salió ${pesos(m.salio)}`).join('. ')}>
-        {meses.map(m => <div key={m.mes}><span className="fin-col"><i className="entro" style={{ height: `${m.entro / max * 100}%` }} /><i className="salio" style={{ height: `${m.salio / max * 100}%` }} /></span><small>{nombreMes(m.mes).slice(0, 3)}</small></div>)}
-      </div>
-      <p className="fin-leyenda"><i className="entro" />Entró <i className="salio" />Salió</p>
-    </div>
-  </>
-}
-
-function Cuentas({ data, hoy, commit, onNueva }: { data: AppData; hoy: string; commit: Commit; onNueva: (f: Forma) => void }) {
-  const t = totales(data)
+/** Abajo: dónde está tu dinero. El ícono dice el tipo de un vistazo, como en la de Ricardo. */
+function Cuentas({ data, onNueva }: { data: AppData; onNueva: () => void }) {
   const cuentas = activas(data)
-  return <>
-    <div className="d-card">
-      <div className="d-card-head"><h2>Tus cuentas</h2><button type="button" className="d-link" onClick={() => onNueva('cuenta')}>Agregar</button></div>
-      {t.conSaldo > 0 && <div className="fin-tres chico"><div><small>Tienes</small><b>{pesos(t.tienes)}</b></div><div><small>Debes</small><b>{pesos(t.debes)}</b></div><div className={`fin-quedo ${t.neto >= 0 ? 'bien' : ''}`}><small>Neto</small><b>{pesos(t.neto)}</b></div></div>}
-      {cuentas.length === 0 ? <p className="d-hint">Sin cuentas también funciona. Agrega una si quieres saber cuánto traes en efectivo o en la tarjeta.</p>
-        : cuentas.map(c => <div key={c.id} className="fin-fila"><span><b>{c.nombre}</b><small>{TIPO_CUENTA[c.tipo].nombre}</small></span><span className="fin-monto">{c.sinSaldo ? 'sin saldo' : pesos(saldoDe(data, c))}</span></div>)}
+  return <div className="d-card">
+    <div className="d-card-head"><h2>Cuentas</h2><button type="button" className="d-link" onClick={onNueva}>Agregar</button></div>
+    {cuentas.length === 0 ? <p className="d-hint left">Sin cuentas también funciona. Agrega una si quieres saber cuánto traes en efectivo o en la tarjeta.</p>
+      : cuentas.map(c => <div key={c.id} className="fin-fila fin-cuenta">
+        <DuoIcon name={c.tipo === 'ahorro' ? 'cofre' : 'cartera'} size={30} />
+        <span><b>{c.nombre}</b>{c.nombre.trim().toLowerCase() !== TIPO_CUENTA[c.tipo].nombre.toLowerCase() && <small>{TIPO_CUENTA[c.tipo].nombre}</small>}</span>
+        <span className="fin-monto">{c.sinSaldo ? 'sin saldo' : pesos(saldoDe(data, c))}</span>
+      </div>)}
+  </div>
+}
+
+function SeisMeses({ data, mes }: { data: AppData; mes: string }) {
+  const meses = ultimosMeses(data, mes, 6)
+  if (meses.every(m => !m.entro && !m.salio)) return null
+  const max = Math.max(1, ...meses.flatMap(m => [m.entro, m.salio]))
+  return <div className="d-card">
+    <h2>Seis meses</h2>
+    <div className="fin-meses" role="img" aria-label={meses.map(m => `${nombreMes(m.mes)}: entró ${pesos(m.entro)}, salió ${pesos(m.salio)}`).join('. ')}>
+      {meses.map(m => <div key={m.mes}><span className="fin-col"><i className="entro" style={{ height: `${m.entro / max * 100}%` }} /><i className="salio" style={{ height: `${m.salio / max * 100}%` }} /></span><small>{nombreMes(m.mes).slice(0, 3)}</small></div>)}
     </div>
-    <div className="d-card">
-      <div className="d-card-head"><h2>Metas de ahorro</h2><button type="button" className="d-link" onClick={() => onNueva('meta')}>Nueva</button></div>
-      {data.ahorros.length === 0 ? <p className="d-hint">Algo que quieras comprar o juntar. Te dice cuánto apartar al mes.</p>
-        : data.ahorros.map(m => { const p = progresoMeta(data, m, hoy); return <div key={m.id} className="fin-meta">
-          <div className="fin-fila"><span><b>{m.nombre}</b><small>{p.pct >= 100 ? 'Lo lograste' : `Faltan ${pesos(p.faltan)}${p.porMes ? `, ${pesos(p.porMes)} al mes` : ''}`}</small></span><button type="button" className="d-link" onClick={() => commit(d => quitarMeta(d, m.id))}>Quitar</button></div>
-          <span className="fin-pista oro"><i style={{ width: `${Math.min(100, p.pct)}%` }} /></span></div> })}
-    </div>
-  </>
+    <p className="fin-leyenda"><i className="entro" />Entró <i className="salio" />Salió</p>
+  </div>
 }
 
 function FijosDeudas({ data, hoy, commit, onNueva, onAbonar }: { data: AppData; hoy: string; commit: Commit; onNueva: (f: Forma) => void; onAbonar: (id: string, tipo: DeudaTipo, quien: string, pendiente: number) => void }) {

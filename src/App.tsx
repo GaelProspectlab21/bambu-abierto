@@ -645,7 +645,7 @@ export default function App() {
   const live = { Tareas: !!data.activeFocus, Lectura: !!data.activeReading, Entrenar: !!(data.activeWorkout && !data.activeWorkout.endedAt), Amigos: nuevosAmigos > 0 } as Partial<Record<Section, boolean>>
   return <div className="shell d-shell">
     <aside className="side">
-      <button className="brand" onClick={() => go('Hoy')}><img src="icon.svg" width="38" height="38" alt="" /><Nombre /></button>
+      <button className="brand" aria-label="bambú, ir a Hoy" onClick={() => go('Hoy')}><Nombre /></button>
       <nav className="side-nav" aria-label="Secciones">{nav.map(n => <button key={n.id} className={page === n.id ? 'side-item on' : 'side-item'} aria-current={page === n.id ? 'page' : undefined} onClick={() => go(n.id)}><DuoIcon name={n.icon} size={32} />{n.label}{live[n.id] && <i className="live-dot" aria-label="en curso" />}</button>)}</nav>
       {pill()}
     </aside>

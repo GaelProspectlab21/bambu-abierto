@@ -1,4 +1,5 @@
 import { LACA, LacaDefs, Brillo, HojaLaca, hoja, hojaLuz, useLaca } from './Laca'
+import { NOMBRE_CAJA, NOMBRE_HOJA, NOMBRE_HOJA_LUZ, NOMBRE_LABIO, NOMBRE_LETRAS } from './nombreTrazos'
 
 /**
  * El sistema de marca de Bambú en una pieza (v14, Caña viva). Ver docs/SISTEMA.md.
@@ -57,12 +58,16 @@ export function LogoArt({ size = 512, cuadrado = false }: { size?: number; cuadr
 }
 
 /**
- * El nombre: "bamb" en Fraunces SOFT y la tilde de la ú es la hoja canónica (idea de Ricardo con la
- * letra de Gael). En HTML para que use la fuente ya cargada; el lector de pantalla oye "bambú".
+ * El nombre (1-dic): las letras de Ricardo rehechas en vector. "bambú" verde y redondo (Nunito en su
+ * peso máximo), la hoja canónica por tilde y el labio sólido de los botones abajo. Los trazos salen de
+ * scripts/letras_nombre.py; los colores, de bambu.css. Mide 1.15em de alto: lo crece el font-size del padre.
  */
 export function Nombre({ className = '' }: { className?: string }) {
-  const { g, u } = useLaca('nom')
-  return <span className={`d-nombre ${className}`} role="img" aria-label="bambú">
-    <span aria-hidden="true">bamb</span><span className="d-nombre-u" aria-hidden="true">u<svg viewBox="0 0 26 22" className="d-nombre-hoja"><LacaDefs g={g} /><HojaLaca d={hoja(3, 19, 1.1)} luz={hojaLuz(3, 19, 1.1)} u={u} /></svg></span>
-  </span>
+  const [, , w, h] = NOMBRE_CAJA.split(' ')
+  return <svg className={`d-nombre ${className}`} viewBox={NOMBRE_CAJA} style={{ aspectRatio: `${w} / ${h}` }} role="img" aria-label="bambú">
+    <g className="d-nombre-labio" transform={`translate(0 ${NOMBRE_LABIO})`}><path d={NOMBRE_LETRAS} /><path d={NOMBRE_HOJA} /></g>
+    <path className="d-nombre-letras" d={NOMBRE_LETRAS} />
+    <path className="d-nombre-letras" d={NOMBRE_HOJA} />
+    <path className="d-nombre-luz" d={NOMBRE_HOJA_LUZ} />
+  </svg>
 }

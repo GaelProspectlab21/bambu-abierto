@@ -48,23 +48,37 @@ svg.brote-art.laca { animation: none; overflow: visible; }
 @keyframes l-sombra { 32% { transform: scale(.68); opacity: .14; } }
 .brote-btn:active svg.brote-art.laca { transform: none; }
 
-/* ---------- El entrenador ---------- */
-svg.tallo-art.laca { animation: none; overflow: visible; }
-.laca :is(.t-todo, .t-brazo, .t-cinta) { transform-box: view-box; }
-.laca .t-todo { transform-origin: 100px 186px; animation: l-respira var(--d-respira-t) ease-in-out infinite; }
-.laca .t-brazo-i { transform-origin: 74px 106px; }
-.laca .t-brazo-d { transform-origin: 126px 106px; }
-.laca .t-cinta { transform-origin: 68px 58px; animation: l-banda 1.9s ease-in-out infinite; }
-.laca.pose-flex .t-brazo-i { animation: l-flex-i 1.6s ease-in-out infinite; }
-.laca.pose-flex .t-brazo-d { animation: l-flex-d 1.6s ease-in-out infinite; }
-@keyframes l-flex-i { 50% { transform: rotate(-6deg); } }
-@keyframes l-flex-d { 50% { transform: rotate(6deg); } }
-.laca.pose-cheer .t-brazo-i { animation: l-flex-d .7s ease-in-out infinite alternate; }
-.laca.pose-cheer .t-brazo-d { animation: l-flex-i .7s ease-in-out infinite alternate; }
-.laca.pose-cheer .t-todo { animation: l-brinco 1.5s ease-in-out infinite; }
-.laca.pose-coach .t-brazo-d { animation: l-flex-d 2.4s ease-in-out infinite; }
-.laca.pose-ok .t-brazo-d { animation: l-flex-i 2s ease-in-out infinite; }
-.laca.pose-rest .t-todo { animation-duration: 5.4s; }
+/* ---------- El entrenador (Tallo 3D de Ricardo, en capas; TalloArt.tsx) ---------- */
+svg.tallo-3d { display: block; overflow: visible; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tallo-3d * { transform-box: view-box; }
+.tallo-3d :is(.t3-todo, .t3-respira) { transform-origin: 300px 595px; }
+/* Más energía, respira más rápido (Retos pasa .9; Entrenar, .6). */
+.tallo-3d .t3-respira { animation: t3-respira calc(var(--d-respira-t) * (1.3 - var(--energia, .6) * .5)) ease-in-out infinite; }
+.tallo-3d .t3-sombra { transform-origin: 300px 588px; animation: t3-sombra var(--d-respira-t) ease-in-out infinite; }
+.tallo-3d .t3-brote { animation: t3-mece 3.8s ease-in-out infinite; }
+.tallo-3d .t3-parpado { transform: scaleY(0); animation: t3-parpado 4.6s ease-in-out infinite; }
+.tallo-3d .t3-parpado + .t3-parpado { animation-delay: .03s; }
+.tallo-3d.pose-flex .t3-izq { animation: t3-gira-2 1.5s ease-in-out infinite; }
+.tallo-3d.pose-flex .t3-der { animation: t3-gira-menos-2 1.5s ease-in-out infinite; }
+.tallo-3d.pose-cheer .t3-izq { animation: t3-gira-menos-4 .9s ease-in-out infinite; }
+.tallo-3d.pose-cheer .t3-der { animation: t3-gira-4 .9s ease-in-out .15s infinite; }
+.tallo-3d.pose-coach .t3-der { animation: t3-gira-menos-3 1.2s ease-in-out infinite; }
+.tallo-3d.pose-ok .t3-izq { animation: t3-gira-menos-7 1.4s ease-in-out infinite; }
+.tallo-3d.pose-rest .t3-respira { animation-duration: 5.4s; }
+.tallo-3d.salta .t3-todo { animation: t3-salto .7s cubic-bezier(.3, .7, .3, 1) 1; }
+.tallo-3d.salta .t3-sombra { animation: t3-sombra-salto .7s cubic-bezier(.3, .7, .3, 1) 1; }
+@keyframes t3-respira { 50% { transform: scale(.982, 1.03); } }
+@keyframes t3-sombra { 50% { transform: scale(.92); opacity: .2; } }
+@keyframes t3-mece { 0%, 100% { transform: skewX(2.6deg); } 50% { transform: skewX(-2.6deg); } }
+@keyframes t3-parpado { 0%, 90%, 100% { transform: scaleY(0); } 93%, 95% { transform: scaleY(1); } }
+@keyframes t3-gira-2 { 50% { transform: rotate(2deg); } }
+@keyframes t3-gira-menos-2 { 50% { transform: rotate(-2deg); } }
+@keyframes t3-gira-4 { 50% { transform: rotate(4deg); } }
+@keyframes t3-gira-menos-4 { 50% { transform: rotate(-4deg); } }
+@keyframes t3-gira-menos-3 { 50% { transform: rotate(-3deg); } }
+@keyframes t3-gira-menos-7 { 50% { transform: rotate(-7deg); } }
+@keyframes t3-salto { 20% { transform: translateY(8px) scale(1.02, .975); } 48% { transform: translateY(-66px) scale(.995, 1.015); } 72% { transform: translateY(0) scale(1.015, .985); } 86% { transform: translateY(-8px); } }
+@keyframes t3-sombra-salto { 48% { transform: scale(.7); opacity: .14; } 72% { transform: scale(1.05); opacity: .28; } }
 
 /* ---------- La interfaz ---------- */
 /* Crece por nudos */
@@ -84,6 +98,6 @@ svg.tallo-art.laca { animation: none; overflow: visible; }
 .d-btn:not(:active) { transition: transform var(--d-resorte-brote-t) var(--d-resorte-brote), box-shadow var(--d-t-toque) ease, background-color var(--d-t-cambio) ease; }
 
 @media (prefers-reduced-motion: reduce) {
-  .laca *, .crece, .crece-nudos > *, .nudo-pop, .hoja-cae { animation: none !important; }
+  .laca *, .tallo-3d *, .crece, .crece-nudos > *, .nudo-pop, .hoja-cae { animation: none !important; }
   .hoja-cae { opacity: 0; }
 }
