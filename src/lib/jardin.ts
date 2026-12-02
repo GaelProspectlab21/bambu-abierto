@@ -1,9 +1,25 @@
-import { activeHabits, dateKey, type AppData, type HabitDef } from './model'
+import { activeHabits, dateKey, modulesOf, type AppData, type HabitDef } from './model'
 import { realReading } from './progress'
-import { routineFor, routineProgress } from './rutina'
-import { walkDone } from './cardio'
+import { routineFor, routineProgress, usesCoach } from './rutina'
+import { walkDone, walkProgress } from './cardio'
+import { anillosDe, cuerpoAplica } from './anillos'
+import { porDatos } from './memo'
 
 export const GOOD = 0.8
+
+/**
+ * La racha (la flama de arriba): días en que cerraste al menos un círculo POR ALGO QUE HICISTE. Decisión de
+ * Gael del 1-dic (issue #6): antes pedía el 80% de todo el día y con 220 días seguidos leyendo marcaba 0.
+ * Cuerpo cerrado por descanso no suma (eso lo cubre el comodín). Con el coach, los días pasados no tienen
+ * plan guardado y Cuerpo saldría cerrado todos: ahí cuenta si entrenaste o caminaste. El 80% sigue dando su XP.
+ */
+export function rachaOn(data: AppData, day: string): boolean {
+  const a = anillosDe(data, day)
+  if ((a.mente ?? 0) >= 1 || (a.alma ?? 0) >= 1) return true
+  if (!modulesOf(data.settings).training && !data.settings.walkDaily) return false
+  if (usesCoach(data)) return data.sets.some(s => s.day === day) || (!!data.settings.walkDaily && walkProgress(data, day) >= 1)
+  return a.cuerpo >= 1 && cuerpoAplica(data, day)
+}
 export const WAKE_PREFIX = 'Despertar:'
 
 export function shiftDay(day: string, n: number): string {
@@ -25,7 +41,8 @@ export function tasksFor(data: AppData, day: string) {
 }
 
 export type DayScore = { day: string; done: number; total: number; pct: number; trained: number | null }
-export function dayScore(data: AppData, day: string): DayScore {
+// Caché por objeto de datos (memo.ts): el jardín, la flama, Brote y el widget piden el mismo día varias veces.
+export const dayScore = porDatos((data: AppData, day: string): DayScore => {
   const habits = activeHabits(data.settings)
   let done = habits.filter(h => habitOn(data, h, day)).length
   let total = habits.length
@@ -49,7 +66,7 @@ export function dayScore(data: AppData, day: string): DayScore {
     if (data.reading.some(r => r.day === day && realReading(r))) done += 1
   }
   return { day, done, total, pct: total ? Math.min(1, done / total) : 0, trained }
-}
+})
 
 export function stage(pct: number): 0 | 1 | 2 | 3 | 4 {
   if (pct <= 0) return 0
@@ -69,17 +86,17 @@ export function firstDay(data: AppData, today: string): string {
 
 export type GardenStats = { current: number; best: number; week: number; month: number; perfect: number; trainings: number; started: string; frozen: string[]; freezeWeek: string | null }
 const mondayKey = (d: string) => shiftDay(d, -((new Date(`${d}T12:00:00`).getDay() + 6) % 7))
-export function gardenStats(data: AppData, today = dateKey()): GardenStats {
+export function gardenStats(data: AppData, today = dateKey()): GardenStats { return jardinDe(data, today) }
+const jardinDe = porDatos((data: AppData, today: string): GardenStats => {
   const start = firstDay(data, today)
   const good = new Set<string>()
   const frozen: string[] = []
   const used = new Set<string>()
   let perfect = 0
   for (let d = start, i = 0; d <= today && i < 800; d = shiftDay(d, 1), i++) {
-    const sc = dayScore(data, d)
-    if (sc.pct >= GOOD) good.add(d)
+    if (rachaOn(data, d)) good.add(d)
     else if (d < today && !used.has(mondayKey(d))) { used.add(mondayKey(d)); frozen.push(d) }
-    if (sc.pct >= 1) perfect++
+    if (dayScore(data, d).pct >= 1) perfect++
   }
   const keep = new Set([...good, ...frozen])
   let current = 0
@@ -100,7 +117,7 @@ export function gardenStats(data: AppData, today = dateKey()): GardenStats {
   const month = `${today.slice(0, 7)}-01`
   const trainings = new Set(data.sets.filter(s => s.day >= month && s.day <= today).map(s => s.day)).size
   return { current: st.current, best: st.best, week: avg(monday), month: avg(month), perfect, trainings, started: start, frozen, freezeWeek }
-}
+})
 
 export function habitFrequency(data: AppData, habit: HabitDef, today: string, days = 28): { marks: boolean[]; pct: number } {
   const marks = Array.from({ length: days }, (_, i) => habitOn(data, habit, shiftDay(today, i - days + 1)))
