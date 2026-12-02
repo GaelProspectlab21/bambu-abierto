@@ -1,6 +1,6 @@
 # Caña viva: el sistema de marca y animación de Bambú (v14, 30-nov-2026)
 
-Una regla manda: **todo sale de la caña**. Un segmento de bambú cortado a machete, con su nudo, su labio abajo y la banda de brasa. El logo, Brote, el entrenador y los festejos se arman con esa pieza y se pintan con **laca**.
+Una regla manda: **todo sale de la caña**. Un segmento de bambú cortado a machete, con su nudo, su labio abajo y la banda de brasa. El logo, Brote y los festejos se arman con esa pieza y se pintan con **laca**. La excepción es el entrenador (1-dic): es el Tallo 3D de Ricardo, otro personaje a propósito.
 
 Lo que dice este documento vive en código: material en `src/Laca.tsx`, la caña en `src/Cana.tsx`, Brote en `src/BroteArt.tsx`, el entrenador en `src/TalloArt.tsx`, el movimiento en `src/laca.css`, tiempos y colores en `src/tokens.css`. Si el código y este texto no coinciden, manda el código y se corrige el texto. Deck con la investigación: "Bambú · Caña viva" en Claude.
 
@@ -32,12 +32,12 @@ Cada dibujo lleva sus propios degradados con `useLaca()`: si dos dibujos compart
 ## 2. El elenco
 
 - **Brote**: la caña con cara (cejas y ojos, nunca cachetes), brazos de hoja y piecitos. Siete ánimos: listo, ánimo, orgulloso, calma, sueño, susto y sin señal. El ánimo lo decide lo que hiciste, nunca el azar.
-- **El entrenador**: la caña adulta, dos tramos, la banda como cinta de sudor y brazos musculosos de caña. Cinco poses: silbato, bíceps, toalla, festeja y pulgar arriba. La pose la decide el coach.
+- **El entrenador** (1-dic): el Tallo musculoso en 3D de Ricardo, imágenes en capas (`public/img/tallo/capas`: cuerpo, brote de la cabeza y brazos). Respira, mece el brote, mueve los brazos según la pose, parpadea y brinca al tocarlo (`laca.css`, bloque "El entrenador"). Cinco poses: silbato, bíceps, toalla, festeja y pulgar arriba. La pose la decide el coach. Así no se confunde con Brote.
 - Los dos son **muñecos de papel**: cada pieza gira en su pivote y nada gira en 3D. Las capas que se mueven tienen clase (`b-cuerpo`, `b-brazo-i`, `t-brazo-d`, etc.).
 
 ## 3. El logo y el nombre
 
-La caña alta frente al sol, en laca, sobre fondo noche. El nombre "bambú" va en Fraunces SOFT y la tilde de la ú es la hoja canónica (`<Nombre />`). Archivos: `scripts/dibuja_marca.cjs` y `scripts/iconos.cjs`. Si cambias el ícono, sube el número de `apple-touch-icon-vN.png` o el iPhone sigue mostrando el viejo.
+La caña alta frente al sol, en laca, sobre fondo noche. El nombre "bambú" (1-dic) son las letras de Ricardo rehechas en vector: Nunito en su peso máximo, la hoja canónica por tilde y el labio sólido abajo, en `--d-green` (`<Nombre />`, trazos generados por `scripts/letras_nombre.py`). En la barra lateral de compu va solo, sin el ícono. Archivos: `scripts/dibuja_marca.cjs` y `scripts/iconos.cjs`. Si cambias el ícono, sube el número de `apple-touch-icon-vN.png` o el iPhone sigue mostrando el viejo.
 
 ## 4. Color y letra
 

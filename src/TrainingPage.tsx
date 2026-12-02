@@ -87,7 +87,7 @@ function TodayTab({ data, commit, onMessage }: Props) {
       : <>
         <div className={`d-hero ${plan.urgent ? 'red' : 'campo'}`}>
           <div className="d-hero-text"><p>Tu plan de hoy</p><h1>{ya ? plan.title.replace(/\.$/, '') : DIA[plan.kind]}</h1><span>{linea}</span></div>
-          <TalloArt pose={plan.urgent || plan.kind === 'descanso' ? 'rest' : ya ? 'cheer' : 'coach'} size={112} />
+          <TalloArt pose={plan.urgent || plan.kind === 'descanso' ? 'rest' : ya ? 'cheer' : 'coach'} size={136} />
         </div>
         {!plan.urgent && <div className="pagina-cta">
           {workout ? <><button type="button" className="d-btn green wide" onClick={() => setList(false)} disabled={!fitted.items.length}>Seguir sesión · {mmss((now - workout.startedAt) / 1000)}</button><button type="button" className="d-link" onClick={endWorkout}>Terminar sesión</button></>

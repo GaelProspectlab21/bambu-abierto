@@ -13,19 +13,22 @@
 .barra-orden small { color: var(--d-dim); font-weight: 700; }
 .barra-orden .d-btn { min-height: 44px; padding-inline: 14px; }
 
-/* ---------- El nombre: bamb + u con la hoja por tilde ---------- */
-.d-nombre { display: inline-flex; align-items: baseline; font-family: var(--title); font-weight: 750; letter-spacing: -.01em; line-height: 1; }
-.d-nombre-u { position: relative; display: inline-block; }
-.d-nombre-hoja { position: absolute; left: 50%; top: -.38em; width: .62em; height: .52em; transform: translateX(-38%); overflow: visible; }
-
 /* ---------- Finanzas ---------- */
 .fin { display: grid; gap: 14px; }
-.fin-cabeza { display: grid; gap: 12px; padding: 16px; border-radius: var(--d-radius-l); background: var(--d-bg); border: 2px solid var(--d-line); box-shadow: 0 4px 0 var(--d-line); }
-.fin-mes { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center; }
-.fin-mes h1 { margin: 0; font: 700 var(--d-fs-4) var(--title); text-transform: capitalize; }
-.fin-mes .d-x { width: 48px; height: 48px; font-size: 26px; }
+/* Lo primero: cuánto tienes (idea de Ricardo). Tarjeta, no verde sólido: el verde es para "Anotar gasto". */
+.fin-tienes { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 18px 20px; border-radius: var(--d-radius-l); background: var(--d-bg); border: 2px solid var(--d-line); box-shadow: 0 4px 0 var(--d-line); }
+.fin-tienes h1 { display: grid; gap: 2px; margin: 0; font: 700 var(--d-fs-7) var(--title); font-variant-numeric: tabular-nums; line-height: 1.05; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.fin-tienes h1 small { font: 800 var(--d-fs-2) var(--text); letter-spacing: 0; color: var(--d-dim); }
+.fin-tienes p { margin: 6px 0 0; color: var(--d-dim); font-weight: 700; }
+.fin-mes { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; text-align: center; }
+.fin-mes h2 { margin: 0; font: 700 clamp(16px, 5.2vw, var(--d-fs-4)) var(--title); text-transform: capitalize; white-space: nowrap; }
+.fin-mes .d-x { width: 44px; height: 44px; font-size: 26px; }
 .fin-mes .d-x:disabled { opacity: .3; }
-.fin-tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center; }
+.fin-mescard { gap: 12px; }
+.fin-sub { margin: 4px 0 0; font-size: var(--d-fs-2); font-weight: 900; color: var(--d-dim); }
+.fin-topes-link { justify-self: start; }
+.fin-tres { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; text-align: center; }
+.fin-tres b.mas { color: var(--d-green); }
 .fin-tres.chico { margin-bottom: 6px; }
 .fin-tres div { display: grid; gap: 2px; min-width: 0; }
 .fin-tres small { color: var(--d-dim); font-weight: 800; font-size: var(--d-fs-1); }
@@ -40,8 +43,23 @@
 .fin-fav b { font-variant-numeric: tabular-nums; color: var(--d-gold); }
 .fin-fav.ingreso b { color: var(--d-green); }
 .fin-fav:active { transform: translateY(3px); box-shadow: none; }
-.fin-tabs { overflow-x: auto; }
-.fin-tabs button { white-space: nowrap; }
+.fin-favs-tit { flex-basis: 100%; color: var(--d-dim); font-weight: 800; font-size: var(--d-fs-1); }
+/* Tu meta: barra dorada (el dorado se gana) y "Aparté" para sumarle. */
+.fin-meta + .fin-meta { padding-top: 10px; border-top: 2px solid var(--d-line); }
+.fin-meta-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.fin-meta-head b { min-width: 0; overflow-wrap: break-word; font-size: var(--d-fs-3); }
+.fin-meta-head span { font: 700 var(--d-fs-4) var(--title); color: var(--d-gold); font-variant-numeric: tabular-nums; }
+.fin-meta-pie { display: grid; grid-template-columns: auto auto; justify-content: space-between; align-items: center; gap: 8px 10px; }
+.fin-meta-pie small { grid-column: 1 / -1; }
+.fin-meta-pie small { color: var(--d-dim); font-weight: 700; }
+.fin-meta-pie .d-btn { min-height: 44px; padding-inline: 14px; }
+/* Movimientos: inicial con el color de su categoría. */
+.fin-movs { gap: 4px; }
+.fin-movs h2 { margin-bottom: 4px; }
+.fin-movs .d-link { justify-self: start; margin-top: 6px; }
+.fin-ini { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: color-mix(in oklab, var(--c) 22%, var(--d-bg)); color: var(--c); font-style: normal; font-weight: 900; }
+.fin-cuenta { grid-template-columns: auto minmax(0, 1fr) auto; }
+.fin-cuenta > span:nth-child(2) { display: grid; min-width: 0; overflow-wrap: break-word; }
 .fin-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 10px 0; border-top: 2px solid var(--d-line); }
 .fin-fila:first-of-type { border-top: 0; }
 .fin-fila > span:first-child { display: grid; min-width: 0; overflow-wrap: break-word; }
@@ -51,17 +69,17 @@
 .fin-monto { font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fin-monto.ingreso { color: var(--d-green); }
 .fin-dias { display: grid; gap: 12px; }
-.fin-dia { padding: 12px 14px; gap: 0; }
+.fin-dia { display: grid; padding: 8px 0 0; }
 .fin-dia-head { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 6px; border-bottom: 2px solid var(--d-line); }
 .fin-dia-head h3 { margin: 0; font-size: var(--d-fs-2); font-weight: 900; color: var(--d-dim); text-transform: capitalize; }
 .fin-dia-head span { font-weight: 900; font-variant-numeric: tabular-nums; }
 .fin-dia-head span.mas { color: var(--d-green); }
-.fin-mov { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 0; border: 0; border-bottom: 2px solid var(--d-line); background: none; color: inherit; font: inherit; text-align: left; }
+.fin-mov { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 0; border: 0; border-bottom: 2px solid var(--d-line); background: none; color: inherit; font: inherit; text-align: left; }
 .fin-mov:last-child { border-bottom: 0; }
-.fin-mov > span:first-child { display: grid; min-width: 0; overflow-wrap: break-word; }
+.fin-mov > span:nth-child(2) { display: grid; min-width: 0; overflow-wrap: break-word; }
 .fin-barras, .fin-topes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .fin-barras li { display: grid; grid-template-columns: minmax(80px, 30%) 1fr auto; align-items: center; gap: 10px; font-weight: 800; }
-.fin-barras i { height: 12px; border-radius: 6px; background: var(--d-gold); transform-origin: left; animation: l-crece-x var(--d-resorte-brote-t) var(--d-resorte-brote) both; }
+.fin-barras i { height: 12px; border-radius: 6px; background: var(--c, var(--d-gold)); transform-origin: left; animation: l-crece-x var(--d-resorte-brote-t) var(--d-resorte-brote) both; }
 .fin-barras b, .fin-topes small { font-variant-numeric: tabular-nums; }
 .fin-topes li { display: grid; grid-template-columns: minmax(80px, 30%) 1fr; gap: 4px 10px; align-items: center; font-weight: 800; }
 .fin-topes small { grid-column: 2; color: var(--d-dim); }

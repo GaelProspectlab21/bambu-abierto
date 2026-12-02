@@ -46,8 +46,9 @@ async function mide(page, nombre) {
     for (const el of document.querySelectorAll('body *')) {
       const b = el.getBoundingClientRect(), s = getComputedStyle(el)
       if (!b.width || s.visibility === 'hidden' || s.display === 'none') continue
-      let recortado = false
-      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') { recortado = true; break }
+      // Lo invisible no cuenta: el switch de haptic.ts vive a propósito en -100 px con opacidad 0.
+      let recortado = s.opacity === '0'
+      for (let p = el.parentElement; p && p !== document.body && !recortado; p = p.parentElement) { const ps = getComputedStyle(p); if (ps.overflowX !== 'visible' || ps.opacity === '0') recortado = true }
       if (!recortado && (b.right > vw + 1 || b.left < -1)) malos.push(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} ${Math.round(b.left)}..${Math.round(b.right)}`)
     }
     return malos.slice(0, 5)
@@ -66,10 +67,13 @@ for (const ancho of [390, 320]) {
   const foto = async (n, completo = true) => { await page.waitForTimeout(700); await mide(page, `${n} ${ancho}`); await page.screenshot({ path: join(out, `${n}-${ancho}.png`), fullPage: completo }) }
   const ir = async s => { await page.goto(`http://127.0.0.1:5182/?ir=${s}`); await page.waitForSelector('.d-page', { timeout: 15000 }) }
   await ir('finanzas'); await foto('finanzas')
-  await page.getByRole('button', { name: 'Anotar gasto' }).click(); await page.getByRole('button', { name: '4' }).click(); await page.getByRole('button', { name: '5' }).click(); await foto('anotar', false)
-  await page.keyboard.press('Escape'); await page.goto('http://127.0.0.1:5182/?ir=finanzas'); await page.waitForSelector('.fin-tabs')
-  await page.getByRole('tab', { name: 'Resumen' }).click(); await foto('finanzas-resumen')
-  await page.getByRole('tab', { name: 'Fijos y deudas' }).click(); await foto('finanzas-fijos')
+  await page.getByRole('button', { name: 'Anotar gasto' }).click(); await page.getByRole('button', { name: '4', exact: true }).click(); await page.getByRole('button', { name: '5', exact: true }).click(); await foto('anotar', false)
+  await page.keyboard.press('Escape'); await page.goto('http://127.0.0.1:5182/?ir=finanzas'); await page.waitForSelector('.fin-tienes')
+  if (!/Tienes\s*\$262/.test(await page.locator('.fin-tienes h1').innerText())) fallas.push(`${ancho}: la cabecera no dice Tienes $262`)
+  await page.getByRole('button', { name: 'Aparté' }).click(); await page.getByLabel('Cuánto apartaste').fill('100'); await page.getByRole('button', { name: 'Guardar' }).click()
+  await page.waitForTimeout(500)
+  if (!/26%/.test(await page.locator('.fin-meta-head').first().innerText())) fallas.push(`${ancho}: apartar $100 no subió la meta a 26%`)
+  await foto('finanzas-meta')
   await ir('hoy'); await page.waitForTimeout(800); for (const x of await page.locator('.d-scrim .d-x').all()) await x.click().catch(() => undefined); await page.getByRole('button', { name: 'Más secciones' }).click(); await foto('mas', false)
   await ir('ajustes'); await page.locator('#tu-barra').scrollIntoViewIfNeeded(); await foto('ajustes-barra', false)
   await ir('entrenar'); await foto('entrenar')

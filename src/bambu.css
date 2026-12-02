@@ -253,8 +253,13 @@
   .d-unit2.today .d-anillos-ley span, .d-unit2.today .d-anillos-ley b { font-size: 13px; }
 }
 
-/* v11.1: el nombre va en la serif de la app (Fraunces), no en una imagen redonda tipo Duolingo. */
-.d-auth-nombre { font-family: var(--title); font-weight: 700; font-size: 30px; letter-spacing: -.01em; color: var(--d-ink); line-height: 1; }
+/* 1-dic: el nombre son las letras de Ricardo en vector (Cana.tsx, Nombre). Lo que lo separa de
+   Duolingo: nuestro verde (nunca el suyo), la hoja por tilde y el labio sólido. Crece con el font-size. */
+.d-nombre { display: block; height: 1.15em; width: auto; flex: none; overflow: visible; }
+.d-nombre-labio { fill: var(--d-green-lip); }
+.d-nombre-letras { fill: var(--d-green); }
+.d-nombre-luz { fill: var(--d-green-ink); }
+.d-auth-nombre { font-size: 34px; }
 .d-auth-brand img { border-radius: 11px; }
 .tallo-art { display: block; width: 150px; height: 150px; }
 
@@ -354,9 +359,8 @@
 .d-mascot .brote-art { width: 112px; height: 112px; }
 @media (max-width: 420px) { .d-mascot { width: 112px; } .d-mascot .brote-art { width: 100px; height: 100px; } .d-hero > .brote-art { width: 88px; height: 88px; } }
 
-/* v11.3: la marca en todos lados igual: ícono crema + nombre en Fraunces. */
-.d-shell .side .brand { font-family: var(--title); font-weight: 700; font-size: 28px; color: var(--d-ink); letter-spacing: -.01em; gap: 10px; }
-.d-shell .side .brand img { border-radius: 10px; flex: none; }
+/* 1-dic: arriba a la izquierda solo van las letras; el ícono a 38 px se volvía mancha. */
+.d-shell .side .brand { font-size: 34px; padding: 6px 12px 14px; }
 /* v11.3: a 320 px los dos botones de Privacidad empujaban la tarjeta fuera de la pantalla. */
 .d-row2 { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 .d-row2 > .d-btn { min-width: 0; white-space: normal; }
