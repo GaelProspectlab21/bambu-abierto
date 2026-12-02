@@ -1,5 +1,5 @@
 import { activeHabits, dateKey, type AppData } from './model'
-import { dayScore, firstDay, gardenStats, GOOD, habitOn, shiftDay } from './jardin'
+import { dayScore, firstDay, gardenStats, GOOD, habitOn, rachaOn, shiftDay } from './jardin'
 import { clockOf, lockActive, planOf, routineFor, routineProgress } from './rutina'
 import { deporteXpOn } from './deportes'
 import { realReading } from './progress'
@@ -61,7 +61,7 @@ export function broteLine(data: AppData, now = Date.now(), pasos?: { done: numbe
   const name = data.profile.name || ''
   if (score.total > 0 && score.pct >= 1) return { mood: 'orgulloso', text: `¡Día completo${name ? `, ${name}` : ''}! Tu bambú está en flor.` }
   if (lockActive(data, today, clockOf(now))) return { mood: 'susto', text: '¡Ya pasó tu hora! Entrena y tus redes se desbloquean.' }
-  if (streak > 0 && score.pct < GOOD && hour >= 18) return { mood: 'susto', text: `¡Cuida tu racha de ${streak} ${streak === 1 ? 'día' : 'días'}! Te falta poco.` }
+  if (streak > 0 && !rachaOn(data, today) && hour >= 18) return { mood: 'susto', text: `¡Cuida tu racha de ${streak} ${streak === 1 ? 'día' : 'días'}! Te falta poco.` }
   if (hour < 12 && bed && !habitOn(data, bed, today)) return { mood: 'animo', text: '¡Buenos días! Tiende tu cama y toca la etiqueta.' }
   if (rt && !trained && plan.lock) return { mood: 'animo', text: `Hoy toca ${rt.title.toLowerCase()}. Antes de las ${plan.deadline}.` }
   if (score.done === 0) return { mood: 'calma', text: 'Empieza por uno. El primero es el que más cuesta.' }

@@ -1181,7 +1181,7 @@ function applyRecords(data, rows) {
 	return next;
 }
 // src/lib/progress.ts
-function shiftDay(day, count) {
+function shiftDay$1(day, count) {
 	const value = /* @__PURE__ */ new Date(`${day}T12:00:00`);
 	value.setDate(value.getDate() + count);
 	return dateKey(value);
@@ -1193,15 +1193,15 @@ function streak(dates, today = dateKey()) {
 	const days = [...new Set(dates)].filter((day) => day <= today).sort();
 	let best = 0, run = 0;
 	days.forEach((day, i) => {
-		run = i && shiftDay(days[i - 1], 1) === day ? run + 1 : 1;
+		run = i && shiftDay$1(days[i - 1], 1) === day ? run + 1 : 1;
 		best = Math.max(best, run);
 	});
 	const set = new Set(days);
-	let anchor = set.has(today) ? today : shiftDay(today, -1);
+	let anchor = set.has(today) ? today : shiftDay$1(today, -1);
 	let current = 0;
 	while (set.has(anchor)) {
 		current++;
-		anchor = shiftDay(anchor, -1);
+		anchor = shiftDay$1(anchor, -1);
 	}
 	return {
 		current,
@@ -2671,24 +2671,24 @@ function todayPlan(data, now = Date.now()) {
 		summary: "Dos series por ejercicio. La primera a 1 o 2 del fallo; la última hasta que la técnica se rompa."
 	};
 }
-function avg(values) {
+function avg$1(values) {
 	return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
 }
 function massPlan(data, today = dateKey()) {
 	const weights = data.body.filter((b) => b.weightKg).sort((a, b) => a.day.localeCompare(b.day));
 	const inRange = (from, to) => weights.filter((b) => b.day > shift(today, -from) && b.day <= shift(today, -to)).map((b) => b.weightKg);
-	const weekAvg = avg(inRange(7, 0));
-	const prevAvg = avg(inRange(14, 7));
-	const monthAgo = avg(inRange(35, 28));
+	const weekAvg = avg$1(inRange(7, 0));
+	const prevAvg = avg$1(inRange(14, 7));
+	const monthAgo = avg$1(inRange(35, 28));
 	const weight = weights[weights.length - 1]?.weightKg ?? null;
 	const monthPct = weekAvg && monthAgo ? Math.round((weekAvg / monthAgo - 1) * 1e3) / 10 : null;
 	const proteinGrams = weight ? Math.round(weight * 1.6) : null;
 	const last7 = data.checkins.filter((c) => c.day > shift(today, -7));
-	const mealsAvg = avg([.../* @__PURE__ */ new Set([...last7.map((c) => c.day), ...data.meals.filter((m) => m.day > shift(today, -7) && m.day <= today).map((m) => m.day)])].flatMap((d) => {
+	const mealsAvg = avg$1([.../* @__PURE__ */ new Set([...last7.map((c) => c.day), ...data.meals.filter((m) => m.day > shift(today, -7) && m.day <= today).map((m) => m.day)])].flatMap((d) => {
 		const n = proteinMealsOn(data, d);
 		return n === void 0 ? [] : [n];
 	}));
-	const sleepAvg = avg(last7.flatMap((c) => c.sleepHours === void 0 ? [] : [c.sleepHours]));
+	const sleepAvg = avg$1(last7.flatMap((c) => c.sleepHours === void 0 ? [] : [c.sleepHours]));
 	const lastPhotos = [...data.body].filter((b) => b.photos).sort((a, b) => b.day.localeCompare(a.day))[0]?.day ?? null;
 	const photosDue = !lastPhotos || lastPhotos <= shift(today, -30);
 	let status = "sin-datos";
@@ -3226,7 +3226,669 @@ function clockOf(now) {
 function plural(n, one, many) {
 	return `${n} ${n === 1 ? one : many}`;
 }
-// src/lib/jardin.ts
+// src/lib/bible.ts
+var BOOKS = [
+	{
+		id: 1,
+		name: "Génesis",
+		testament: "AT",
+		chapters: 50
+	},
+	{
+		id: 2,
+		name: "Éxodo",
+		testament: "AT",
+		chapters: 40
+	},
+	{
+		id: 3,
+		name: "Levítico",
+		testament: "AT",
+		chapters: 27
+	},
+	{
+		id: 4,
+		name: "Números",
+		testament: "AT",
+		chapters: 36
+	},
+	{
+		id: 5,
+		name: "Deuteronomio",
+		testament: "AT",
+		chapters: 34
+	},
+	{
+		id: 6,
+		name: "Josué",
+		testament: "AT",
+		chapters: 24
+	},
+	{
+		id: 7,
+		name: "Jueces",
+		testament: "AT",
+		chapters: 21
+	},
+	{
+		id: 8,
+		name: "Rut",
+		testament: "AT",
+		chapters: 4
+	},
+	{
+		id: 9,
+		name: "1 Samuel",
+		testament: "AT",
+		chapters: 31
+	},
+	{
+		id: 10,
+		name: "2 Samuel",
+		testament: "AT",
+		chapters: 24
+	},
+	{
+		id: 11,
+		name: "1 Reyes",
+		testament: "AT",
+		chapters: 22
+	},
+	{
+		id: 12,
+		name: "2 Reyes",
+		testament: "AT",
+		chapters: 25
+	},
+	{
+		id: 13,
+		name: "1 Crónicas",
+		testament: "AT",
+		chapters: 29
+	},
+	{
+		id: 14,
+		name: "2 Crónicas",
+		testament: "AT",
+		chapters: 36
+	},
+	{
+		id: 15,
+		name: "Esdras",
+		testament: "AT",
+		chapters: 10
+	},
+	{
+		id: 16,
+		name: "Nehemías",
+		testament: "AT",
+		chapters: 13
+	},
+	{
+		id: 17,
+		name: "Ester",
+		testament: "AT",
+		chapters: 10
+	},
+	{
+		id: 18,
+		name: "Job",
+		testament: "AT",
+		chapters: 42
+	},
+	{
+		id: 19,
+		name: "Salmos",
+		testament: "AT",
+		chapters: 150
+	},
+	{
+		id: 20,
+		name: "Proverbios",
+		testament: "AT",
+		chapters: 31
+	},
+	{
+		id: 21,
+		name: "Eclesiastés",
+		testament: "AT",
+		chapters: 12
+	},
+	{
+		id: 22,
+		name: "Cantares",
+		testament: "AT",
+		chapters: 8
+	},
+	{
+		id: 23,
+		name: "Isaías",
+		testament: "AT",
+		chapters: 66
+	},
+	{
+		id: 24,
+		name: "Jeremías",
+		testament: "AT",
+		chapters: 52
+	},
+	{
+		id: 25,
+		name: "Lamentaciones",
+		testament: "AT",
+		chapters: 5
+	},
+	{
+		id: 26,
+		name: "Ezequiel",
+		testament: "AT",
+		chapters: 48
+	},
+	{
+		id: 27,
+		name: "Daniel",
+		testament: "AT",
+		chapters: 14
+	},
+	{
+		id: 28,
+		name: "Oseas",
+		testament: "AT",
+		chapters: 14
+	},
+	{
+		id: 29,
+		name: "Joel",
+		testament: "AT",
+		chapters: 3
+	},
+	{
+		id: 30,
+		name: "Amós",
+		testament: "AT",
+		chapters: 9
+	},
+	{
+		id: 31,
+		name: "Abdías",
+		testament: "AT",
+		chapters: 1
+	},
+	{
+		id: 32,
+		name: "Jonás",
+		testament: "AT",
+		chapters: 4
+	},
+	{
+		id: 33,
+		name: "Miqueas",
+		testament: "AT",
+		chapters: 7
+	},
+	{
+		id: 34,
+		name: "Nahúm",
+		testament: "AT",
+		chapters: 3
+	},
+	{
+		id: 35,
+		name: "Habacuc",
+		testament: "AT",
+		chapters: 3
+	},
+	{
+		id: 36,
+		name: "Sofonías",
+		testament: "AT",
+		chapters: 3
+	},
+	{
+		id: 37,
+		name: "Hageo",
+		testament: "AT",
+		chapters: 2
+	},
+	{
+		id: 38,
+		name: "Zacarías",
+		testament: "AT",
+		chapters: 14
+	},
+	{
+		id: 39,
+		name: "Malaquías",
+		testament: "AT",
+		chapters: 4
+	},
+	{
+		id: 40,
+		name: "Mateo",
+		testament: "NT",
+		chapters: 28
+	},
+	{
+		id: 41,
+		name: "Marcos",
+		testament: "NT",
+		chapters: 16
+	},
+	{
+		id: 42,
+		name: "Lucas",
+		testament: "NT",
+		chapters: 24
+	},
+	{
+		id: 43,
+		name: "Juan",
+		testament: "NT",
+		chapters: 21
+	},
+	{
+		id: 44,
+		name: "Hechos",
+		testament: "NT",
+		chapters: 28
+	},
+	{
+		id: 45,
+		name: "Romanos",
+		testament: "NT",
+		chapters: 16
+	},
+	{
+		id: 46,
+		name: "1 Corintios",
+		testament: "NT",
+		chapters: 16
+	},
+	{
+		id: 47,
+		name: "2 Corintios",
+		testament: "NT",
+		chapters: 13
+	},
+	{
+		id: 48,
+		name: "Gálatas",
+		testament: "NT",
+		chapters: 6
+	},
+	{
+		id: 49,
+		name: "Efesios",
+		testament: "NT",
+		chapters: 6
+	},
+	{
+		id: 50,
+		name: "Filipenses",
+		testament: "NT",
+		chapters: 4
+	},
+	{
+		id: 51,
+		name: "Colosenses",
+		testament: "NT",
+		chapters: 4
+	},
+	{
+		id: 52,
+		name: "1 Tesalonicenses",
+		testament: "NT",
+		chapters: 5
+	},
+	{
+		id: 53,
+		name: "2 Tesalonicenses",
+		testament: "NT",
+		chapters: 3
+	},
+	{
+		id: 54,
+		name: "1 Timoteo",
+		testament: "NT",
+		chapters: 6
+	},
+	{
+		id: 55,
+		name: "2 Timoteo",
+		testament: "NT",
+		chapters: 4
+	},
+	{
+		id: 56,
+		name: "Tito",
+		testament: "NT",
+		chapters: 3
+	},
+	{
+		id: 57,
+		name: "Filemón",
+		testament: "NT",
+		chapters: 1
+	},
+	{
+		id: 58,
+		name: "Hebreos",
+		testament: "NT",
+		chapters: 13
+	},
+	{
+		id: 59,
+		name: "Santiago",
+		testament: "NT",
+		chapters: 5
+	},
+	{
+		id: 60,
+		name: "1 Pedro",
+		testament: "NT",
+		chapters: 5
+	},
+	{
+		id: 61,
+		name: "2 Pedro",
+		testament: "NT",
+		chapters: 3
+	},
+	{
+		id: 62,
+		name: "1 Juan",
+		testament: "NT",
+		chapters: 5
+	},
+	{
+		id: 63,
+		name: "2 Juan",
+		testament: "NT",
+		chapters: 1
+	},
+	{
+		id: 64,
+		name: "3 Juan",
+		testament: "NT",
+		chapters: 1
+	},
+	{
+		id: 65,
+		name: "Judas",
+		testament: "NT",
+		chapters: 1
+	},
+	{
+		id: 66,
+		name: "Apocalipsis",
+		testament: "NT",
+		chapters: 22
+	},
+	{
+		id: 67,
+		name: "Tobías",
+		testament: "AT",
+		chapters: 14,
+		deutero: true
+	},
+	{
+		id: 68,
+		name: "Judit",
+		testament: "AT",
+		chapters: 16,
+		deutero: true
+	},
+	{
+		id: 69,
+		name: "1 Macabeos",
+		testament: "AT",
+		chapters: 16,
+		deutero: true
+	},
+	{
+		id: 70,
+		name: "2 Macabeos",
+		testament: "AT",
+		chapters: 15,
+		deutero: true
+	},
+	{
+		id: 71,
+		name: "Sabiduría",
+		testament: "AT",
+		chapters: 19,
+		deutero: true
+	},
+	{
+		id: 72,
+		name: "Eclesiástico",
+		testament: "AT",
+		chapters: 51,
+		deutero: true
+	},
+	{
+		id: 73,
+		name: "Baruc",
+		testament: "AT",
+		chapters: 6,
+		deutero: true
+	}
+];
+BOOKS.reduce((s, b) => s + b.chapters, 0);
+/** El orden de la Biblia católica: los deuterocanónicos van en su lugar, no al final. */
+var CANON = [
+	1,
+	2,
+	3,
+	4,
+	5,
+	6,
+	7,
+	8,
+	9,
+	10,
+	11,
+	12,
+	13,
+	14,
+	15,
+	16,
+	67,
+	68,
+	17,
+	69,
+	70,
+	18,
+	19,
+	20,
+	21,
+	22,
+	71,
+	72,
+	23,
+	24,
+	25,
+	73,
+	26,
+	27,
+	28,
+	29,
+	30,
+	31,
+	32,
+	33,
+	34,
+	35,
+	36,
+	37,
+	38,
+	39,
+	40,
+	41,
+	42,
+	43,
+	44,
+	45,
+	46,
+	47,
+	48,
+	49,
+	50,
+	51,
+	52,
+	53,
+	54,
+	55,
+	56,
+	57,
+	58,
+	59,
+	60,
+	61,
+	62,
+	63,
+	64,
+	65,
+	66
+];
+var ROUTE = [
+	{
+		nombre: "Jesús",
+		porQue: "el corazón de todo: quién es y qué hizo",
+		libros: [43, 41]
+	},
+	{
+		nombre: "Los orígenes",
+		porQue: "de la creación a la salida de Egipto",
+		libros: [1, 2]
+	},
+	{
+		nombre: "La historia sigue",
+		porQue: "Lucas y el nacimiento de la iglesia",
+		libros: [42, 44]
+	},
+	{
+		nombre: "Las cartas esenciales",
+		porQue: "qué significa todo lo anterior, en la práctica",
+		libros: [
+			45,
+			48,
+			49,
+			50,
+			51,
+			59
+		]
+	},
+	{
+		nombre: "Sabiduría y cantos",
+		porQue: "la poesía y el consejo de Israel",
+		libros: [
+			19,
+			20,
+			21,
+			71,
+			72,
+			18,
+			22
+		]
+	},
+	{
+		nombre: "La tierra y los reyes",
+		porQue: "Israel entra a la tierra, pide rey y se parte en dos",
+		libros: [
+			5,
+			6,
+			7,
+			8,
+			9,
+			10,
+			11,
+			12
+		]
+	},
+	{
+		nombre: "Mateo y el resto de cartas",
+		porQue: "el evangelio que ata el AT y las cartas que faltaban",
+		libros: [
+			40,
+			46,
+			47,
+			52,
+			53,
+			54,
+			55,
+			56,
+			57,
+			58,
+			60,
+			61,
+			62,
+			63,
+			64,
+			65
+		]
+	},
+	{
+		nombre: "Historias de fe",
+		porQue: "familias y pueblos que confían en Dios en tiempos difíciles",
+		libros: [
+			67,
+			68,
+			69,
+			70
+		]
+	},
+	{
+		nombre: "Los profetas mayores",
+		porQue: "las voces grandes del exilio",
+		libros: [
+			23,
+			24,
+			25,
+			73,
+			26,
+			27
+		]
+	},
+	{
+		nombre: "Los doce",
+		porQue: "los profetas menores: cortos y directos",
+		libros: [
+			28,
+			29,
+			30,
+			31,
+			32,
+			33,
+			34,
+			35,
+			36,
+			37,
+			38,
+			39
+		]
+	},
+	{
+		nombre: "La ley y el regreso",
+		porQue: "lo más denso, para cuando ya tienes ritmo",
+		libros: [
+			3,
+			4,
+			13,
+			14,
+			15,
+			16,
+			17
+		]
+	},
+	{
+		nombre: "El final",
+		porQue: "la visión que cierra el libro",
+		libros: [66]
+	}
+].flatMap((e) => e.libros);
+if (new Set(ROUTE).size !== BOOKS.length || ROUTE.length !== BOOKS.length) throw new Error("La ruta debe cubrir cada libro una vez.");
+if (new Set(CANON).size !== BOOKS.length || CANON.length !== BOOKS.length) throw new Error("El orden católico debe cubrir cada libro una vez.");
 var WAKE_PREFIX = "Despertar:";
 // src/lib/despertador.ts
 var DESP_PREFIX = "Despertador:";

@@ -2538,6 +2538,37 @@ ok('avisos de retos: te retaron, o alguien te superó después de tu marca (no s
 }
 ok('servidor después de las 6 pm: el coach decide con la hora de pared del usuario (aviso de entrenar y etiqueta del piso)')
 
+// Issue #6 (decisión de Gael, 1-dic): la flama cuenta días con al menos un círculo cerrado por algo que hiciste.
+// Antes pedía el 80% de todo el día: con 220 días seguidos leyendo, marcaba 0.
+{
+  const J = moduleOf('jardin'), Ru = moduleOf('rutina')
+  const dias = Array.from({ length: 10 }, (_, i) => `2026-11-${String(10 + i).padStart(2, '0')}`), hoy = dias[9]
+  const mods = { reading: true, bible: false, training: true, focus: true, food: false }
+  const lector = normalizeData({ ...EMPTY_DATA, profile: { name: 'G', onboardingComplete: true },
+    settings: { ...EMPTY_DATA.settings, footballDays: [], habits: [{ id: 'agua', label: 'Tomar agua', mark: 'A' }], modules: mods },
+    reading: dias.map((day, i) => ({ id: 'r' + i, day, minutes: 20, note: '' })) })
+  assert.ok(dias.every(d => J.dayScore(lector, d).pct < J.GOOD), 'con la regla vieja ningún día llegaba al 80%')
+  assert.equal(J.gardenStats(lector, hoy).current, 10, 'leer diario prende la flama diario')
+  const sinLeerUnDia = { ...lector, reading: lector.reading.filter(r => r.day !== dias[5]) }
+  assert.deepEqual([J.rachaOn(sinLeerUnDia, dias[5]), J.gardenStats(sinLeerUnDia, hoy).current], [false, 9], 'un día sin nada lo cubre el comodín y no suma')
+  const nada = normalizeData({ ...EMPTY_DATA, profile: { name: 'G', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, footballDays: [], modules: mods } })
+  assert.ok(Ru.usesCoach(nada) && !J.rachaOn(nada, dias[2]), 'descansar sin hacer nada no prende la flama (Cuerpo cerrado por descanso no suma)')
+  const serie = (id, day) => ({ id, day, at: Date.parse(`${day}T18:00:00`), exercise: 'Lagartijas', reps: 10 })
+  assert.ok(J.rachaOn({ ...nada, sets: [serie('s', dias[2])] }, dias[2]), 'con el coach, entrenar un día pasado cuenta aunque no se guarde su plan')
+  const propia = normalizeData({ ...nada, settings: { ...nada.settings, train: Ru.seedWeek() } })
+  const dia = dias.find(d => Ru.routineFor(propia, d))
+  const rt = Ru.routineFor(propia, dia)
+  let completa = propia
+  for (const st of Ru.stepsOf(rt)) completa = Ru.logSet(completa, dia, st.item, st.item.target)
+  const media = Ru.logSet(propia, dia, Ru.stepsOf(rt)[0].item, Ru.stepsOf(rt)[0].item.target)
+  assert.deepEqual([J.rachaOn(completa, dia), J.rachaOn(media, dia)], [true, false], 'rutina propia: cuenta completa, no a medias')
+  const top = fs.readFileSync(path.join(__dirname, '../src/DuoTop.tsx'), 'utf8')
+  assert.match(top, /const lit = rachaOn\(data, today\)/, 'la flama de arriba se prende con la misma regla que la racha')
+  assert.doesNotMatch(top, /Cumple el 80%|no llegas al 80%/, 'la hoja de la racha ya no habla del 80% (el XP del día al 80% sí sigue)')
+  assert.match(fs.readFileSync(path.join(__dirname, '../src/lib/xp.ts'), 'utf8'), /!rachaOn\(data, today\) && hour >= 18/, 'Brote avisa "cuida tu racha" con la misma regla')
+}
+ok('racha (issue #6): un círculo cerrado por algo que hiciste; leer diario cuenta, descansar sin nada no, el coach cuenta series pasadas')
+
 async function versionChecks() {
   const V = moduleOf('version')
   assert.ok(V.faltaArchivo(new TypeError('Failed to fetch dynamically imported module: https://x/assets/MiRutina-a.js')))

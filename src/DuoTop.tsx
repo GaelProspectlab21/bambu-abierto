@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { esCompetir } from './lib/modo'
 import { dateKey, type AppData } from './lib/model'
-import { dayScore, gardenStats, GOOD, shiftDay } from './lib/jardin'
+import { gardenStats, rachaOn, shiftDay } from './lib/jardin'
 import { DAILY_GOAL, levelOf, totalXp, xpOn, XP } from './lib/xp'
 import { DuoIcon } from './DuoIcons'
 import { paseAbierto, saldo } from './lib/minutos'
@@ -32,8 +32,8 @@ export function StatsBar({ data, go }: { data: AppData; go: (s: Section) => void
       if (lv.level !== seen) localStorage.setItem('bambu.nivel.visto', String(lv.level))
     } catch { return }
   }, [lv.level]) // eslint-disable-line react-hooks/exhaustive-deps
-  const score = dayScore(data, today)
-  const lit = score.pct >= GOOD
+  // La flama se prende al cerrar un círculo por algo que hiciste (issue #6). El 80% del día sigue dando su XP.
+  const lit = rachaOn(data, today)
   const xpToday = xpOn(data, today)
   const redes = saldo(data, today), pase = !!paseAbierto(data, Date.now())
   const days = Array.from({ length: 7 }, (_, i) => shiftDay(today, i - 6))
@@ -58,12 +58,12 @@ export function StatsBar({ data, go }: { data: AppData; go: (s: Section) => void
         <div><b>{stats.current}</b><span>{stats.current === 1 ? 'día de racha' : 'días de racha'}</span></div>
       </div>
       <div className="d-streak-week">{days.map(d => {
-        const on = dayScore(data, d).pct >= GOOD
+        const on = rachaOn(data, d)
         const shield = stats.frozen.includes(d)
         return <span key={d} className={`${on ? 'on' : ''} ${d === today ? 'today' : ''}`}><DuoIcon name={shield ? 'escudo' : 'fuego'} size={34} off={!on && !shield} /><small>{LETTER[new Date(`${d}T12:00:00`).getDay()]}</small></span>
       })}</div>
-      <div className={`d-freeze ${stats.freezeWeek ? 'used' : ''}`}><DuoIcon name="escudo" size={30} /><span><b>{stats.freezeWeek ? 'Comodín usado' : 'Comodín disponible'}</b><small>{stats.freezeWeek ? `Salvó tu racha el ${LONG[new Date(`${stats.freezeWeek}T12:00:00`).getDay()]}. Vuelve el lunes.` : 'Si un día no llegas al 80%, se usa solo y tu racha sigue. Uno por semana.'}</small></span></div>
-      <p className="d-sheet-text">{lit ? '¡Hoy ya cuenta! Tu fuego está encendido.' : `Cumple el 80% de tu día para encender el fuego de hoy. Vas en ${Math.round(score.pct * 100)}%.`}</p>
+      <div className={`d-freeze ${stats.freezeWeek ? 'used' : ''}`}><DuoIcon name="escudo" size={30} /><span><b>{stats.freezeWeek ? 'Comodín usado' : 'Comodín disponible'}</b><small>{stats.freezeWeek ? `Salvó tu racha el ${LONG[new Date(`${stats.freezeWeek}T12:00:00`).getDay()]}. Vuelve el lunes.` : 'Si un día no cierras ningún círculo, se usa solo y tu racha sigue. Uno por semana.'}</small></span></div>
+      <p className="d-sheet-text">{lit ? '¡Hoy ya cuenta! Tu fuego está encendido.' : 'Cierra un círculo hoy (Cuerpo, Mente o Hábitos) para encender tu fuego.'}</p>
       <p className="d-sheet-text dim">Mejor racha: {stats.best} {stats.best === 1 ? 'día' : 'días'}.</p>
       <button type="button" className="d-btn green wide" onClick={() => { setSheet(null); go('Historial') }}>Ver mi jardín</button>
     </Sheet>}

@@ -145,7 +145,7 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
   const past = [shiftDay(today, -2), shiftDay(today, -1)].filter(d => d >= started && d < today)
   const todayNodes = dayNodes(data, today, today).map(n => n.kind === 'read' && data.activeReading ? { ...n, live: true, sub: `Leyendo ${Math.floor(readingSeconds(data.activeReading, now) / 60)} min` } : n)
   const line = broteLine(data, Date.now(), { done: todayNodes.filter(n => n.state === 'done').length, total: todayNodes.length })
-  // El cofre se abre con la misma regla que da los XP del día bueno y prende la racha: 80%.
+  // El cofre se abre con la misma regla que da los XP del día bueno: 80%. La racha va aparte (un círculo, issue #6).
   const score = dayScore(data, today)
   const allDone = score.total > 0 && score.pct >= GOOD
   const items = listItems(data, today, today)
