@@ -2518,6 +2518,26 @@ ok('retos de 2 a 10: te toca, esperando, vence a las 48 h, lugares con empates, 
 }
 ok('avisos de retos: te retaron, o alguien te superó después de tu marca (no si tú marcaste después), una vez por rival y solo con avisos prendidos')
 
+// Bug de las 6 pm (28-nov): el servidor vive en UTC y el coach sacaba "hoy" de Date.now(); desde las 18:00 de México
+// creía que ya era mañana. Se simula con un usuario 6 h detrás del reloj real, como México contra el servidor.
+{
+  const Ru = moduleOf('rutina'), Rm = moduleOf('reminders'), N = moduleOf('nfcActions')
+  const dia = '2026-11-24', pared = new Date(`${dia}T19:35:00`).getTime(), real = pared + 6 * 3600000
+  const coachData = normalizeData({ ...EMPTY_DATA, profile: { name: 'Gael', onboardingComplete: true },
+    settings: { ...EMPTY_DATA.settings, footballDays: [], reminders: { on: true, checkin: '', read: '', train: '19:30', wake: '06:30', photos: false } } })
+  assert.ok(Ru.usesCoach(coachData))
+  const plan = Ru.coachRoutine(coachData, dia, pared)
+  assert.ok(plan && /^(Torso|Pierna)$/.test(plan.title), 'ese martes el coach tiene sesión')
+  assert.equal(Ru.paredDe(dia, '19:35', real), pared, 'la hora de pared sale del día y el reloj del usuario')
+  assert.equal(Ru.enPared(coachData, 0), coachData, 'en el teléfono no se toca nada')
+  assert.deepEqual(Ru.enPared({ ...coachData, sets: [{ id: 's', day: dia, at: real, exercise: 'x', reps: 1 }] }, pared - real).sets[0].at, pared)
+  const notas = Rm.dueNotes(coachData, pared, real)
+  assert.deepEqual(notas.filter(n => n.kind === 'train').map(n => n.title), [`Hoy toca ${plan.title}`], 'el aviso de entrenar sale después de las 6 pm con el plan del coach')
+  assert.equal(N.nfcServerAction(coachData, { tag: 'training' }, real, dia, '19:35').title, `Hoy: ${plan.title}`, 'la etiqueta del piso dice el plan después de las 6 pm')
+  assert.equal(N.trainingAction(coachData, pared, dia).title, `Hoy: ${plan.title}`, 'en el teléfono (sin reloj aparte) da lo mismo')
+}
+ok('servidor después de las 6 pm: el coach decide con la hora de pared del usuario (aviso de entrenar y etiqueta del piso)')
+
 async function versionChecks() {
   const V = moduleOf('version')
   assert.ok(V.faltaArchivo(new TypeError('Failed to fetch dynamically imported module: https://x/assets/MiRutina-a.js')))

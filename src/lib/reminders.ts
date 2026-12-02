@@ -14,7 +14,7 @@ import { cleanReminders, dateKey, modulesOf, type AppData, type Reminders } from
 export { cleanReminders, DEFAULT_REMINDERS, type Reminders } from './model'
 import { realReading, streak } from './progress'
 import { massPlan } from './coach'
-import { planOf, routineFor, trainedOn } from './rutina'
+import { enPared, planOf, routineFor, trainedOn } from './rutina'
 import { plural } from './text'
 import { despertadorDe, ranuraInsistir } from './despertador'
 
@@ -81,7 +81,7 @@ export function reminderNote(kind: ReminderKind, data: AppData, now: number): No
       body: s.current ? 'Cinco minutos cuentan. Sigue a tu ritmo.' : 'Cinco minutos y arrancas racha nueva.' }
   }
   if (kind === 'train' || kind === 'trainLate') {
-    const rt = routineFor(data, today)
+    const rt = routineFor(data, today, now)
     if (!rt || trainedOn(data, today)) return null
     const plan = planOf(data)
     if (kind === 'trainLate') return plan.lock ? { kind, key, url: '/?ir=entrenar', title: 'Tus redes ya están bloqueadas', body: 'Pasó tu hora límite. Toca el piso y haz tu rutina para liberarlas.' } : null
@@ -116,8 +116,10 @@ export function dueNotes(data: AppData, now: number, real = now): Note[] {
     const d = new Date(now), minute = d.getHours() * 60 + d.getMinutes(), at = minutesOf(planOf(data).deadline)
     if (minute >= at && minute < at + LATE_LIMIT) kinds.push('trainLate')
   }
+  // `now` es la hora de pared y las series traen la hora real: el coach decide con las dos en el mismo marco.
+  const pared = enPared(data, now - real)
   const notes = kinds.flatMap(kind => {
-    const note = reminderNote(kind, data, now)
+    const note = reminderNote(kind, pared, now)
     return note ? [note] : []
   })
   // Despertador: insiste cada 5 min durante una hora hasta que hagas tus lagartijas (cada ranura es su llave).

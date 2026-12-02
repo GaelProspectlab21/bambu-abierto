@@ -83,10 +83,24 @@ export function weekIndex(day: string): number {
 export function planOf(data: AppData): TrainPlan {
   return data.settings.train ?? seedWeek()
 }
-export function routineFor(data: AppData, day: string): Routine | null {
-  if (usesCoach(data)) return coachRoutine(data, day)
+export function routineFor(data: AppData, day: string, now = Date.now()): Routine | null {
+  if (usesCoach(data)) return coachRoutine(data, day, now)
   const rt = planOf(data).week[weekIndex(day)]
   return rt && rt.items.length ? ajustar(rt, ajusteDe(data, day)) : null
+}
+
+/**
+ * La hora de pared: el instante que el reloj de ESTE runtime lee como la hora local del usuario.
+ * En el teléfono es la hora real. En el servidor (UTC) va corrida por la zona del usuario: sin esto, después
+ * de las 6 pm de México el coach del servidor creía que ya era mañana (sin aviso de entrenar, NFC sin plan).
+ */
+export function paredDe(day: string, clock: string, real: number): number {
+  const t = new Date(`${day}T${clock}:00`).getTime()
+  return Number.isFinite(t) ? t + real % 60000 : real
+}
+/** Los mismos datos con la hora de cada serie en el marco de pared, para que el coach decida como en la app. Nunca se guarda. */
+export function enPared(data: AppData, desfase: number): AppData {
+  return desfase ? { ...data, sets: data.sets.map(s => ({ ...s, at: s.at + desfase })) } : data
 }
 
 /**
