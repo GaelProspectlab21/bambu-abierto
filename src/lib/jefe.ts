@@ -1,3 +1,4 @@
+import { seriesDel } from './memo'
 import { dateKey, type AppData } from './model'
 import { firstDay, habitOn } from './jardin'
 import { walkDone } from './cardio'
@@ -34,7 +35,7 @@ function bossOf(monday: string, hp: number): Monster {
 
 export type DayHit = { day: string; sets: number; training: number; armor: boolean; walk: number; read: number; routine: number; dungeon: number; crit: boolean; total: number }
 export function dayHit(data: AppData, day: string): DayHit {
-  const sets = data.sets.filter(s => s.day === day && s.note !== 'hecho').length
+  const sets = seriesDel(data, day).filter(s => s.note !== 'hecho').length
   const walked = data.settings.walkDaily ? walkDone(data, day) : true
   const raw = sets * HIT.set
   const training = walked ? raw : Math.floor(raw / 2)

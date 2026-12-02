@@ -35,7 +35,18 @@ const FAMILIAS: [RegExp, Patron][] = [
 ]
 const AGUANTE: Patron[] = ['plancha', 'lateral', 'wallsit', 'colgado', 'lsit', 'parado', 'hollow', 'planche', 'lever', 'bandera', 'quieto']
 export const esAguante = (p: Patron) => AGUANTE.includes(p)
+// Los nombres se repiten miles de veces (cada serie del historial) y cada búsqueda prueba todas las expresiones.
+const patrones = new Map<string, Patron | null>()
 export function patronDe(name: string, kind?: Tipo): Patron | null {
+  const k = `${kind ?? ''}|${name}`
+  const visto = patrones.get(k)
+  if (visto !== undefined) return visto
+  if (patrones.size > 5000) patrones.clear()
+  const p = calcularPatron(name, kind)
+  patrones.set(k, p)
+  return p
+}
+function calcularPatron(name: string, kind?: Tipo): Patron | null {
   const n = name.trim()
   if (!n || kind === 'free' || CARDIO.test(n)) return null
   const f = FAMILIAS.find(([re]) => re.test(n))?.[1]

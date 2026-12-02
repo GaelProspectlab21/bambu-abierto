@@ -1,3 +1,4 @@
+import { seriesDel } from './memo'
 import { todayPlan, weekPlan } from './coach'
 import { ajustar, ajusteDe } from './deportes'
 import { dateKey, makeId, type AppData, type Routine, type RoutineItem, type RoutineKind, type TrainPlan, type TrainingSet } from './model'
@@ -150,7 +151,7 @@ export function stepsOf(rt: Routine): Step[] {
 }
 export const GAME_NOTE = /^(aventura|temporada|mazmorra):/
 export function setsOn(data: AppData, day: string, name: string): TrainingSet[] {
-  return data.sets.filter(x => x.day === day && x.exercise === name && !GAME_NOTE.test(x.note ?? '')).sort((a, b) => a.at - b.at)
+  return seriesDel(data, day).filter(x => x.exercise === name && !GAME_NOTE.test(x.note ?? '')).sort((a, b) => a.at - b.at)
 }
 export function doneCount(data: AppData, day: string, item: RoutineItem): number {
   return setsOn(data, day, item.name).length
@@ -163,7 +164,7 @@ export function routineProgress(data: AppData, day: string, rt: Routine): { done
   return { done: steps.filter(st => doneCount(data, day, st.item) >= st.slot).length, total: steps.length }
 }
 export function trainedOn(data: AppData, day: string): boolean {
-  return data.sets.some(x => x.day === day)
+  return seriesDel(data, day).length > 0
 }
 export function logSet(data: AppData, day: string, item: RoutineItem, value: number, now = Date.now()): AppData {
   const row: TrainingSet = item.kind === 'seconds'

@@ -5,6 +5,7 @@
  * También vive aquí el "rescate" (Pierre Dalati: atrapa el momento antes de scrollear) y la regla
  * de "nunca falles dos veces" (Hábitos atómicos, cap. 16).
  */
+import { seriesDel } from './memo'
 import { activeHabits, dateKey, makeId, type Activity, type AppData } from './model'
 import { realReading, shiftDay } from './progress'
 import { counts } from './focusStats'
@@ -29,7 +30,7 @@ export function votesOn(data: AppData, day = dateKey()): Votes {
   by.lectura = data.reading.filter(r => r.day === day && realReading(r)).length
   by.enfoque = data.focus.filter(f => f.day === day && counts(f)).length
   // El entreno es un voto por día, no por serie: si no, 20 series pesarían más que todo lo demás.
-  const moved = data.sets.some(s => s.day === day) || data.activities.some(a => a.day === day && ['football', 'walk', 'rest'].includes(a.kind))
+  const moved = seriesDel(data, day).length > 0 || data.activities.some(a => a.day === day && ['football', 'walk', 'rest'].includes(a.kind))
   by.entreno = moved ? 1 : 0
   const valid = new Set(activeHabits(data.settings).map(h => h.id))
   by.habito = (data.habits[day] ?? []).filter(id => valid.has(id)).length
@@ -53,7 +54,7 @@ export type DayTime = { lectura: number; enfoque: number; entreno: number; serie
 export function dayTime(data: AppData, day = dateKey()): DayTime {
   const lectura = Math.round(data.reading.filter(r => r.day === day && realReading(r)).reduce((s, r) => s + (r.seconds ?? r.minutes * 60), 0) / 60)
   const enfoque = data.focus.filter(f => f.day === day && counts(f)).reduce((s, f) => s + f.minutes, 0)
-  const series = data.sets.filter(s => s.day === day).length
+  const series = seriesDel(data, day).length
   // Una serie con su descanso ronda los 2 minutos; el fútbol y la caminata traen sus minutos.
   const entreno = series * 2 + data.activities.filter(a => a.day === day && (a.kind === 'football' || a.kind === 'walk' || isStretch(a))).reduce((s, a) => s + (a.minutes ?? 0), 0)
   const rescates = data.activities.filter(a => a.day === day && isRescue(a)).length

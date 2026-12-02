@@ -3,6 +3,7 @@
  * toca. Nada aquí adivina: cada recomendación sale de lo que registraste y de una regla
  * escrita (casi todas del método de Juanma, ver juanma.ts).
  */
+import { porDatos, seriesDel } from './memo'
 import { dateKey, type AppData, type TrainingSet } from './model'
 import { proteinMealsOn } from './nutrition'
 import { exercise, grupoDeSerie, ladder, musculosDeSerie, MUSCLES, nextInLadder, prevInLadder, SHIELD_SLOTS, TEMPLATES, type Exercise, type Muscle, type Slot } from './exercises'
@@ -93,11 +94,13 @@ export function readyLabel(at: number, now = Date.now()): string {
 }
 
 /** Las sesiones de un ejercicio, de la más nueva a la más vieja. */
-export function sessionsOf(data: AppData, exerciseId: string): { day: string; sets: TrainingSet[] }[] {
+// Una vez por objeto de datos y ejercicio: el plan de Hoy la pedía por cada ejercicio en cada render, y antes copiaba
+// la lista del día en cada serie (regresión v14, 1-dic). Quien la usa solo lee.
+export const sessionsOf = porDatos((data: AppData, exerciseId: string): { day: string; sets: TrainingSet[] }[] => {
   const byDay = new Map<string, TrainingSet[]>()
-  data.sets.filter(s => s.exercise === exerciseId).forEach(s => byDay.set(s.day, [...(byDay.get(s.day) ?? []), s]))
+  for (const s of data.sets) if (s.exercise === exerciseId) { const l = byDay.get(s.day); if (l) l.push(s); else byDay.set(s.day, [s]) }
   return [...byDay.entries()].map(([day, sets]) => ({ day, sets: sets.sort((a, b) => a.at - b.at) })).sort((a, b) => b.day.localeCompare(a.day))
-}
+})
 
 const DEFAULT_START: Record<Slot, string> = {
   empuje: 'pushup', hombro: 'pike', jalon: 'row-backpack', jalon_ancho: 'row-backpack-1arm', aduccion: 'floor-towel-pull', biceps: 'curl-backpack', cuello_flex: 'neck-curl', cuello_ext: 'neck-extension',
@@ -174,9 +177,9 @@ export type Reason = { text: string; source?: string }
 export type TodayPlan = { kind: 'torso' | 'pierna' | 'descanso' | 'futbol' | 'dolor'; title: string; summary: string; reasons: Reason[]; items: PlanItem[]; urgent?: boolean }
 
 function dayLoad(data: AppData, day: string): boolean {
-  return data.sets.filter(s => s.day === day && isHard(s)).length >= 4 || data.activities.some(a => a.day === day && a.kind === 'football')
+  return seriesDel(data, day).filter(s => isHard(s)).length >= 4 || data.activities.some(a => a.day === day && a.kind === 'football')
 }
-export function sessionKind(sets: TrainingSet[]): 'torso' | 'pierna' | null {
+export function sessionKind(sets: readonly TrainingSet[]): 'torso' | 'pierna' | null {
   const counts = { torso: 0, pierna: 0 }
   sets.forEach(s => {
     const slot = exercise(s.exercise)?.slot
@@ -198,7 +201,7 @@ export function weekSessions(data: AppData, today = dateKey()): { torso: number;
   const days = Array.from({ length: 7 }, (_, i) => shift(start, i))
   let torso = 0, pierna = 0
   days.forEach(day => {
-    const kind = sessionKind(data.sets.filter(s => s.day === day))
+    const kind = sessionKind(seriesDel(data, day))
     if (kind === 'torso') torso++
     if (kind === 'pierna') pierna++
   })
@@ -398,7 +401,7 @@ export function weekPlan(data: AppData, now = Date.now()): WeekDay[] {
   const football = (day: string) => data.settings.footballDays.includes(weekday(day)) || data.activities.some(a => a.day === day && a.kind === 'football')
   const doneOn = (day: string): DayKind[] => {
     const out: DayKind[] = []
-    const kind = sessionKind(data.sets.filter(s => s.day === day))
+    const kind = sessionKind(seriesDel(data, day))
     if (kind) out.push(kind)
     if (data.activities.some(a => a.day === day && a.kind === 'football')) out.push('futbol')
     if (!out.length && data.activities.some(a => a.day === day && a.kind === 'rest')) out.push('descanso')

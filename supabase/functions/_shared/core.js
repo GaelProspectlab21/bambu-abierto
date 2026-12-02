@@ -254,7 +254,9 @@ function stamp(value) {
 }
 /** Quita las llaves undefined para que dos objetos iguales serialicen igual. */
 function compact(value) {
-	return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== void 0));
+	const out = {};
+	for (const k of Object.keys(value)) if (value[k] !== void 0) out[k] = value[k];
+	return out;
 }
 function texts(value, maxItems, maxLength) {
 	if (!Array.isArray(value)) return void 0;
@@ -1210,6 +1212,48 @@ function streak(dates, today = dateKey()) {
 		todayDone: set.has(today),
 		days
 	};
+}
+// src/lib/memo.ts
+/**
+* Caché por objeto de datos (auditoría 28-nov). La app nunca muta `data` en su lugar: cada cambio crea un objeto
+* nuevo, así que lo calculado para un objeto sigue siendo cierto mientras ese objeto viva. Con un año de historial,
+* totalXp llamaba a xpOn por cada día y cada xpOn recorría todo otra vez: segundos de bloqueo en cada pantalla.
+* WeakMap: cuando el objeto viejo se suelta, su caché se va con él.
+*/
+function porDatos(fn) {
+	const cache = /* @__PURE__ */ new WeakMap();
+	return (data, key) => {
+		let byKey = cache.get(data);
+		if (!byKey) {
+			byKey = /* @__PURE__ */ new Map();
+			cache.set(data, byKey);
+		}
+		if (byKey.has(key)) return byKey.get(key);
+		const value = fn(data, key);
+		byKey.set(key, value);
+		return value;
+	};
+}
+var indices = /* @__PURE__ */ new WeakMap();
+var NINGUNA = [];
+/**
+* Las series de un día (1-dic, regresión de la v14). Cada cálculo del día recorría TODAS las series y el XP pide
+* una docena por cada día del historial: con un año, 365 × 2,190 vueltas por pantalla. El índice se arma una vez
+* por arreglo de series (si no cambian las series, sirve aunque cambie lo demás). Solo lectura: nadie lo ordena
+* en su lugar. Mismo orden que data.sets, así que da lo mismo que el filter de antes.
+*/
+function seriesDel(data, day) {
+	let porDia = indices.get(data.sets);
+	if (!porDia) {
+		porDia = /* @__PURE__ */ new Map();
+		for (const s of data.sets) {
+			const l = porDia.get(s.day);
+			if (l) l.push(s);
+			else porDia.set(s.day, [s]);
+		}
+		indices.set(data.sets, porDia);
+	}
+	return porDia.get(day) ?? NINGUNA;
 }
 function mealTotals(meal) {
 	return meal.items.reduce((t, i) => ({
@@ -2389,14 +2433,18 @@ function readyLabel(at, now = Date.now()) {
 	return `el ${new Intl.DateTimeFormat("es-MX", { weekday: "long" }).format(d)} ${part}`;
 }
 /** Las sesiones de un ejercicio, de la más nueva a la más vieja. */
-function sessionsOf(data, exerciseId) {
+var sessionsOf = porDatos((data, exerciseId) => {
 	const byDay = /* @__PURE__ */ new Map();
-	data.sets.filter((s) => s.exercise === exerciseId).forEach((s) => byDay.set(s.day, [...byDay.get(s.day) ?? [], s]));
+	for (const s of data.sets) if (s.exercise === exerciseId) {
+		const l = byDay.get(s.day);
+		if (l) l.push(s);
+		else byDay.set(s.day, [s]);
+	}
 	return [...byDay.entries()].map(([day, sets]) => ({
 		day,
 		sets: sets.sort((a, b) => a.at - b.at)
 	})).sort((a, b) => b.day.localeCompare(a.day));
-}
+});
 var DEFAULT_START = {
 	empuje: "pushup",
 	hombro: "pike",
@@ -2494,7 +2542,7 @@ function progression(data, ex, plannedSets = 2, today = dateKey()) {
 	};
 }
 function dayLoad(data, day) {
-	return data.sets.filter((s) => s.day === day && isHard(s)).length >= 4 || data.activities.some((a) => a.day === day && a.kind === "football");
+	return seriesDel(data, day).filter((s) => isHard(s)).length >= 4 || data.activities.some((a) => a.day === day && a.kind === "football");
 }
 function sessionKind(sets) {
 	const counts = {
@@ -2520,7 +2568,7 @@ function weekSessions(data, today = dateKey()) {
 	const days = Array.from({ length: 7 }, (_, i) => shift(start, i));
 	let torso = 0, pierna = 0;
 	days.forEach((day) => {
-		const kind = sessionKind(data.sets.filter((s) => s.day === day));
+		const kind = sessionKind(seriesDel(data, day));
 		if (kind === "torso") torso++;
 		if (kind === "pierna") pierna++;
 	});
@@ -2732,7 +2780,7 @@ function weekPlan(data, now = Date.now()) {
 	const football = (day) => data.settings.footballDays.includes(weekday(day)) || data.activities.some((a) => a.day === day && a.kind === "football");
 	const doneOn = (day) => {
 		const out = [];
-		const kind = sessionKind(data.sets.filter((s) => s.day === day));
+		const kind = sessionKind(seriesDel(data, day));
 		if (kind) out.push(kind);
 		if (data.activities.some((a) => a.day === day && a.kind === "football")) out.push("futbol");
 		if (!out.length && data.activities.some((a) => a.day === day && a.kind === "rest")) out.push("descanso");
@@ -3206,7 +3254,7 @@ function coachRoutine(data, day, now = Date.now()) {
 	} : null;
 }
 function trainedOn(data, day) {
-	return data.sets.some((x) => x.day === day);
+	return seriesDel(data, day).length > 0;
 }
 function minutes(hhmm) {
 	const [h, m] = hhmm.split(":").map(Number);
