@@ -16,7 +16,7 @@ import { finishReading, readingSeconds } from './readingSession'
 import type { NfcAction } from './nfc'
 import { verdict } from './measure'
 import { pauseActivity, pauseApp, pauseStats } from './pause'
-import { clockOf, lockActive, routineFor } from './rutina'
+import { clockOf, enPared, lockActive, paredDe, routineFor } from './rutina'
 import { WAKE_PREFIX } from './jardin'
 import { logStretch } from './stretch'
 import { despertadorDe, despertoHoy, logDespertar } from './despertador'
@@ -46,7 +46,7 @@ export function bedAction(data: AppData, day: string, clock: string): NfcResult 
   return { next, title: `Cama tendida a las ${clock}`, text }
 }
 
-export function trainingAction(data: AppData, now: number, day: string): NfcResult {
+export function trainingAction(data: AppData, now: number, day: string, clock = clockOf(now)): NfcResult {
   const w = data.activeWorkout && !data.activeWorkout.endedAt ? data.activeWorkout : null
   if (w && now - w.startedAt < SAME_TOUCH) return { next: data, title: 'Tu rutina ya empezó', text: 'Vuelve a tocar el piso al terminar.' }
   if (w) {
@@ -55,7 +55,9 @@ export function trainingAction(data: AppData, now: number, day: string): NfcResu
     if (!sets) return { next: { ...data, activeWorkout: null }, title: 'Cerrada sin series', text: 'No registraste ninguna serie, así que hoy no cuenta como entreno.' }
     return { next: { ...data, activeWorkout: null }, title: `Rutina cerrada: ${sets} ${sets === 1 ? 'serie' : 'series'}`, text: `${min} min. Buen trabajo.` }
   }
-  const rt = routineFor(data, day)
+  // El plan se decide en la hora de pared del usuario; lo que se guarda (startedAt) sigue en hora real.
+  const pared = paredDe(day, clock, now)
+  const rt = routineFor(enPared(data, pared - now), day, pared)
   return { next: { ...data, activeWorkout: { startedAt: now } }, open: true, title: rt ? `Hoy: ${rt.title}` : 'Rutina iniciada', text: 'Abre Bambú desde el ícono y registra cada serie.' }
 }
 /** iPhone a veces lee la etiqueta dos veces seguidas: lo de menos de 8 s se toma como el mismo toque. */
@@ -87,7 +89,7 @@ export function nfcServerAction(data: AppData, action: NfcAction, now: number, d
     return { next: { ...data, activeReading: { id: `reading:${makeId()}`, day, startedAt: now, title: '', location: '' } },
       title: 'Lectura iniciada', text: 'El cronómetro ya corre. Toca otra vez la etiqueta al terminar.' }
   }
-  if (action.tag === 'training') return trainingAction(data, now, day)
+  if (action.tag === 'training') return trainingAction(data, now, day, clock)
   if (action.tag === 'night') {
     const n = action.night
     if (!n) return { next: data, open: true, title: 'Tu reflexión de la noche', text: 'Ábrela desde el ícono de Bambú, en Más, Noche.' }

@@ -3134,10 +3134,29 @@ function weekIndex(day) {
 function planOf(data) {
 	return data.settings.train ?? seedWeek();
 }
-function routineFor(data, day) {
-	if (usesCoach(data)) return coachRoutine(data, day);
+function routineFor(data, day, now = Date.now()) {
+	if (usesCoach(data)) return coachRoutine(data, day, now);
 	const rt = planOf(data).week[weekIndex(day)];
 	return rt && rt.items.length ? ajustar(rt, ajusteDe(data, day)) : null;
+}
+/**
+* La hora de pared: el instante que el reloj de ESTE runtime lee como la hora local del usuario.
+* En el teléfono es la hora real. En el servidor (UTC) va corrida por la zona del usuario: sin esto, después
+* de las 6 pm de México el coach del servidor creía que ya era mañana (sin aviso de entrenar, NFC sin plan).
+*/
+function paredDe(day, clock, real) {
+	const t = (/* @__PURE__ */ new Date(`${day}T${clock}:00`)).getTime();
+	return Number.isFinite(t) ? t + real % 6e4 : real;
+}
+/** Los mismos datos con la hora de cada serie en el marco de pared, para que el coach decida como en la app. Nunca se guarda. */
+function enPared(data, desfase) {
+	return desfase ? {
+		...data,
+		sets: data.sets.map((s) => ({
+			...s,
+			at: s.at + desfase
+		}))
+	} : data;
 }
 /**
 * Sin rutina propia, el día lo decide el coach original (torso y pierna según tus días de fútbol,
@@ -3350,7 +3369,7 @@ function reminderNote(kind, data, now) {
 		};
 	}
 	if (kind === "train" || kind === "trainLate") {
-		const rt = routineFor(data, today);
+		const rt = routineFor(data, today, now);
 		if (!rt || trainedOn(data, today)) return null;
 		const plan = planOf(data);
 		if (kind === "trainLate") return plan.lock ? {
@@ -3409,8 +3428,9 @@ function dueNotes(data, now, real = now) {
 		const d = new Date(now), minute = d.getHours() * 60 + d.getMinutes(), at = minutesOf$1(planOf(data).deadline);
 		if (minute >= at && minute < at + 90) kinds.push("trainLate");
 	}
+	const pared = enPared(data, now - real);
 	const notes = kinds.flatMap((kind) => {
-		const note = reminderNote(kind, data, now);
+		const note = reminderNote(kind, pared, now);
 		return note ? [note] : [];
 	});
 	const d = new Date(now), clock = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -3683,7 +3703,7 @@ function bedAction(data, day, clock) {
 		text
 	};
 }
-function trainingAction(data, now, day) {
+function trainingAction(data, now, day, clock = clockOf(now)) {
 	const w = data.activeWorkout && !data.activeWorkout.endedAt ? data.activeWorkout : null;
 	if (w && now - w.startedAt < SAME_TOUCH) return {
 		next: data,
@@ -3710,7 +3730,8 @@ function trainingAction(data, now, day) {
 			text: `${min} min. Buen trabajo.`
 		};
 	}
-	const rt = routineFor(data, day);
+	const pared = paredDe(day, clock, now);
+	const rt = routineFor(enPared(data, pared - now), day, pared);
 	return {
 		next: {
 			...data,
@@ -3808,7 +3829,7 @@ function nfcServerAction(data, action, now, day, clock = clockOf(now)) {
 			text: "El cronómetro ya corre. Toca otra vez la etiqueta al terminar."
 		};
 	}
-	if (action.tag === "training") return trainingAction(data, now, day);
+	if (action.tag === "training") return trainingAction(data, now, day, clock);
 	if (action.tag === "night") {
 		const n = action.night;
 		if (!n) return {
