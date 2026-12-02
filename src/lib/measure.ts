@@ -3,6 +3,7 @@
  * La vara es TUYA de ese día. Dar el 100% de un 20% cuenta igual que dar el 100% de un 100%.
  * Nada aquí premia hacer más de lo que traías: al revés, avisa cuando llevas días dando de más.
  */
+import { seriesDel } from './memo'
 import { shift } from './coach'
 import type { AppData } from './model'
 import { plural } from './text'
@@ -55,7 +56,7 @@ export function outputOf(data: AppData, day: string): Output {
   return {
     readMin: Math.round(data.reading.filter(r => r.day === day && !r.estimated).reduce((s, r) => s + (r.seconds ?? r.minutes * 60), 0) / 60),
     focusMin: Math.round(data.focus.filter(f => f.day === day).reduce((s, f) => s + f.minutes, 0)),
-    sets: data.sets.filter(s => s.day === day).length,
+    sets: seriesDel(data, day).length,
     habits: (data.habits[day] ?? []).length,
     tasks: data.tasks.filter(t => t.status === 'done' && t.completedOn === day).length,
   }

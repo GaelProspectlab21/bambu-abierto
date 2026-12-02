@@ -221,8 +221,11 @@ function stamp(value: unknown): number | undefined {
   return num(value, 1, 9e15)
 }
 /** Quita las llaves undefined para que dos objetos iguales serialicen igual. */
+// Se corre por cada registro al cargar (miles con un año). Un ciclo simple en vez de entries/filter/fromEntries.
 function compact<T extends Rec>(value: T): T {
-  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T
+  const out: Rec = {}
+  for (const k of Object.keys(value)) if (value[k] !== undefined) out[k] = value[k]
+  return out as T
 }
 function texts(value: unknown, maxItems: number, maxLength: number): string[] | undefined {
   if (!Array.isArray(value)) return undefined

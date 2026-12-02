@@ -1,3 +1,5 @@
+import type { TrainingSet } from './model'
+
 /**
  * Caché por objeto de datos (auditoría 28-nov). La app nunca muta `data` en su lugar: cada cambio crea un objeto
  * nuevo, así que lo calculado para un objeto sigue siendo cierto mientras ese objeto viva. Con un año de historial,
@@ -14,4 +16,22 @@ export function porDatos<D extends object, T>(fn: (data: D, key: string) => T): 
     byKey.set(key, value)
     return value
   }
+}
+
+const indices = new WeakMap<readonly TrainingSet[], Map<string, TrainingSet[]>>()
+const NINGUNA: readonly TrainingSet[] = []
+/**
+ * Las series de un día (1-dic, regresión de la v14). Cada cálculo del día recorría TODAS las series y el XP pide
+ * una docena por cada día del historial: con un año, 365 × 2,190 vueltas por pantalla. El índice se arma una vez
+ * por arreglo de series (si no cambian las series, sirve aunque cambie lo demás). Solo lectura: nadie lo ordena
+ * en su lugar. Mismo orden que data.sets, así que da lo mismo que el filter de antes.
+ */
+export function seriesDel(data: { sets: readonly TrainingSet[] }, day: string): readonly TrainingSet[] {
+  let porDia = indices.get(data.sets)
+  if (!porDia) {
+    porDia = new Map()
+    for (const s of data.sets) { const l = porDia.get(s.day); if (l) l.push(s); else porDia.set(s.day, [s]) }
+    indices.set(data.sets, porDia)
+  }
+  return porDia.get(day) ?? NINGUNA
 }

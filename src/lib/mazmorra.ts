@@ -20,7 +20,16 @@ function parse(note: string): { day: string; room: number } | null {
   const [day, room] = note.slice(DUNGEON_TAG.length).split(':')
   return day && room !== undefined ? { day, room: Number(room) } : null
 }
-function roomsDone(data: AppData): Map<string, Set<number>> {
+// Una vez por arreglo de series: el XP de cada día la pedía y cada vez recorría todas (regresión v14, 1-dic).
+const salas = new WeakMap<readonly TrainingSet[], ReadonlyMap<string, ReadonlySet<number>>>()
+function roomsDone(data: AppData): ReadonlyMap<string, ReadonlySet<number>> {
+  const hecho = salas.get(data.sets)
+  if (hecho) return hecho
+  const out = calcularSalas(data)
+  salas.set(data.sets, out)
+  return out
+}
+function calcularSalas(data: AppData): Map<string, Set<number>> {
   const out = new Map<string, Set<number>>()
   for (const s of data.sets) {
     if (!s.note?.startsWith(DUNGEON_TAG)) continue

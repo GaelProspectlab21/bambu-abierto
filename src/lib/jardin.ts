@@ -3,7 +3,7 @@ import { realReading } from './progress'
 import { routineFor, routineProgress, usesCoach } from './rutina'
 import { walkDone, walkProgress } from './cardio'
 import { anillosDe, cuerpoAplica } from './anillos'
-import { porDatos } from './memo'
+import { porDatos, seriesDel } from './memo'
 
 export const GOOD = 0.8
 
@@ -17,7 +17,7 @@ export function rachaOn(data: AppData, day: string): boolean {
   const a = anillosDe(data, day)
   if ((a.mente ?? 0) >= 1 || (a.alma ?? 0) >= 1) return true
   if (!modulesOf(data.settings).training && !data.settings.walkDaily) return false
-  if (usesCoach(data)) return data.sets.some(s => s.day === day) || (!!data.settings.walkDaily && walkProgress(data, day) >= 1)
+  if (usesCoach(data)) return seriesDel(data, day).length > 0 || (!!data.settings.walkDaily && walkProgress(data, day) >= 1)
   return a.cuerpo >= 1 && cuerpoAplica(data, day)
 }
 export const WAKE_PREFIX = 'Despertar:'
@@ -30,7 +30,7 @@ export function shiftDay(day: string, n: number): string {
 
 export function habitOn(data: AppData, habit: HabitDef, day: string): boolean {
   if ((data.habits[day] ?? []).includes(habit.id)) return true
-  if (habit.auto === 'training') return data.sets.some(s => s.day === day)
+  if (habit.auto === 'training') return seriesDel(data, day).length > 0
   if (habit.auto === 'reading') return data.reading.some(r => r.day === day && realReading(r))
   if (habit.auto === 'bible') return data.bible.some(b => b.day === day)
   return false
@@ -76,13 +76,18 @@ export function stage(pct: number): 0 | 1 | 2 | 3 | 4 {
   return 4
 }
 
-export function firstDay(data: AppData, today: string): string {
-  const days = [
-    ...Object.keys(data.habits), ...data.sets.map(s => s.day), ...data.tasks.flatMap(t => t.completedOn ? [t.completedOn] : []),
-    ...data.reading.map(r => r.day), ...data.activities.map(a => a.day),
-  ].filter(d => d <= today).sort()
-  return days[0] ?? today
-}
+// El primer día con algo registrado. Antes juntaba y ORDENABA todo el historial en cada llamada; ahora una pasada
+// buscando el mínimo, una vez por objeto de datos (regresión v14, 1-dic).
+export const firstDay = porDatos((data: AppData, today: string): string => {
+  let min = today
+  const ve = (d: string | undefined) => { if (d && d < min) min = d }
+  for (const d in data.habits) ve(d)
+  for (const s of data.sets) ve(s.day)
+  for (const t of data.tasks) ve(t.completedOn)
+  for (const r of data.reading) ve(r.day)
+  for (const a of data.activities) ve(a.day)
+  return min
+})
 
 export type GardenStats = { current: number; best: number; week: number; month: number; perfect: number; trainings: number; started: string; frozen: string[]; freezeWeek: string | null }
 const mondayKey = (d: string) => shiftDay(d, -((new Date(`${d}T12:00:00`).getDay() + 6) % 7))

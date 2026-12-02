@@ -9,6 +9,7 @@
  * 3. Tres preguntas de conducta (sí o no) miden lo que los registros no ven.
  * 4. Tu sensación se anota aparte y se compara con los hechos. Gana el hecho.
  */
+import { seriesDel } from './memo'
 import { activeHabits, modulesOf, type AppData, type Checkin } from './model'
 import { plural } from './text'
 
@@ -48,7 +49,7 @@ export function suggestPromises(data: AppData, capacity: number): DayPromise[] {
 /** ¿Se cumplió? Lo dicen tus registros del día; solo las promesas libres se marcan a mano. */
 export function promiseKept(p: DayPromise, data: AppData, day: string): boolean {
   if (p.kind === 'reading') return data.reading.filter(r => r.day === day && !r.estimated).reduce((s, r) => s + (r.seconds ?? r.minutes * 60), 0) / 60 >= (p.target ?? 1)
-  if (p.kind === 'training') return data.sets.filter(s => s.day === day).length >= (p.target ?? 1)
+  if (p.kind === 'training') return seriesDel(data, day).length >= (p.target ?? 1)
   if (p.kind === 'focus') return data.focus.filter(f => f.day === day).reduce((s, f) => s + f.minutes, 0) >= (p.target ?? 1)
   if (p.kind === 'task') return data.tasks.some(t => t.id === p.ref && t.status === 'done' && t.completedOn === day)
   if (p.kind === 'habit') return (data.habits[day] ?? []).includes(p.ref ?? '')
