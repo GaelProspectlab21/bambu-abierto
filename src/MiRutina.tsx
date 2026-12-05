@@ -336,7 +336,7 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
       <div className="d-hero-text">
         <p>{isToday ? 'Hoy toca' : WEEK_DAYS[view]}</p>
         <h1>{rt ? rt.title : 'Descanso'}</h1>
-        {rt ? <span>{rt.rounds} rondas · {rt.items.length} ejercicios</span> : isToday && aj && rtBase?.items.length ? <span>Por {lista(aj.nombres.map(n => n.toLowerCase()))}: ya cumpliste</span> : null}
+        {rt ? <span>{rt.rounds} rondas · {rt.items.length} ejercicios</span> : isToday && aj && rtBase?.items.length ? <span>{aj.nombres.length ? `Por ${lista(aj.nombres.map(n => n.toLowerCase()))}: ya cumpliste` : `Ayer hiciste ${lista((aj.ayer ?? []).map(n => n.toLowerCase()))}: hoy descansas`}</span> : null}
       </div>
       <BroteArt mood={locked && isToday ? 'susto' : rt ? 'animo' : 'calma'} look="coach" size={104} />
     </div>
