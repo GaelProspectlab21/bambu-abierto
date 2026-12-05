@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { dateKey, type AppData } from './lib/model'
-import { ROUTINES, STRETCH_EVENT, holdCues, logStretch, openStretch, stepsOf, stretchRow, stretchSlot, stretchStreak, stretchedOn, totalSeconds, transitionCue, variedSteps, type StretchWhen } from './lib/stretch'
+import { ROUTINES, STRETCH_EVENT, ZONA_NOMBRE, holdCues, logStretch, openStretch, planEstiramiento, stretchRow, stretchSlot, stretchStreak, stretchedOn, totalSeconds, transitionCue, type StretchWhen } from './lib/stretch'
 import { playSound } from './lib/sounds'
 import { Card, useWakeLock } from './ui'
 import { Icon } from './Icons'
@@ -22,7 +22,7 @@ export function StretchHost({ data, commit, onMessage, boot }: { data: AppData; 
     return () => window.removeEventListener(STRETCH_EVENT, on)
   }, [])
   if (!when) return null
-  return <StretchPlayer key={when} when={when} commit={commit} onMessage={onMessage} streak={stretchStreak(data)} onClose={() => setWhen(null)} />
+  return <StretchPlayer key={when} when={when} data={data} commit={commit} onMessage={onMessage} streak={stretchStreak(data)} onClose={() => setWhen(null)} />
 }
 
 /**
@@ -30,11 +30,13 @@ export function StretchHost({ data, commit, onMessage, boot }: { data: AppData; 
  * La pantalla no se apaga mientras estiras. Al terminar se guarda solo; si sales después de
  * dos minutos, también cuenta (lo poco hecho vale más que lo perfecto sin hacer).
  */
-export function StretchPlayer({ when, commit, onMessage, streak, onClose, onSaved }: { when: StretchWhen; commit?: Commit; onMessage: Message; streak: number; onClose: () => void; onSaved?: (seconds: number) => void }) {
+export function StretchPlayer({ when, data, commit, onMessage, streak, onClose, onSaved }: { when: StretchWhen; data?: AppData; commit?: Commit; onMessage: Message; streak: number; onClose: () => void; onSaved?: (seconds: number) => void }) {
   const [short, setShort] = useState(false)
-  // Completa: unos 8 minutos que cambian cada día. Sin ganas: dos minutos.
-  const full = useMemo(() => variedSteps(when), [when])
-  const steps = useMemo(() => short ? stepsOf(when, true) : full, [when, short, full])
+  // 4-dic: armada como fisio con lo que usaste ayer y hoy, el tema del día y sin repetir lo de ayer.
+  // Sin datos (la etiqueta en Safari) sale el tema del día. Se arma una vez al abrir: no cambia a media sesión.
+  const plan = useMemo(() => planEstiramiento(when, dateKey(), data), [when]) // eslint-disable-line react-hooks/exhaustive-deps
+  const full = plan.steps
+  const steps = short ? plan.short : full
   const [started, setStarted] = useState(false)
   const [i, setI] = useState(0)
   const [left, setLeft] = useState(steps[0].seconds)
@@ -117,21 +119,22 @@ export function StretchPlayer({ when, commit, onMessage, streak, onClose, onSave
     {!started && <div className="st-intro">
       <span className="st-badge"><Icon name="estirar" size={34} /></span>
       <span className="eyebrow">ESTIRAMIENTO · {r.title.toUpperCase()}</span>
-      <h2>{mins} minutos para moverte mejor</h2>
-      <p>{r.why}</p>
+      <h2>{plan.tema}</h2>
+      <p className="st-motivo">{plan.motivo || r.why}</p>
+      {plan.agujetas.length > 0 && <p className="hint">Tienes agujetas en {plan.agujetas.map(z => ZONA_NOMBRE[z]).join(', ')}: ahí va suave, a la mitad de la tensión. Estirar no las quita, pero moverte se siente mejor.</p>}
       <p className="hint">Si duele, para y avisa a un adulto. No fuerces las rodillas ni la espalda baja.</p>
-      <p className="hint">{short ? 'Lo mínimo para no romper la racha.' : 'Cambia cada día. El reloj avanza solo y vibra al cambiar.'}</p>
+      <p className="hint">{short ? 'Lo más importante de hoy, para no romper la racha.' : `${mins} minutos. Cambia cada día. El reloj avanza solo y vibra al cambiar.`}</p>
       <ol className="st-list">{[...new Map(steps.map(m => [m.name, m])).values()].map(m => <li key={m.name}><span>{m.name}</span><small>{m.sides ? `${m.seconds} s por lado` : `${m.seconds} s`}</small></li>)}</ol>
       <div className="st-length" role="group" aria-label="Duración">
         <button type="button" className={!short ? 'on' : ''} aria-pressed={!short} onClick={() => { setShort(false); setLeft(full[0].seconds) }}>Completa · {Math.round(totalSeconds(full) / 60)} min</button>
-        <button type="button" className={short ? 'on' : ''} aria-pressed={short} onClick={() => { setShort(true); setLeft(stepsOf(when, true)[0].seconds) }}>Sin ganas · 2 min</button>
+        <button type="button" className={short ? 'on' : ''} aria-pressed={short} onClick={() => { setShort(true); setLeft(plan.short[0].seconds) }}>Sin ganas · 2 min</button>
       </div>
       <button type="button" className="primary-button st-go" onClick={() => { haptic(14); playSound('stretchIn'); prevLeft.current = steps[0].seconds; setStarted(true) }}>Empezar <span>↗</span></button>
       {streak > 1 && <small className="st-streak"><Icon name="racha" size={14} /> {streak} días seguidos estirando</small>}
     </div>}
 
     {started && !done && <div className="st-play">
-      <span className="eyebrow">{i + 1} DE {steps.length}{step.side ? ` · ${step.side.toUpperCase()}` : ''}</span>
+      <span className="eyebrow">{i + 1} DE {steps.length}{step.side ? ` · ${step.side.toUpperCase()}` : ''}{step.round > 1 ? ' · OTRA VEZ' : ''}</span>
       <h2 key={i}>{step.name}</h2>
       <StretchPhoto move={step} />
       <p className="hint">{step.muscle}. {step.why}</p>
@@ -140,7 +143,8 @@ export function StretchPlayer({ when, commit, onMessage, streak, onClose, onSave
         <b>{Math.max(0, Math.ceil(left))}</b>
       </div>
       {step.steps ? <ol className="st-steps">{step.steps.map(x => <li key={x}>{x}</li>)}</ol> : <p className="st-how">{step.how}</p>}
-      {step.feel && <p className="st-feel">Lo sientes en {step.feel}. Tensión sí, dolor no.</p>}
+      {step.suave ? <p className="st-feel st-suave">Suave: aquí tienes agujetas. La mitad de la tensión de siempre.</p> : step.feel && <p className="st-feel">Lo sientes en {step.feel}. Tensión sí, dolor no.</p>}
+      {step.round > 1 && !step.suave ? <p className="st-tip">Segunda vez: suelta el aire y llega un poquito más lejos.</p> : step.tip && <p className="st-tip">{step.tip}</p>}
       <small>Sin rebotes. Si algo duele, para.</small>
       <p className="st-next">{next ? <>Sigue: <strong>{next.name}{next.side && next.name === step.name ? ', otro lado' : ''}</strong></> : 'Última. Respira largo.'}</p>
       <div className="st-controls">
@@ -171,18 +175,19 @@ export function StretchCard({ data, mode }: { data: AppData; mode: 'hoy' | 'entr
   if (mode === 'hoy' && (!slot || did.has(slot))) return null
   const main: StretchWhen = mode === 'noche' ? 'noche' : mode === 'hoy' && slot ? slot : slot ?? 'noche'
   const r = ROUTINES[main]
-  const mins = Math.round(totalSeconds(variedSteps(main)) / 60)
+  const plan = planEstiramiento(main, today, data)
+  const mins = Math.round(totalSeconds(plan.steps) / 60)
   const other: StretchWhen = main === 'noche' ? 'manana' : 'noche'
   return <Card className="stretch-card">
     <button type="button" className="stretch-main" onClick={() => openStretch(main)}>
       <span className="st-badge"><Icon name="estirar" size={26} /></span>
       <span><span className="eyebrow">ESTIRAMIENTO · {r.title.toUpperCase()}</span>
-        <strong>{did.has(main) ? 'Hecho hoy. ¿Otra vuelta?' : `${mins} minutos para ${main === 'noche' ? 'cerrar el día' : 'despertar el cuerpo'}`}</strong>
-        <small>{streak > 1 ? `${streak} días seguidos estirando` : streak === 1 ? 'Primer día de tu racha estirando' : 'Guiado, con reloj. Solo sigue la pantalla.'}</small></span>
+        <strong>{did.has(main) ? 'Hecho hoy. ¿Otra vuelta?' : `Hoy: ${plan.tema.toLowerCase()}`}</strong>
+        <small>{plan.motivo ? plan.motivo : `${mins} minutos guiados.`}{streak > 1 ? ` ${streak} días seguidos estirando.` : ''}</small></span>
       {did.has(main) ? <i className="st-check"><Icon name="check" size={18} /></i> : <i className="st-play-ico" aria-hidden="true">▶</i>}
     </button>
     {mode !== 'hoy' && <button type="button" className="stretch-other" onClick={() => openStretch(other)}>
-      {did.has(other) && <Icon name="check" size={14} />} {ROUTINES[other].title} · {Math.round(totalSeconds(variedSteps(other)) / 60)} min
+      {did.has(other) && <Icon name="check" size={14} />} {ROUTINES[other].title} · {Math.round(totalSeconds(planEstiramiento(other, today, data).steps) / 60)} min
     </button>}
   </Card>
 }

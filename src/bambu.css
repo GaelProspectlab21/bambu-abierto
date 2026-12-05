@@ -461,6 +461,23 @@
 .d-unit2.today .d-unit2-head { margin-bottom: 30px; }
 .d-start { letter-spacing: 0; }
 
+/* 4-dic · Estiramiento del día: por qué toca esto hoy, la nota de agujetas y el consejo de cada postura. */
+.st-intro .st-motivo { max-width: 34ch; color: var(--d-ink); font-weight: 800; }
+.st-play .st-feel.st-suave { padding: 8px 12px; border: 2px solid var(--d-gold-lip); border-radius: var(--d-radius); background: var(--d-gold-light); color: var(--d-gold); font-weight: 800; }
+.st-play .st-tip { margin: 0; max-width: 36ch; color: var(--d-dim); font-size: 15px; font-weight: 700; line-height: 1.4; }
+
+/* 4-dic · Deportes en el coach: agujetas del día siguiente, lo que sale del plan y el aviso de dedos al escalar. */
+.agujetas-ask { display: grid; gap: 12px; }
+.agujetas-ask .d-card-head h2 { margin: 0; }
+.agujetas-ask .d-hint { margin: 0; }
+.agujetas-acciones { display: flex; flex-wrap: wrap; gap: 10px; }
+.agujetas-acciones .d-btn { flex: 1 1 140px; }
+.plan-fuera { margin: 10px 0 0; }
+.deporte-ojo { margin: 0; padding: 10px 12px; border: 2px solid var(--d-line); border-radius: var(--d-radius); background: var(--d-bg); color: var(--d-dim); font-weight: 700; }
+.wk-deporte::before { background: var(--d-gold); }
+.d-deporte-int button.on { border-color: var(--d-green); background: var(--d-green-light); box-shadow: 0 3px 0 var(--d-green-lip); }
+.d-deporte-int button.on b { color: var(--d-green-ink); }
+
 /* v11.5 · Invitar a un amigo (solo la cuenta dueña). */
 .admin-accounts { display: grid; gap: 12px; }
 .admin-code { justify-self: center; padding: 10px 22px; border: 2px dashed var(--d-gold); border-radius: var(--d-radius); background: var(--d-gold-light); color: var(--d-gold); font-family: var(--title); font-size: 30px; font-weight: 700; letter-spacing: .14em; font-variant-numeric: tabular-nums; cursor: pointer; }

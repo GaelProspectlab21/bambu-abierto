@@ -19,6 +19,7 @@ import { pauseActivity, pauseApp, pauseStats } from './pause'
 import { clockOf, enPared, lockActive, paredDe, routineFor } from './rutina'
 import { WAKE_PREFIX } from './jardin'
 import { logStretch } from './stretch'
+import { diaLecturaDe } from './rachaLectura'
 import { despertadorDe, despertoHoy, logDespertar } from './despertador'
 
 export type NfcResult = { next: AppData; title: string; text: string; open?: boolean; locked?: boolean }
@@ -86,7 +87,8 @@ export function nfcServerAction(data: AppData, action: NfcAction, now: number, d
       const min = Math.max(1, Math.round(readingSeconds(done, now) / 60))
       return { next: { ...data, activeReading: done, reading: data.reading.some(r => r.id === done.id) ? data.reading : [...data.reading, { id: done.id, day: done.day, minutes: Math.floor(readingSeconds(done, now) / 60), seconds: readingSeconds(done, now), title: done.title || 'Lectura', note: done.note || '', captureMode: 'timer', source: 'bambu' }] }, open: true, title: `Lectura guardada: ${min} min`, text: 'Tu tiempo ya está registrado. Abre Bambú para añadir los capítulos y tu idea.' }
     }
-    return { next: { ...data, activeReading: { id: `reading:${makeId()}`, day, startedAt: now, title: '', location: '' } },
+    // 5-dic: con la etiqueta a las 12:30 am la lectura es de la noche de ayer, igual que en la app.
+    return { next: { ...data, activeReading: { id: `reading:${makeId()}`, day: diaLecturaDe(day, clock), startedAt: now, title: '', location: '' } },
       title: 'Lectura iniciada', text: 'El cronómetro ya corre. Toca otra vez la etiqueta al terminar.' }
   }
   if (action.tag === 'training') return trainingAction(data, now, day, clock)

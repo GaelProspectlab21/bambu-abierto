@@ -4,6 +4,7 @@ import { routineFor, routineProgress, usesCoach } from './rutina'
 import { walkDone, walkProgress } from './cardio'
 import { anillosDe, cuerpoAplica } from './anillos'
 import { porDatos, seriesDel } from './memo'
+import { creditoDeporte } from './deportes'
 
 export const GOOD = 0.8
 
@@ -16,6 +17,8 @@ export const GOOD = 0.8
 export function rachaOn(data: AppData, day: string): boolean {
   const a = anillosDe(data, day)
   if ((a.mente ?? 0) >= 1 || (a.alma ?? 0) >= 1) return true
+  // 4-dic: escalar, jugar fútbol o cualquier deporte en serio es algo que HICISTE, no un descanso.
+  if (creditoDeporte(data, day) >= 1) return true
   if (!modulesOf(data.settings).training && !data.settings.walkDaily) return false
   if (usesCoach(data)) return seriesDel(data, day).length > 0 || (!!data.settings.walkDaily && walkProgress(data, day) >= 1)
   return a.cuerpo >= 1 && cuerpoAplica(data, day)
@@ -30,7 +33,7 @@ export function shiftDay(day: string, n: number): string {
 
 export function habitOn(data: AppData, habit: HabitDef, day: string): boolean {
   if ((data.habits[day] ?? []).includes(habit.id)) return true
-  if (habit.auto === 'training') return seriesDel(data, day).length > 0
+  if (habit.auto === 'training') return seriesDel(data, day).length > 0 || creditoDeporte(data, day) >= 1
   if (habit.auto === 'reading') return data.reading.some(r => r.day === day && realReading(r))
   if (habit.auto === 'bible') return data.bible.some(b => b.day === day)
   return false

@@ -245,5 +245,632 @@
         "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
       }
     ]
+  },
+  "worlds": {
+    "exercise": "Worlds_Greatest_Stretch",
+    "images": [
+      {
+        "file": "worlds-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Worlds_Greatest_Stretch/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "worlds-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Worlds_Greatest_Stretch/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "gusano": {
+    "exercise": "Inchworm",
+    "images": [
+      {
+        "file": "gusano-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Inchworm/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "gusano-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Inchworm/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "munecas": {
+    "exercise": "Wrist_Circles",
+    "images": [
+      {
+        "file": "munecas-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Wrist_Circles/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "munecas-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Wrist_Circles/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "lateral": {
+    "exercise": "Side_Leg_Raises",
+    "images": [
+      {
+        "file": "lateral-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Side_Leg_Raises/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "lateral-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Side_Leg_Raises/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "pie-mano": {
+    "exercise": "Groiners",
+    "images": [
+      {
+        "file": "pie-mano-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Groiners/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "pie-mano-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Groiners/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "giro-silla": {
+    "exercise": "Spinal_Stretch",
+    "images": [
+      {
+        "file": "giro-silla-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Spinal_Stretch/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "giro-silla-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Spinal_Stretch/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "costado": {
+    "exercise": "Standing_Lateral_Stretch",
+    "images": [
+      {
+        "file": "costado-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Standing_Lateral_Stretch/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "costado-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Standing_Lateral_Stretch/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "techo": {
+    "exercise": "Upward_Stretch",
+    "images": [
+      {
+        "file": "techo-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Upward_Stretch/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "techo-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Upward_Stretch/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "molino": {
+    "exercise": "Windmills",
+    "images": [
+      {
+        "file": "molino-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Windmills/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "molino-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Windmills/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "cadera4": {
+    "exercise": "Hip_Circles_prone",
+    "images": [
+      {
+        "file": "cadera4-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Hip_Circles_prone/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "cadera4-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Hip_Circles_prone/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "giro-pie": {
+    "exercise": "Middle_Back_Stretch",
+    "images": [
+      {
+        "file": "giro-pie-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Middle_Back_Stretch/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "giro-pie-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Middle_Back_Stretch/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "puente": {
+    "exercise": "Pelvic_Tilt_Into_Bridge",
+    "images": [
+      {
+        "file": "puente-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Pelvic_Tilt_Into_Bridge/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "puente-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Pelvic_Tilt_Into_Bridge/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "desplante": {
+    "exercise": "Standing_Hip_Flexors",
+    "images": [
+      {
+        "file": "desplante-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Standing_Hip_Flexors/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "desplante-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Standing_Hip_Flexors/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "dorsal-pared": {
+    "exercise": "One_Arm_Against_Wall",
+    "images": [
+      {
+        "file": "dorsal-pared-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/One_Arm_Against_Wall/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "dorsal-pared-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/One_Arm_Against_Wall/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "dorsal-suelo": {
+    "exercise": "Side-Lying_Floor_Stretch",
+    "images": [
+      {
+        "file": "dorsal-suelo-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Side-Lying_Floor_Stretch/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "dorsal-suelo-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Side-Lying_Floor_Stretch/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "dorsal-silla": {
+    "exercise": "Chair_Lower_Back_Stretch",
+    "images": [
+      {
+        "file": "dorsal-silla-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Chair_Lower_Back_Stretch/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "dorsal-silla-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Chair_Lower_Back_Stretch/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "hombro-cruzado": {
+    "exercise": "Shoulder_Stretch",
+    "images": [
+      {
+        "file": "hombro-cruzado-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Shoulder_Stretch/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "hombro-cruzado-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Shoulder_Stretch/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "triceps": {
+    "exercise": "Triceps_Stretch",
+    "images": [
+      {
+        "file": "triceps-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Triceps_Stretch/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "triceps-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Triceps_Stretch/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "antebrazo": {
+    "exercise": "Kneeling_Forearm_Stretch",
+    "images": [
+      {
+        "file": "antebrazo-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Kneeling_Forearm_Stretch/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "antebrazo-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Kneeling_Forearm_Stretch/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "biceps": {
+    "exercise": "Standing_Biceps_Stretch",
+    "images": [
+      {
+        "file": "biceps-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Standing_Biceps_Stretch/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "biceps-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Standing_Biceps_Stretch/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "cuello": {
+    "exercise": "Side_Neck_Stretch",
+    "images": [
+      {
+        "file": "cuello-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Side_Neck_Stretch/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "cuello-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Side_Neck_Stretch/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "espalda-alta": {
+    "exercise": "Upper_Back_Stretch",
+    "images": [
+      {
+        "file": "espalda-alta-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Upper_Back_Stretch/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "espalda-alta-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Upper_Back_Stretch/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "pantorrilla": {
+    "exercise": "Calf_Stretch_Hands_Against_Wall",
+    "images": [
+      {
+        "file": "pantorrilla-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Calf_Stretch_Hands_Against_Wall/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "pantorrilla-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Calf_Stretch_Hands_Against_Wall/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "soleo": {
+    "exercise": "Standing_Soleus_And_Achilles_Stretch",
+    "images": [
+      {
+        "file": "soleo-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Standing_Soleus_And_Achilles_Stretch/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "soleo-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Standing_Soleus_And_Achilles_Stretch/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "rodillas-pecho": {
+    "exercise": "Hug_Knees_To_Chest",
+    "images": [
+      {
+        "file": "rodillas-pecho-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Hug_Knees_To_Chest/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "rodillas-pecho-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Hug_Knees_To_Chest/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "rodilla-pecho": {
+    "exercise": "One_Knee_To_Chest",
+    "images": [
+      {
+        "file": "rodilla-pecho-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/One_Knee_To_Chest/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "rodilla-pecho-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/One_Knee_To_Chest/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "torsion": {
+    "exercise": "Knee_Across_The_Body",
+    "images": [
+      {
+        "file": "torsion-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Knee_Across_The_Body/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "torsion-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Knee_Across_The_Body/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "isquio-toalla": {
+    "exercise": "Hamstring_Stretch",
+    "images": [
+      {
+        "file": "isquio-toalla-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Hamstring_Stretch/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "isquio-toalla-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Hamstring_Stretch/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "isquio-sentado": {
+    "exercise": "Seated_Floor_Hamstring_Stretch",
+    "images": [
+      {
+        "file": "isquio-sentado-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Seated_Floor_Hamstring_Stretch/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "isquio-sentado-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Seated_Floor_Hamstring_Stretch/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "cuadriceps4": {
+    "exercise": "All_Fours_Quad_Stretch",
+    "images": [
+      {
+        "file": "cuadriceps4-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/All_Fours_Quad_Stretch/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "cuadriceps4-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/All_Fours_Quad_Stretch/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "giro-sentado": {
+    "exercise": "Dancers_Stretch",
+    "images": [
+      {
+        "file": "giro-sentado-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dancers_Stretch/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "giro-sentado-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dancers_Stretch/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "piernas-abiertas": {
+    "exercise": "The_Straddle",
+    "images": [
+      {
+        "file": "piernas-abiertas-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/The_Straddle/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "piernas-abiertas-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/The_Straddle/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
+  },
+  "costado-muneca": {
+    "exercise": "Side_Wrist_Pull",
+    "images": [
+      {
+        "file": "costado-muneca-0.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Side_Wrist_Pull/0.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      },
+      {
+        "file": "costado-muneca-1.jpg",
+        "source": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Side_Wrist_Pull/1.jpg",
+        "author": "Free Exercise DB, autor individual no indicado",
+        "license": "Unlicense",
+        "licenseUrl": "https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md"
+      }
+    ]
   }
 }

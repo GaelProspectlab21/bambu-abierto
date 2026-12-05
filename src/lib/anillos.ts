@@ -11,6 +11,7 @@ import { habitOn } from './jardin'
 import { routineFor, routineProgress } from './rutina'
 import { readOn } from './lectura'
 import { walkProgress } from './cardio'
+import { creditoDeporte, deportesTexto } from './deportes'
 
 export type Anillos = { cuerpo: number; mente: number | null; alma: number | null }
 
@@ -34,7 +35,8 @@ export function anillosDe(data: AppData, day: string): Anillos {
   // La noche (¿diste lo que traías?) cuenta solo para quien ya la usa: a nadie se le pide algo que no eligió.
   if (data.checkins.some(c => typeof c.given === 'number')) alma.push(data.checkins.some(c => c.day === day && typeof c.given === 'number') ? 1 : 0)
 
-  return { cuerpo: avg(cuerpo) ?? 1, mente: avg(mente), alma: avg(alma) }
+  // 4-dic: escalar o jugar también cierra Cuerpo, aunque la rutina o la caminata se queden a medias.
+  return { cuerpo: Math.max(avg(cuerpo) ?? 1, creditoDeporte(data, day)), mente: avg(mente), alma: avg(alma) }
 }
 
 /** Cuerpo tiene algo que medir hoy (rutina o caminata). Si no, se cierra solo por descanso. */
@@ -58,6 +60,8 @@ export function detalleAnillos(data: AppData, day: string): Detalle {
   const rt = mods.training ? routineFor(data, day) : null
   if (rt) { const p = routineProgress(data, day, rt); cuerpo.push(p.total && p.done >= p.total ? 'rutina lista' : `${p.done} de ${p.total} series`) }
   if (data.settings.walkDaily) cuerpo.push(walkProgress(data, day) >= 1 ? 'caminaste' : 'falta caminar')
+  const fuera = deportesTexto(data, day)
+  if (fuera) cuerpo.push(fuera)
 
   const mente: string[] = []
   if (mods.reading) mente.push(readOn(data, day) ? 'leíste' : 'sin leer')

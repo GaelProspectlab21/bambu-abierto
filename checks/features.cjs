@@ -1237,7 +1237,11 @@ ok('versículos sueltos se suman al capítulo y el coach arranca en el escalón 
     const short = totalSeconds(stepsOf(w, true))
     assert.ok(short >= 120 && short < 180, `${w}: la versión sin ganas ronda los 2 minutos (dura ${short} s)`)
   }
-  assert.equal(stepsOf('noche').filter(s => s.name === 'Flexor de cadera').length, 4, 'lo que va por lado se hace de los dos lados')
+  // 4-dic: cada postura con lados va izquierdo y derecho en la misma vuelta; en la noche las 2 más importantes van dos veces.
+  for (const w of ['manana', 'noche']) for (const s of stepsOf(w, false, '2026-12-05').filter(x => x.sides)) {
+    assert.equal(stepsOf(w, false, '2026-12-05').filter(x => x.name === s.name && x.round === s.round).length, 2, `${s.name}: lo que va por lado se hace de los dos lados`)
+  }
+  assert.equal(new Set(stepsOf('noche', false, '2026-12-05').filter(s => s.round === 2).map(s => s.name)).size, 2, 'en la noche lo más importante va dos veces (ACSM: unos 60 s por músculo)')
   const base = normalizeData({ ...EMPTY_DATA })
   const day = '2026-11-22'
   const rows = [stretchRow('manana', 270, day), stretchRow('noche', 480, day), stretchRow('noche', 480, day), stretchRow('noche', 480, '2026-11-21')]
@@ -2900,7 +2904,9 @@ async function audioChecks() {
     const day = `2026-12-${String(d).padStart(2, '0')}`
     const steps = S.variedSteps(when, day)
     const t = S.totalSeconds(steps)
-    assert.ok(t >= 420 && t <= 520, `${when} ${day}: ${t} s no son ~8 min`)
+    // 4-dic: unos 6 min en la mañana (movilidad) y 7 a 8 en la noche (sostenidos, lo principal dos veces).
+    if (when === 'manana') assert.ok(t >= 330 && t <= 390, `mañana ${day}: ${t} s no son ~6 min`)
+    else assert.ok(t >= 420 && t <= 520, `noche ${day}: ${t} s no son ~8 min`)
     assert.ok(steps.every(s => known.has(s.name)), 'solo posturas con foto y evidencia')
     assert.deepEqual(S.variedSteps(when, day).map(s => s.name), steps.map(s => s.name), 'el mismo día da la misma rutina')
     if (when === 'manana') assert.equal(steps[0].kind, 'dynamic', 'en la mañana arranca con movilidad')
@@ -3104,7 +3110,7 @@ async function audioChecks() {
   assert.equal(R.routineFor(otro, day).rounds, 2, 'un deporte que no conozco solo baja rondas')
   assert.equal(D.decision(D.ajusteDe(conFut(45, 2), day), semana.week[idx]), 'Te quito pierna y bajo a 2 rondas.')
   assert.equal(D.decision(D.ajusteDe(conFut(90, 2), day), semana.week[idx]), 'Hoy descansas: ya cumpliste tu entreno.')
-  assert.equal(moduleOf('xp').xpOn(conFut(90, 2), day) - moduleOf('xp').xpOn(d, day), 30, 'el deporte fuerte da XP como una rutina')
+  assert.equal(moduleOf('xp').xpOn(conFut(90, 2), day) - moduleOf('xp').xpOn(d, day), 40, 'el deporte fuerte da XP como una rutina y, desde el 4-dic, tacha Entrenar (+10) como ella')
   assert.equal(normalizeData({ ...d, activities: [{ id: 'x1', day, kind: 'other', deporte: 'NO VALE', sinAjuste: 'si' }] }).activities[0].deporte, undefined)
   ok('otros deportes: buscador, duración e intensidad deciden descanso, quitar músculos usados o nada; solo registrarlo no cambia la rutina; da XP y quita el candado de la hora')
 }
@@ -3422,4 +3428,107 @@ async function audioChecks() {
   assert.equal(normalizeData({ ...d, settings: { ...d.settings, barra: { n: 9, orden: ['Hoy', '<script>'] } } }).settings.barra, undefined, 'barra inválida se descarta')
   assert.deepEqual(normalizeData({ ...d, settings: { ...d.settings, barra: { n: 5, orden: ['Hoy', '<script>', 'Finanzas'] } } }).settings.barra, { n: 5, orden: ['Hoy', 'Finanzas'] })
   ok('finanzas: favoritos que salen solos, categorías por uso y las 5 colecciones de Ricardo van y vuelven de la nube')
+}
+
+// 4-dic-2026 · Deportes que cuentan: escalar carga espalda, bíceps y antebrazo; el coach lo deja descansar,
+// el día fuerte ya fue tu sesión y cierra anillo y racha. Y el estiramiento cambia cada día y sigue lo que usaste.
+{
+  const D = moduleOf('deportes'), C = moduleOf('coach'), S = moduleOf('stretch'), A = moduleOf('anillos'), J = moduleOf('jardin')
+  assert.equal(D.buscarDeportes('climbing')[0]?.id, 'escalar', 'climbing encuentra Escalar')
+  assert.equal(D.buscarDeportes('rocódromo')[0]?.id, 'escalar', 'sin acentos y por alias')
+  const day = '2026-12-08', ayer = '2026-12-07', at = h => new Date(`${day}T${h}:00:00`).getTime()
+  const base = normalizeData({ ...EMPTY_DATA, settings: { ...EMPTY_DATA.settings, footballDays: [] } })
+  const conDeporte = (d, min, int, id = 'escalar') => ({ ...base, activities: [D.deporteActivity(d, D.deportePorId(id), id, min, int, true)] })
+  const escaloAyer = conDeporte(ayer, 90, 2)
+
+  // Coach: sin deporte toca torso completo; después de escalar, torso sin jalones (espalda y bíceps descansan).
+  assert.equal(C.todayPlan(base, at(10)).title, 'Hoy toca torso.')
+  // Con las piernas frescas, después de escalar toca pierna, sin el agarre que el muro ya cargó.
+  const pi = C.todayPlan(escaloAyer, at(10))
+  assert.equal(pi.title, 'Hoy toca pierna y core.', 'escalar ayer: el coach se va a lo que está fresco')
+  assert.ok(pi.items.every(it => it.exercise.muscles.antebrazo !== 1 && it.exercise.muscles.espalda !== 1), 'sin antebrazo ni espalda')
+  // Si mañana hay fútbol (no toca pierna), torso sin jalones: espalda y bíceps descansan, empuje, hombro y cuello sí.
+  const conFutMañana = d => ({ ...d, settings: { ...d.settings, footballDays: [C.weekday(C.shift(day, 1))] } })
+  assert.equal(C.todayPlan(conFutMañana(base), at(10)).title, 'Hoy toca torso.')
+  const p = C.todayPlan(conFutMañana(escaloAyer), at(10))
+  assert.equal(p.title, 'Hoy toca torso sin jalones.', 'escalar ayer quita los jalones, no todo el día')
+  assert.ok(p.items.length >= 2 && p.items.every(it => it.exercise.muscles.espalda !== 1 && it.exercise.muscles.biceps !== 1), 'nada que cargue espalda o bíceps')
+  assert.ok(p.fuera?.length && /escalar/i.test(p.fuera[0].why), 'dice qué salió y por qué')
+  assert.equal(C.todayPlan(conDeporte(ayer, 30, 1), at(10)).title, 'Hoy toca torso.', 'media hora suave no cambia el plan')
+  const estados = C.muscleStates(escaloAyer, at(10))
+  assert.ok(estados.find(s => s.id === 'antebrazo').weekSets > 0, 'el deporte suma series estimadas a la semana')
+  assert.ok(C.efectoDeporte(conFutMañana(base), escaloAyer.activities[0], at(10)).includes('torso sin jalones'), 'la hoja dice lo que va a decidir el coach')
+  assert.match(C.efectoDeporte(base, escaloAyer.activities[0], at(10)), /espalda, bíceps y antebrazo/)
+  // El día que escalas en serio, eso fue tu sesión.
+  const hoyFuerte = conDeporte(day, 90, 2)
+  assert.match(C.todayPlan(hoyFuerte, at(20)).title, /^Hoy ya entrenaste: escalar/)
+  assert.doesNotMatch(C.todayPlan(conDeporte(day, 30, 2), at(20)).title, /^Hoy ya entrenaste/, '30 min normal no es una sesión entera')
+  // Anillo de Cuerpo, racha y semana.
+  assert.equal(D.creditoDeporte(hoyFuerte, day), 1)
+  assert.equal(A.anillosDe(hoyFuerte, day).cuerpo, 1, 'escalar cierra el anillo de Cuerpo')
+  assert.equal(J.rachaOn(hoyFuerte, day), true, 'escalar no rompe la racha')
+  assert.equal(J.rachaOn(base, day), false)
+  assert.equal(C.weekSessions(hoyFuerte, day).deportes, 1)
+  // Mi rutina: lo de ayer también ajusta hoy, solo si fue en serio.
+  const aj = D.ajusteDe(escaloAyer, day)
+  assert.equal(aj.nivel, 'rebaja'); assert.deepEqual(aj.ayer, ['Escalar']); assert.ok(aj.musculos.includes('Espalda'))
+  assert.equal(D.ajusteDe(conDeporte(ayer, 30, 1), day), null, 'lo suave de ayer no toca la rutina de hoy')
+  // Agujetas del día siguiente: solo los músculos de ese deporte, y una vez.
+  const pregunta = D.agujetasPorPreguntar(escaloAyer, day)
+  assert.ok(pregunta && pregunta.musculos.includes('antebrazo') && !pregunta.musculos.includes('cuadriceps'), 'escalar pregunta por brazos y espalda, no piernas')
+  assert.match(pregunta.texto, /escalar 90 min/)
+  assert.equal(D.agujetasPorPreguntar({ ...escaloAyer, checkins: [{ id: day, day, soreness: ['espalda'] }] }, day), null, 'si ya anotaste agujetas no vuelve a preguntar')
+  assert.ok(D.agujetasPorPreguntar(conDeporte(ayer, 90, 2, 'futbol'), day).musculos.includes('cuadriceps'))
+
+  // Estiramientos: cambian cada día y no repiten la mitad de lo de ayer.
+  for (const w of ['manana', 'noche']) {
+    let repetidas = 0, total = 0
+    for (let d = 2; d <= 28; d++) {
+      const hoy = new Set(S.planEstiramiento(w, `2026-12-${String(d).padStart(2, '0')}`).steps.map(s => s.name))
+      const antes = new Set(S.planEstiramiento(w, `2026-12-${String(d - 1).padStart(2, '0')}`).steps.map(s => s.name))
+      repetidas += [...hoy].filter(n => antes.has(n)).length; total += hoy.size
+    }
+    assert.ok(repetidas / total <= 0.35, `${w}: repite ${Math.round(repetidas / total * 100)}% de lo de ayer`)
+  }
+  assert.ok(S.ROUTINES.manana.moves.length >= 18 && S.ROUTINES.noche.moves.length >= 24, 'biblioteca amplia de posturas')
+  assert.equal(new Set(S.TEMAS.map(t => t.id)).size, 7, 'un tema por día de la semana')
+  // Lo que usaste sale primero: después de escalar, antebrazo o dorsal y el porqué en una frase.
+  const noche = S.planEstiramiento('noche', day, escaloAyer)
+  assert.ok(noche.enfoque.some(z => z === 'antebrazo' || z === 'dorsal'), 'después de escalar estira antebrazo o dorsal')
+  assert.match(noche.motivo, /escalar/)
+  assert.ok(noche.steps.some(s => s.zone === 'antebrazo'), 'el antebrazo del escalador entra en la noche')
+  const sore = S.planEstiramiento('noche', day, { ...escaloAyer, checkins: [{ id: day, day, soreness: ['espalda'] }] })
+  assert.ok(sore.steps.filter(s => s.zone === 'dorsal').every(s => s.suave) && sore.agujetas.includes('dorsal'), 'con agujetas va suave')
+  assert.ok(moduleOf('science').EVIDENCE.some(e => e.id === 'climb-growth'), 'el aviso de dedos para escaladores que crecen tiene fuente')
+  ok('deportes y estiramientos: escalar ayer da torso sin jalones, escalar fuerte hoy es tu sesión y cierra anillo y racha, y el estiramiento rota y sigue lo que usaste')
+}
+
+// 5-dic-2026 · Tu día de lectura termina a las 4 am. Gael leyó la Biblia de 12:05 a 12:12 am después de una comida
+// familiar y la lectura cayó en el día nuevo: se le cerraron 143 días de racha. Lo de madrugada es de la noche de ayer.
+{
+  const RL = moduleOf('rachaLectura'), L = moduleOf('lectura')
+  const { nfcServerAction } = moduleOf('nfcActions')
+  assert.equal(RL.diaLecturaDe('2026-12-05', '00:12'), '2026-12-04', 'a las 12:12 am todavía es la noche del 4')
+  assert.equal(RL.diaLecturaDe('2026-12-05', '03:59'), '2026-12-04')
+  assert.equal(RL.diaLecturaDe('2026-12-05', '04:00'), '2026-12-05', 'a las 4 am empieza el día nuevo')
+  assert.equal(RL.diaLecturaDe('2027-01-01', '01:00'), '2026-12-31', 'cruza de año')
+  assert.equal(RL.diaLectura(new Date('2026-12-05T00:12:00').getTime()), '2026-12-04')
+  assert.equal(RL.diaLectura(new Date('2026-12-05T12:00:00').getTime()), '2026-12-05')
+  assert.equal(RL.esMadrugada(new Date('2026-12-05T00:30:00').getTime()), true)
+  assert.equal(RL.esMadrugada(new Date('2026-12-05T09:00:00').getTime()), false)
+  // La racha: 2, 3 y la lectura de madrugada guardada con el día de lectura siguen la racha; con el día de calendario se rompía.
+  const dias = ['2026-12-02', '2026-12-03']
+  assert.equal(RL.rachaLectura([...dias, RL.diaLectura(new Date('2026-12-05T00:12:00').getTime())], '2026-12-04').actual, 3, 'la lectura de las 12:12 am sigue la racha')
+  assert.equal(RL.rachaLectura([...dias, '2026-12-05'], '2026-12-05').actual, 1, 'antes: el día de calendario la cortaba')
+  // El cronómetro guarda con el día con que empezó: el que arrancó a las 12:05 am queda en el 4.
+  const base = normalizeData({ ...EMPTY_DATA })
+  const inicio = new Date('2026-12-05T00:05:00').getTime()
+  const leyendo = L.startReading(base, RL.diaLectura(inicio), 'La Biblia', null, inicio)
+  const guardada = L.stopReading(leyendo, inicio + 196000)
+  assert.equal(guardada.reading[0].day, '2026-12-04'); assert.equal(guardada.reading[0].seconds, 196)
+  // La etiqueta NFC en el servidor hace lo mismo con la hora de pared.
+  const nfc = nfcServerAction(base, { tag: 'reading' }, inicio, '2026-12-05', '00:05')
+  assert.equal(nfc.next.activeReading.day, '2026-12-04', 'la etiqueta de las 12:05 am también es de la noche de ayer')
+  assert.equal(nfcServerAction(base, { tag: 'reading' }, inicio, '2026-12-05', '07:30').next.activeReading.day, '2026-12-05')
+  ok('lectura: tu día termina a las 4 am; lo de madrugada sigue la racha de ayer en la app, el cronómetro y la etiqueta')
 }

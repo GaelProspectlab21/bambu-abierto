@@ -2326,6 +2326,543 @@ function prevInLadder(id, equipment) {
 	if (!e) return void 0;
 	return ladder(e.slot).filter((x) => x.level < e.level && (!equipment || x.equipment.every((q) => q === "nada" || equipment.includes(q)))).pop();
 }
+// src/lib/musculoNombre.ts
+var GUESS = [
+	[/handstand|pike|hombro|parado de cabeza|planche/, "Hombros"],
+	[/lagartij|push|fondo|pecho/, "Pecho"],
+	[/domin|chin|pull|remo|australian|lever|muscle up|espalda|toalla/, "Espalda"],
+	[/sentadill|squat|desplante|zancada|talon|gluteo|wall sit|puente|pierna|nordic/, "Piernas"],
+	[/abs|abdom|plancha|hollow|russian|crunch|l sit|dragon|v-up|toes/, "Abdomen"],
+	[/bicep|tricep|curl|brazo|antebrazo|colgar/, "Brazos"]
+];
+var sinAcentos = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+function musculoDeNombre(name) {
+	const n = sinAcentos(name);
+	return GUESS.find(([re]) => re.test(n))?.[1] ?? null;
+}
+// src/lib/deportes.ts
+var TODO = [
+	"Pecho",
+	"Espalda",
+	"Hombros",
+	"Brazos",
+	"Abdomen",
+	"Piernas"
+];
+var RAQUETA = {
+	hombros: 1,
+	antebrazo: 1,
+	cuadriceps: .5,
+	pantorrillas: .5
+};
+var DEPORTES = [
+	{
+		id: "futbol",
+		name: "Fútbol",
+		musculos: ["Piernas"],
+		cuerpo: {
+			cuadriceps: 1,
+			isquios: 1,
+			gluteos: 1,
+			pantorrillas: 1,
+			aductores: .5
+		},
+		alias: [
+			"soccer",
+			"fut",
+			"cascarita"
+		]
+	},
+	{
+		id: "basquet",
+		name: "Básquet",
+		musculos: ["Piernas", "Hombros"],
+		cuerpo: {
+			cuadriceps: 1,
+			pantorrillas: 1,
+			gluteos: .5,
+			hombros: .5
+		},
+		alias: [
+			"basketball",
+			"basket",
+			"baloncesto"
+		]
+	},
+	{
+		id: "voleibol",
+		name: "Vóleibol",
+		musculos: ["Piernas", "Hombros"],
+		cuerpo: {
+			cuadriceps: 1,
+			pantorrillas: 1,
+			hombros: 1,
+			gluteos: .5
+		},
+		alias: [
+			"volleyball",
+			"voley",
+			"volei"
+		]
+	},
+	{
+		id: "americano",
+		name: "Fútbol americano",
+		musculos: [
+			"Piernas",
+			"Pecho",
+			"Hombros"
+		],
+		cuerpo: {
+			cuadriceps: 1,
+			gluteos: 1,
+			pecho: .5,
+			hombros: .5,
+			core: .5
+		},
+		alias: [
+			"football americano",
+			"tochito",
+			"tocho"
+		]
+	},
+	{
+		id: "beisbol",
+		name: "Béisbol",
+		musculos: ["Hombros", "Brazos"],
+		cuerpo: {
+			hombros: 1,
+			antebrazo: .5,
+			core: .5
+		},
+		alias: ["baseball", "softbol"]
+	},
+	{
+		id: "rugby",
+		name: "Rugby",
+		musculos: [
+			"Piernas",
+			"Pecho",
+			"Hombros"
+		],
+		cuerpo: {
+			cuadriceps: 1,
+			gluteos: 1,
+			pecho: .5,
+			hombros: .5,
+			cuello: .5
+		}
+	},
+	{
+		id: "hockey",
+		name: "Hockey",
+		musculos: ["Piernas"],
+		cuerpo: {
+			cuadriceps: 1,
+			gluteos: 1,
+			aductores: .5
+		}
+	},
+	{
+		id: "handball",
+		name: "Handball",
+		musculos: ["Piernas", "Hombros"],
+		cuerpo: {
+			hombros: 1,
+			cuadriceps: 1,
+			pantorrillas: .5
+		},
+		alias: ["balonmano"]
+	},
+	{
+		id: "escalar",
+		name: "Escalar",
+		musculos: [
+			"Espalda",
+			"Brazos",
+			"Abdomen"
+		],
+		cuerpo: {
+			espalda: 1,
+			biceps: 1,
+			antebrazo: 1,
+			hombros: .5,
+			core: .5
+		},
+		alias: [
+			"climbing",
+			"climb",
+			"boulder",
+			"bulder",
+			"escalada",
+			"rocodromo",
+			"muro",
+			"roca"
+		]
+	},
+	{
+		id: "nadar",
+		name: "Nadar",
+		musculos: [
+			"Espalda",
+			"Hombros",
+			"Pecho"
+		],
+		cuerpo: {
+			espalda: 1,
+			hombros: 1,
+			pecho: .5,
+			triceps: .5
+		},
+		alias: [
+			"natacion",
+			"swim",
+			"alberca"
+		]
+	},
+	{
+		id: "box",
+		name: "Box",
+		musculos: [
+			"Hombros",
+			"Brazos",
+			"Abdomen"
+		],
+		cuerpo: {
+			hombros: 1,
+			triceps: .5,
+			core: .5,
+			pantorrillas: .5
+		},
+		alias: ["boxeo", "boxing"]
+	},
+	{
+		id: "artes",
+		name: "Artes marciales",
+		musculos: [
+			"Piernas",
+			"Abdomen",
+			"Hombros"
+		],
+		cuerpo: {
+			cuadriceps: 1,
+			gluteos: 1,
+			aductores: .5,
+			core: .5
+		},
+		alias: [
+			"karate",
+			"taekwondo",
+			"kung fu",
+			"muay thai",
+			"kickboxing"
+		]
+	},
+	{
+		id: "lucha",
+		name: "Lucha o jiu-jitsu",
+		musculos: [
+			"Espalda",
+			"Brazos",
+			"Abdomen"
+		],
+		cuerpo: {
+			espalda: 1,
+			antebrazo: 1,
+			core: 1,
+			biceps: .5,
+			cuello: .5
+		},
+		alias: [
+			"bjj",
+			"judo",
+			"grappling",
+			"wrestling"
+		]
+	},
+	{
+		id: "correr",
+		name: "Correr",
+		musculos: ["Piernas"],
+		cuerpo: {
+			cuadriceps: 1,
+			pantorrillas: 1,
+			isquios: .5,
+			gluteos: .5
+		},
+		alias: [
+			"running",
+			"trotar",
+			"run"
+		]
+	},
+	{
+		id: "bici",
+		name: "Bici",
+		musculos: ["Piernas"],
+		cuerpo: {
+			cuadriceps: 1,
+			gluteos: .5,
+			pantorrillas: .5
+		},
+		alias: [
+			"bicicleta",
+			"ciclismo",
+			"cycling",
+			"spinning"
+		]
+	},
+	{
+		id: "caminar",
+		name: "Caminar",
+		musculos: ["Piernas"],
+		cuerpo: {},
+		alias: ["walk"]
+	},
+	{
+		id: "senderismo",
+		name: "Senderismo",
+		musculos: ["Piernas"],
+		cuerpo: {
+			cuadriceps: 1,
+			gluteos: 1,
+			pantorrillas: .5
+		},
+		alias: [
+			"hiking",
+			"cerro",
+			"montana"
+		]
+	},
+	{
+		id: "tenis",
+		name: "Tenis",
+		musculos: [
+			"Hombros",
+			"Brazos",
+			"Piernas"
+		],
+		cuerpo: RAQUETA,
+		alias: ["tennis"]
+	},
+	{
+		id: "padel",
+		name: "Pádel",
+		musculos: [
+			"Hombros",
+			"Brazos",
+			"Piernas"
+		],
+		cuerpo: RAQUETA
+	},
+	{
+		id: "frontenis",
+		name: "Frontenis",
+		musculos: [
+			"Hombros",
+			"Brazos",
+			"Piernas"
+		],
+		cuerpo: RAQUETA,
+		alias: ["fronton", "squash"]
+	},
+	{
+		id: "pingpong",
+		name: "Ping pong",
+		musculos: ["Brazos"],
+		cuerpo: { antebrazo: .5 },
+		alias: ["tenis de mesa"]
+	},
+	{
+		id: "badminton",
+		name: "Bádminton",
+		musculos: ["Hombros", "Piernas"],
+		cuerpo: {
+			hombros: 1,
+			cuadriceps: .5,
+			pantorrillas: .5
+		}
+	},
+	{
+		id: "remo",
+		name: "Remo",
+		musculos: [
+			"Espalda",
+			"Brazos",
+			"Piernas"
+		],
+		cuerpo: {
+			espalda: 1,
+			cuadriceps: 1,
+			biceps: .5,
+			antebrazo: .5
+		},
+		alias: ["rowing", "kayak"]
+	},
+	{
+		id: "surf",
+		name: "Surf",
+		musculos: ["Espalda", "Hombros"],
+		cuerpo: {
+			espalda: 1,
+			hombros: 1,
+			core: .5
+		}
+	},
+	{
+		id: "patinar",
+		name: "Patinar o skate",
+		musculos: ["Piernas"],
+		cuerpo: {
+			cuadriceps: 1,
+			gluteos: 1,
+			aductores: .5
+		},
+		alias: [
+			"skate",
+			"patineta",
+			"patines"
+		]
+	},
+	{
+		id: "baile",
+		name: "Baile",
+		musculos: ["Piernas"],
+		cuerpo: {
+			cuadriceps: .5,
+			pantorrillas: .5
+		},
+		alias: ["danza", "dance"]
+	},
+	{
+		id: "yoga",
+		name: "Yoga",
+		musculos: [],
+		cuerpo: {}
+	},
+	{
+		id: "pilates",
+		name: "Pilates",
+		musculos: ["Abdomen"],
+		cuerpo: { core: 1 }
+	},
+	{
+		id: "crossfit",
+		name: "CrossFit",
+		musculos: TODO,
+		cuerpo: {
+			cuadriceps: 1,
+			gluteos: 1,
+			hombros: 1,
+			espalda: .5,
+			pecho: .5,
+			core: .5
+		}
+	},
+	{
+		id: "pesas",
+		name: "Gimnasio con pesas",
+		musculos: TODO,
+		cuerpo: {
+			pecho: .5,
+			espalda: .5,
+			cuadriceps: .5,
+			gluteos: .5
+		},
+		alias: [
+			"gym",
+			"gimnasio",
+			"pesas"
+		]
+	},
+	{
+		id: "golf",
+		name: "Golf",
+		musculos: [],
+		cuerpo: {}
+	}
+];
+function deportePorId(id) {
+	return DEPORTES.find((d) => d.id === id) ?? null;
+}
+function carga(minutos, intensidad) {
+	return minutos * (intensidad >= 3 ? 2 : intensidad === 2 ? 1.5 : 1);
+}
+function nivelDe(c) {
+	return c >= 120 ? "descanso" : c >= 45 ? "rebaja" : "nada";
+}
+function nombreDeporte(a) {
+	return deportePorId(a.deporte)?.name ?? ((a.note ?? "").replace("Deporte:", "").trim() || "Otro deporte");
+}
+function deportesOn(data, day) {
+	return data.activities.filter((a) => a.day === day && !!a.deporte);
+}
+function resumen(list) {
+	if (!list.length) return null;
+	const minutos = list.reduce((m, a) => m + (a.minutes ?? 0), 0);
+	const c = list.reduce((m, a) => m + carga(a.minutes ?? 0, a.intensity ?? 2), 0);
+	const musculos = [...new Set(list.flatMap((a) => deportePorId(a.deporte)?.musculos ?? []))];
+	return {
+		nivel: nivelDe(c),
+		musculos,
+		nombres: list.map(nombreDeporte),
+		minutos
+	};
+}
+function diaAntes(day) {
+	const d = /* @__PURE__ */ new Date(`${day}T12:00:00`);
+	d.setDate(d.getDate() - 1);
+	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+/**
+* Lo que tus deportes le hacen a la rutina de HOY. Antes solo miraba el mismo día, pero las agujetas llegan
+* al día siguiente (pico de 24 a 72 h, Cheung 2003): escalabas el lunes y el martes la rutina de espalda te
+* pedía 5 rondas de dominadas. Ahora un deporte fuerte de ayer también quita esos músculos, nunca todo el día.
+*/
+function ajusteDe(data, day) {
+	const hoy = resumen(deportesOn(data, day).filter((a) => !a.sinAjuste));
+	const ayer = deportesOn(data, diaAntes(day)).filter((a) => !a.sinAjuste && cargaDe(a) >= 60);
+	const musAyer = [...new Set(ayer.flatMap((a) => deportePorId(a.deporte)?.musculos ?? []))];
+	if (!musAyer.length) return hoy;
+	const nombresAyer = [...new Set(ayer.map(nombreDeporte))];
+	if (!hoy) return {
+		nivel: "rebaja",
+		musculos: musAyer,
+		nombres: [],
+		minutos: 0,
+		ayer: nombresAyer
+	};
+	return {
+		...hoy,
+		nivel: hoy.nivel === "descanso" ? "descanso" : "rebaja",
+		musculos: [.../* @__PURE__ */ new Set([...hoy.musculos, ...musAyer])],
+		ayer: nombresAyer
+	};
+}
+function ajustar(rt, aj) {
+	if (!aj || aj.nivel === "nada") return rt;
+	if (aj.nivel === "descanso") return null;
+	const usado = (name) => {
+		const m = musculoDeNombre(name);
+		return !!m && aj.musculos.includes(m);
+	};
+	const items = rt.items.filter((i) => i.when || !usado(i.name)).map((i) => !i.when && i.rounds ? {
+		...i,
+		rounds: Math.min(i.rounds, 2)
+	} : i);
+	if (!items.some((i) => !i.when)) return null;
+	return {
+		...rt,
+		rounds: Math.min(rt.rounds, 2),
+		items
+	};
+}
+function cargaDe(a) {
+	return carga(a.minutes ?? (a.kind === "football" ? 90 : 0), a.intensity ?? 2);
+}
+function cuerpoDeporte(id) {
+	return deportePorId(id)?.cuerpo ?? {};
+}
 // src/lib/coach.ts
 /**
 * El coach de entrenamiento. Funciones puras: reciben tus datos y la hora, devuelven qué
@@ -2355,6 +2892,14 @@ function setValue(set) {
 function footballEnd(day) {
 	return (/* @__PURE__ */ new Date(`${day}T20:00:00`)).getTime();
 }
+/**
+* Series duras que vale un deporte para el conteo de la semana: unos 30 de carga por serie, tope 4 por sesión.
+* Es una estimación (ningún estudio traduce minutos de muro a series), pero evita que el coach te pida más
+* espalda la semana que escalaste dos veces. Tope bajo a propósito: nunca sustituye una sesión completa.
+*/
+function seriesDeDeporte(carga) {
+	return Math.min(4, Math.round(carga / 30));
+}
 function muscleStates(data, now = Date.now()) {
 	const today = dateKey(new Date(now));
 	const weekStart = shift(today, -6);
@@ -2362,6 +2907,7 @@ function muscleStates(data, now = Date.now()) {
 	const recent = data.sets.filter((s) => s.day >= since && isHard(s));
 	const sore = new Set(data.checkins.find((c) => c.day === today)?.soreness ?? []);
 	const football = data.activities.filter((a) => a.kind === "football" && a.day >= shift(today, -3) && a.day <= today);
+	const sports = data.activities.filter((a) => !!a.deporte && a.day >= shift(today, -3) && a.day <= today);
 	return MUSCLES.map((m) => {
 		let weekSets = 0;
 		let lastAt = null;
@@ -2399,6 +2945,21 @@ function muscleStates(data, now = Date.now()) {
 			if (!readyAt || at > readyAt) {
 				readyAt = at;
 				reason = "El fútbol ya cargó tus piernas.";
+			}
+		}
+		for (const a of sports) {
+			const w = cuerpoDeporte(a.deporte)[m.id] ?? 0;
+			if (!w) continue;
+			const c = cargaDe(a), end = footballEnd(a.day);
+			if (a.day >= weekStart) weekSets += w * seriesDeDeporte(c);
+			if (w !== 1 || c < 30) continue;
+			lastAt = Math.max(lastAt ?? 0, end);
+			if ((a.intensity ?? 2) < 2 || c < 45) continue;
+			const extra = (a.intensity ?? 2) >= 3 && c >= 120 ? 24 : 0;
+			const at = end + (m.recoveryHours + extra) * HOUR;
+			if (!readyAt || at > readyAt) {
+				readyAt = at;
+				reason = `Descansa de ${nombreDeporte(a).toLowerCase()}${extra ? ", que fue fuerte" : ""}.`;
 			}
 		}
 		if (sore.has(m.id)) {
@@ -2541,8 +3102,13 @@ function progression(data, ex, plannedSets = 2, today = dateKey()) {
 		message: `Última vez ${last.join(" · ")}${unit}. Hoy busca ${target.join(" · ")}${unit}.`
 	};
 }
+/** Un deporte cuenta como carga del día desde 45 (30 min normal): lo mismo que en Mi rutina. */
+var DEPORTE_PESA = 45;
+function deporteFuerte(data, day) {
+	return data.activities.some((a) => a.day === day && !!a.deporte && cargaDe(a) >= DEPORTE_PESA);
+}
 function dayLoad(data, day) {
-	return seriesDel(data, day).filter((s) => isHard(s)).length >= 4 || data.activities.some((a) => a.day === day && a.kind === "football");
+	return seriesDel(data, day).filter((s) => isHard(s)).length >= 4 || data.activities.some((a) => a.day === day && a.kind === "football") || deporteFuerte(data, day);
 }
 function sessionKind(sets) {
 	const counts = {
@@ -2573,13 +3139,37 @@ function weekSessions(data, today = dateKey()) {
 		if (kind === "pierna") pierna++;
 	});
 	const football = new Set(data.activities.filter((a) => a.kind === "football" && days.includes(a.day)).map((a) => a.day)).size;
+	const deportes = days.filter((d) => deporteFuerte(data, d)).length;
 	return {
 		torso,
 		pierna,
 		football,
+		deportes,
 		days
 	};
 }
+/** Los patrones grandes de cada sesión: si quedan menos de dos libres, no hay sesión que valga la pena. */
+var PRINCIPALES = {
+	torso: [
+		"empuje",
+		"jalon",
+		"hombro",
+		"jalon_ancho",
+		"biceps",
+		"aduccion"
+	],
+	pierna: [
+		"pierna",
+		"bisagra",
+		"pantorrilla"
+	]
+};
+var JALONES = [
+	"jalon",
+	"jalon_ancho",
+	"aduccion",
+	"biceps"
+];
 function itemsFor(data, template, today) {
 	const slots = template === "blindaje" ? SHIELD_SLOTS : TEMPLATES.find((t) => t.id === template).slots;
 	const sets = template === "blindaje" ? 1 : 2;
@@ -2619,21 +3209,41 @@ function todayPlan(data, now = Date.now()) {
 		summary: "Reportaste dolor en el pecho. Avísale hoy a tu mamá, papá o un adulto. Si te falta el aire, te mareas o el dolor es fuerte, es urgencia: pide ayuda ya.",
 		reasons: [{ text: "El dolor de pecho no es agujeta. Un adulto y un médico deciden cuándo vuelves." }]
 	};
-	const states = muscleStates(data, (/* @__PURE__ */ new Date(`${today}T23:59:59`)).getTime());
+	const states = muscleStates({
+		...data,
+		sets: data.sets.filter((s) => s.day !== today)
+	}, (/* @__PURE__ */ new Date(`${today}T23:59:59`)).getTime());
 	const ready = (group) => states.filter((s) => s.group === group).every((s) => s.status !== "recuperando");
+	const cargado = new Map(states.filter((s) => s.status === "recuperando").map((s) => [s.id, s]));
+	const libre = (it) => Object.entries(it.exercise.muscles).every(([m, w]) => w !== 1 || !cargado.has(m));
+	const porQue = (it) => {
+		const s = Object.entries(it.exercise.muscles).map(([m, w]) => w === 1 ? cargado.get(m) : void 0).find(Boolean);
+		return s ? `${s.label}: ${s.reason.charAt(0).toLowerCase()}${s.reason.slice(1).replace(/\.$/, "")}` : "";
+	};
+	const separar = (items) => ({
+		items: items.filter(libre),
+		fuera: items.filter((it) => !libre(it)).map((it) => ({
+			name: it.exercise.name,
+			why: porQue(it)
+		}))
+	});
 	const week = weekSessions(data, today);
 	const footballToday = data.settings.footballDays.includes(weekday(today)) || data.activities.some((a) => a.day === today && a.kind === "football");
 	const legTarget = data.settings.footballDays.length >= 3 ? 1 : 2;
 	const reasons = [];
 	const trainedToday = sessionKind(data.sets.filter((s) => s.day === today));
 	if (checkin?.pain) reasons.push({ text: `Reportaste dolor en ${checkin.pain}: salta cualquier ejercicio que lo provoque.` });
-	if (trainedToday) return {
-		kind: trainedToday,
-		title: trainedToday === "torso" ? "Hoy ya entrenaste torso." : "Hoy ya entrenaste pierna.",
-		summary: "Termina tus series pendientes o descansa. La recuperación también construye.",
-		reasons,
-		items: itemsFor(data, trainedToday, today)
-	};
+	if (trainedToday) {
+		const { items, fuera } = separar(itemsFor(data, trainedToday, today));
+		return {
+			kind: trainedToday,
+			title: trainedToday === "torso" ? "Hoy ya entrenaste torso." : "Hoy ya entrenaste pierna.",
+			summary: "Termina tus series pendientes o descansa. La recuperación también construye.",
+			reasons,
+			items,
+			...fuera.length ? { fuera } : {}
+		};
+	}
 	const hoyNo = data.settings.hoyNo?.day === today ? data.settings.hoyNo.names : [];
 	if (hoyNo.includes("*")) {
 		const f = semanaFlexible(data, today);
@@ -2675,15 +3285,24 @@ function todayPlan(data, now = Date.now()) {
 			source: "J009"
 		}]
 	};
+	const deportesHoy = data.activities.filter((a) => a.day === today && !!a.deporte);
+	if (deportesHoy.reduce((m, a) => m + cargaDe(a), 0) >= 90) return {
+		kind: "descanso",
+		title: `Hoy ya entrenaste: ${[...new Set(deportesHoy.map((a) => nombreDeporte(a).toLowerCase()))].join(" y ")}.`,
+		items: [],
+		reasons,
+		summary: "Eso fue tu sesión de hoy y ya cerró tu anillo de Cuerpo. Come proteína, estira suave y duerme tus horas: mañana el coach ajusta con lo que cargaste."
+	};
 	const torsoBehind = 3 - week.torso;
 	const legBehind = legTarget - week.pierna;
 	const nextFootball = [1, 2].some((n) => data.settings.footballDays.includes(weekday(shift(today, n))));
 	const canLegs = ready("pierna") && legBehind > 0 && !data.settings.footballDays.includes(weekday(shift(today, 1)));
 	const canTorso = ready("torso") && torsoBehind > 0;
+	const torsoLibres = separar(itemsFor(data, "torso", today)).items.filter((it) => PRINCIPALES.torso.includes(it.slot)).length;
+	const canTorsoParcial = !ready("torso") && torsoBehind > 0 && torsoLibres >= 2;
 	let kind = null;
 	if (canLegs && (!canTorso || legBehind >= torsoBehind)) kind = "pierna";
-	else if (canTorso) kind = "torso";
-	else if (ready("torso") && torsoBehind <= 0 && legBehind <= 0) kind = null;
+	else if (canTorso || canTorsoParcial) kind = "torso";
 	if (!kind) {
 		const pending = states.filter((s) => s.status === "recuperando");
 		return {
@@ -2698,7 +3317,7 @@ function todayPlan(data, now = Date.now()) {
 		text: kind === "torso" ? `Llevas ${week.torso} de 3 sesiones de torso esta semana.` : `Llevas ${week.pierna} de ${legTarget} de pierna esta semana.`,
 		source: "J009"
 	});
-	const later = muscleStates(data, now).filter((s) => s.group === kind && s.readyAt).sort((a, b) => b.readyAt - a.readyAt)[0];
+	const later = muscleStates(data, now).filter((s) => s.group === kind && s.readyAt && !cargado.has(s.id)).sort((a, b) => b.readyAt - a.readyAt)[0];
 	if (later) {
 		const hora = new Date(later.readyAt).toLocaleTimeString("es-MX", {
 			hour: "numeric",
@@ -2707,16 +3326,20 @@ function todayPlan(data, now = Date.now()) {
 		reasons.push({ text: `${kind === "torso" ? "Tu torso termina" : "Tus piernas terminan"} de recuperar hoy a las ${hora}${hora.endsWith(".") ? "" : "."} Si puedes, entrena de esa hora en adelante.` });
 	}
 	if (kind === "pierna" && nextFootball) reasons.push({ text: "Hay fútbol pronto: haz las series limpias, sin llegar al fallo en pierna." });
-	if (kind === "torso") reasons.push({
+	const { items, fuera } = separar(itemsFor(data, kind, today));
+	const sinJalones = kind === "torso" && fuera.length > 0 && itemsFor(data, "torso", today).filter((it) => !libre(it)).every((it) => JALONES.includes(it.slot));
+	if (fuera.length) reasons.unshift({ text: `Hoy sale ${fuera.map((f) => f.name.toLowerCase()).join(", ")}. ${fuera[0].why}. Entrenar un músculo con agujetas rinde menos y no lo hace crecer más rápido; lo demás sí toca.` });
+	if (kind === "torso" && items.some((it) => it.slot.startsWith("cuello"))) reasons.push({
 		text: "El cuello va con torso: dos series de 10 a 20 en flexión y extensión.",
 		source: "J004"
 	});
 	return {
 		kind,
-		title: kind === "torso" ? "Hoy toca torso." : "Hoy toca pierna y core.",
-		items: itemsFor(data, kind, today).filter((it) => !hoyNo.includes(it.exercise.id)),
+		title: kind === "torso" ? sinJalones ? "Hoy toca torso sin jalones." : "Hoy toca torso." : "Hoy toca pierna y core.",
+		items: items.filter((it) => !hoyNo.includes(it.exercise.id)),
 		reasons,
-		summary: "Dos series por ejercicio. La primera a 1 o 2 del fallo; la última hasta que la técnica se rompa."
+		...fuera.length ? { fuera } : {},
+		summary: sinJalones ? "Tu espalda descansa: empuje, hombro y cuello, dos series cada uno. Cuenta como tu sesión de torso." : "Dos series por ejercicio. La primera a 1 o 2 del fallo; la última hasta que la técnica se rompa."
 	};
 }
 function avg$1(values) {
@@ -2783,6 +3406,7 @@ function weekPlan(data, now = Date.now()) {
 		const kind = sessionKind(seriesDel(data, day));
 		if (kind) out.push(kind);
 		if (data.activities.some((a) => a.day === day && a.kind === "football")) out.push("futbol");
+		if (deporteFuerte(data, day)) out.push("deporte");
 		if (!out.length && data.activities.some((a) => a.day === day && a.kind === "rest")) out.push("descanso");
 		return out;
 	};
@@ -2843,278 +3467,6 @@ function weekPlan(data, now = Date.now()) {
 			done
 		};
 	});
-}
-// src/lib/musculoNombre.ts
-var GUESS = [
-	[/handstand|pike|hombro|parado de cabeza|planche/, "Hombros"],
-	[/lagartij|push|fondo|pecho/, "Pecho"],
-	[/domin|chin|pull|remo|australian|lever|muscle up|espalda|toalla/, "Espalda"],
-	[/sentadill|squat|desplante|zancada|talon|gluteo|wall sit|puente|pierna|nordic/, "Piernas"],
-	[/abs|abdom|plancha|hollow|russian|crunch|l sit|dragon|v-up|toes/, "Abdomen"],
-	[/bicep|tricep|curl|brazo|antebrazo|colgar/, "Brazos"]
-];
-var sinAcentos = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-function musculoDeNombre(name) {
-	const n = sinAcentos(name);
-	return GUESS.find(([re]) => re.test(n))?.[1] ?? null;
-}
-// src/lib/deportes.ts
-var TODO = [
-	"Pecho",
-	"Espalda",
-	"Hombros",
-	"Brazos",
-	"Abdomen",
-	"Piernas"
-];
-var DEPORTES = [
-	{
-		id: "futbol",
-		name: "Fútbol",
-		musculos: ["Piernas"]
-	},
-	{
-		id: "basquet",
-		name: "Básquet",
-		musculos: ["Piernas", "Hombros"]
-	},
-	{
-		id: "voleibol",
-		name: "Vóleibol",
-		musculos: ["Piernas", "Hombros"]
-	},
-	{
-		id: "americano",
-		name: "Fútbol americano",
-		musculos: [
-			"Piernas",
-			"Pecho",
-			"Hombros"
-		]
-	},
-	{
-		id: "beisbol",
-		name: "Béisbol",
-		musculos: ["Hombros", "Brazos"]
-	},
-	{
-		id: "rugby",
-		name: "Rugby",
-		musculos: [
-			"Piernas",
-			"Pecho",
-			"Hombros"
-		]
-	},
-	{
-		id: "hockey",
-		name: "Hockey",
-		musculos: ["Piernas"]
-	},
-	{
-		id: "handball",
-		name: "Handball",
-		musculos: ["Piernas", "Hombros"]
-	},
-	{
-		id: "escalar",
-		name: "Escalar",
-		musculos: [
-			"Espalda",
-			"Brazos",
-			"Abdomen"
-		]
-	},
-	{
-		id: "nadar",
-		name: "Nadar",
-		musculos: [
-			"Espalda",
-			"Hombros",
-			"Pecho"
-		]
-	},
-	{
-		id: "box",
-		name: "Box",
-		musculos: [
-			"Hombros",
-			"Brazos",
-			"Abdomen"
-		]
-	},
-	{
-		id: "artes",
-		name: "Artes marciales",
-		musculos: [
-			"Piernas",
-			"Abdomen",
-			"Hombros"
-		]
-	},
-	{
-		id: "lucha",
-		name: "Lucha o jiu-jitsu",
-		musculos: [
-			"Espalda",
-			"Brazos",
-			"Abdomen"
-		]
-	},
-	{
-		id: "correr",
-		name: "Correr",
-		musculos: ["Piernas"]
-	},
-	{
-		id: "bici",
-		name: "Bici",
-		musculos: ["Piernas"]
-	},
-	{
-		id: "caminar",
-		name: "Caminar",
-		musculos: ["Piernas"]
-	},
-	{
-		id: "senderismo",
-		name: "Senderismo",
-		musculos: ["Piernas"]
-	},
-	{
-		id: "tenis",
-		name: "Tenis",
-		musculos: [
-			"Hombros",
-			"Brazos",
-			"Piernas"
-		]
-	},
-	{
-		id: "padel",
-		name: "Pádel",
-		musculos: [
-			"Hombros",
-			"Brazos",
-			"Piernas"
-		]
-	},
-	{
-		id: "frontenis",
-		name: "Frontenis",
-		musculos: [
-			"Hombros",
-			"Brazos",
-			"Piernas"
-		]
-	},
-	{
-		id: "pingpong",
-		name: "Ping pong",
-		musculos: ["Brazos"]
-	},
-	{
-		id: "badminton",
-		name: "Bádminton",
-		musculos: ["Hombros", "Piernas"]
-	},
-	{
-		id: "remo",
-		name: "Remo",
-		musculos: [
-			"Espalda",
-			"Brazos",
-			"Piernas"
-		]
-	},
-	{
-		id: "surf",
-		name: "Surf",
-		musculos: ["Espalda", "Hombros"]
-	},
-	{
-		id: "patinar",
-		name: "Patinar o skate",
-		musculos: ["Piernas"]
-	},
-	{
-		id: "baile",
-		name: "Baile",
-		musculos: ["Piernas"]
-	},
-	{
-		id: "yoga",
-		name: "Yoga",
-		musculos: []
-	},
-	{
-		id: "pilates",
-		name: "Pilates",
-		musculos: ["Abdomen"]
-	},
-	{
-		id: "crossfit",
-		name: "CrossFit",
-		musculos: TODO
-	},
-	{
-		id: "pesas",
-		name: "Gimnasio con pesas",
-		musculos: TODO
-	},
-	{
-		id: "golf",
-		name: "Golf",
-		musculos: []
-	}
-];
-function deportePorId(id) {
-	return DEPORTES.find((d) => d.id === id) ?? null;
-}
-function carga(minutos, intensidad) {
-	return minutos * (intensidad >= 3 ? 2 : intensidad === 2 ? 1.5 : 1);
-}
-function nivelDe(c) {
-	return c >= 120 ? "descanso" : c >= 45 ? "rebaja" : "nada";
-}
-function nombreDeporte(a) {
-	return deportePorId(a.deporte)?.name ?? ((a.note ?? "").replace("Deporte:", "").trim() || "Otro deporte");
-}
-function deportesOn(data, day) {
-	return data.activities.filter((a) => a.day === day && !!a.deporte);
-}
-function resumen(list) {
-	if (!list.length) return null;
-	const minutos = list.reduce((m, a) => m + (a.minutes ?? 0), 0);
-	const c = list.reduce((m, a) => m + carga(a.minutes ?? 0, a.intensity ?? 2), 0);
-	const musculos = [...new Set(list.flatMap((a) => deportePorId(a.deporte)?.musculos ?? []))];
-	return {
-		nivel: nivelDe(c),
-		musculos,
-		nombres: list.map(nombreDeporte),
-		minutos
-	};
-}
-function ajusteDe(data, day) {
-	return resumen(deportesOn(data, day).filter((a) => !a.sinAjuste));
-}
-function ajustar(rt, aj) {
-	if (!aj || aj.nivel === "nada") return rt;
-	if (aj.nivel === "descanso") return null;
-	const usado = (name) => {
-		const m = musculoDeNombre(name);
-		return !!m && aj.musculos.includes(m);
-	};
-	const items = rt.items.filter((i) => i.when || !usado(i.name)).map((i) => !i.when && i.rounds ? {
-		...i,
-		rounds: Math.min(i.rounds, 2)
-	} : i);
-	if (!items.some((i) => !i.when)) return null;
-	return {
-		...rt,
-		rounds: Math.min(rt.rounds, 2),
-		items
-	};
 }
 // src/lib/rutina.ts
 var r = (n, t) => [
@@ -3937,6 +4289,10 @@ var ROUTE = [
 ].flatMap((e) => e.libros);
 if (new Set(ROUTE).size !== BOOKS.length || ROUTE.length !== BOOKS.length) throw new Error("La ruta debe cubrir cada libro una vez.");
 if (new Set(CANON).size !== BOOKS.length || CANON.length !== BOOKS.length) throw new Error("El orden católico debe cubrir cada libro una vez.");
+/** El día de lectura a partir del día y la hora de pared ("00:12" del 5 de dic es el 4). Lo usa también el servidor. */
+function diaLecturaDe(day, clock) {
+	return Number(clock.slice(0, 2)) < 4 ? shiftDay$1(day, -1) : day;
+}
 var WAKE_PREFIX = "Despertar:";
 // src/lib/despertador.ts
 var DESP_PREFIX = "Despertador:";
@@ -4317,13 +4673,954 @@ function verdict(capacity, given) {
 }
 // src/lib/stretch.ts
 /**
-* Estiramiento diario: al despertar (movilidad suave, unos 5 min) y antes de dormir (posturas
-* sostenidas). Dosis conservadora adaptada de ACSM: 20 s, dos vueltas, sin dolor.
-* La movilidad previa no sustituye el calentamiento completo del equipo.
+* Estiramiento diario, armado como lo haría un fisio (4-dic-2026, pedido de Gael: "se siente monótono").
 *
-* Se guarda como actividad 'other' con la nota "Estiramiento: noche" (igual que el rescate), así
-* que no cambia la forma de ningún registro y los teléfonos viejos y el servidor lo conservan.
+* Antes eran 12 posturas fijas que solo rotaban el orden, y "Sin ganas" siempre daba las mismas dos.
+* Ahora hay 46 posturas con foto real revisada, y cada sesión se arma con tres reglas:
+*  1. Primero lo que USASTE: lo que entrenaste ayer y hoy, tus deportes y el fútbol (escalar pide antebrazo y
+*     dorsal; el fútbol, cadera, ingle e isquios).
+*  2. Luego el tema del día: siete temas rotan para que en la semana toques todo el cuerpo (Thomas 2018: lo que
+*     cuenta es el tiempo por semana de cada músculo y estirar varios días).
+*  3. Nada repetido de ayer si se puede evitar, y nunca más de dos posturas de la misma zona.
+*
+* Dosis (ACSM, Garber 2011): 10 a 30 s por postura hasta tensión cómoda, juntar unos 60 s por músculo, diario es
+* lo más efectivo. Por eso en la noche cada postura dura 30 s por lado y las dos más importantes van dos veces.
+* En la mañana solo movilidad dinámica (Behm 2016: lo sostenido va al final del día, no antes de moverte).
+* Con agujetas se estira suave: estirar no las quita (Cochrane, Herbert 2011), pero moverse suave se siente mejor.
+*
+* Se guarda como actividad 'other' con la nota "Estiramiento: noche" (igual que el rescate), así que no cambia la
+* forma de ningún registro y los teléfonos viejos y el servidor lo conservan.
 */
+var D = "stretch-dynamic";
+var S = "stretch-dose";
+/** Movilidad para despertar: todo en movimiento, rango cómodo, sin rebotes. 30 s por postura (por lado si aplica). */
+var MANANA = [
+	{
+		name: "Gato suave",
+		zone: "espalda_baja",
+		also: ["espalda_alta"],
+		pos: 1,
+		steps: [
+			"Ponte en cuatro patas: manos bajo los hombros, rodillas bajo la cadera.",
+			"Suelta el aire y empuja el piso con las manos: la espalda sube como gato enojado.",
+			"Toma aire y regresa a la espalda plana. Repite lento."
+		],
+		feel: "el centro de la espalda, como si se despegara",
+		how: "En cuatro puntos, redondea un poco la espalda y vuelve al centro. No hundas la cintura ni fuerces el cuello.",
+		seconds: 30,
+		photo: "gato",
+		muscle: "Espalda",
+		why: "Recorre un rango cómodo al despertar.",
+		kind: "dynamic",
+		evidence: D
+	},
+	{
+		name: "Círculos de cadera con apoyo",
+		zone: "cadera",
+		also: ["gluteos"],
+		pos: 0,
+		steps: [
+			"Párate de lado a una pared y apoya una mano.",
+			"Sube la rodilla de afuera a la altura de la cadera.",
+			"Dibuja con la rodilla un círculo del tamaño de un plato, lento. El cuerpo no se mueve, solo la pierna."
+		],
+		feel: "la cadera, por dentro de la articulación",
+		how: "Sujétate de una pared firme. Levanta una rodilla y dibuja círculos pequeños, sin girar la cintura.",
+		seconds: 30,
+		sides: true,
+		photo: "cadera",
+		muscle: "Glúteos y cadera",
+		why: "Practica el movimiento de la cadera con control.",
+		kind: "dynamic",
+		evidence: D
+	},
+	{
+		name: "Círculos de tobillo",
+		zone: "pantorrillas",
+		pos: 0,
+		steps: [
+			"Apóyate en la pared y levanta un pie un poquito del piso.",
+			"Dibuja círculos con la punta del pie, como si pintaras con el dedo gordo.",
+			"A la mitad cambia de sentido."
+		],
+		feel: "el tobillo y la pantorrilla",
+		how: "Con apoyo firme, levanta un poco el pie y dibuja círculos lentos. Cambia de sentido a la mitad.",
+		seconds: 30,
+		sides: true,
+		photo: "tobillo",
+		muscle: "Pantorrillas",
+		why: "Mueve el tobillo antes de caminar o correr.",
+		kind: "dynamic",
+		evidence: D
+	},
+	{
+		name: "Círculos de brazos",
+		zone: "hombros",
+		pos: 0,
+		how: "Abre los brazos y haz círculos pequeños. Cambia de sentido a la mitad, sin subir los hombros.",
+		steps: [
+			"Párate derecho y abre los brazos a los lados, a la altura de los hombros.",
+			"Haz círculos pequeños hacia adelante, como si dibujaras monedas.",
+			"A la mitad cambia hacia atrás. Los hombros lejos de las orejas."
+		],
+		feel: "los hombros, por dentro",
+		seconds: 30,
+		photo: "brazos",
+		muscle: "Hombros",
+		why: "Prepara el movimiento de los brazos.",
+		kind: "dynamic",
+		evidence: D
+	},
+	{
+		name: "Apertura de pecho",
+		zone: "pecho",
+		also: ["hombros"],
+		pos: 0,
+		how: "Abre y cierra los brazos despacio, como un abrazo. Quédate en un rango fácil, sin lanzarlos hacia atrás.",
+		steps: [
+			"Brazos al frente a la altura del pecho.",
+			"Ábrelos despacio hacia atrás hasta sentir el pecho, sin lanzarlos.",
+			"Ciérralos como si abrazaras a alguien. Repite con la respiración."
+		],
+		feel: "el pecho y el frente del hombro",
+		seconds: 30,
+		photo: "pecho",
+		muscle: "Pecho",
+		why: "Mueve los hombros sin sostener tensión.",
+		kind: "dynamic",
+		evidence: D
+	},
+	{
+		name: "Balanceo corto de pierna",
+		zone: "isquios",
+		also: ["cadera"],
+		pos: 0,
+		steps: [
+			"Apóyate de lado en la pared.",
+			"Balancea la pierna de afuera adelante y atrás como péndulo, relajada.",
+			"Que suba poquito: no es patada. La espalda se queda derecha."
+		],
+		feel: "atrás del muslo al ir adelante, y al frente de la cadera al ir atrás",
+		how: "Con apoyo firme, mueve la pierna adelante y atrás lentamente. No busques altura ni arquees la cintura.",
+		seconds: 30,
+		sides: true,
+		photo: "pierna",
+		muscle: "Isquiotibiales y flexores de cadera",
+		why: "Prepara la cadera para moverse.",
+		kind: "dynamic",
+		evidence: D
+	},
+	{
+		name: "Círculos suaves de hombros",
+		zone: "cuello",
+		also: ["hombros"],
+		pos: 0,
+		how: "Deja los brazos sueltos y rueda los hombros despacio, hacia atrás y luego hacia adelante.",
+		steps: [
+			"Brazos sueltos a los lados.",
+			"Sube los hombros a las orejas, llévalos atrás y bájalos: un círculo lento.",
+			"A la mitad cambia de sentido."
+		],
+		feel: "arriba de los hombros y la base del cuello",
+		seconds: 30,
+		photo: "hombros",
+		muscle: "Hombros y cuello",
+		why: "Suelta la tensión de dormir.",
+		kind: "dynamic",
+		evidence: D
+	},
+	{
+		name: "El mejor estiramiento del mundo",
+		zone: "cadera",
+		also: ["isquios", "espalda_alta"],
+		pos: 1,
+		steps: [
+			"Da un paso largo al frente y baja a un desplante. La rodilla de atrás puede tocar el piso.",
+			"Pon la mano del lado de adentro en el piso, junto al pie de adelante, y baja el codo hacia el tobillo.",
+			"Gira el pecho y sube ese brazo al techo, siguiéndolo con la mirada. Regresa y repite lento."
+		],
+		feel: "el frente de la cadera de atrás y la espalda alta al girar",
+		how: "Desplante largo, codo hacia el tobillo de adelante y luego abre el brazo al techo girando el pecho.",
+		tip: "Así lo ponen los fisios en el calentamiento de futbolistas: cadera, isquio y espalda en una sola postura.",
+		seconds: 30,
+		sides: true,
+		photo: "worlds",
+		muscle: "Cadera, isquios y espalda alta",
+		why: "Despierta tres zonas a la vez antes de moverte.",
+		kind: "dynamic",
+		evidence: D
+	},
+	{
+		name: "Gusano",
+		zone: "isquios",
+		also: ["hombros"],
+		pos: 0,
+		steps: [
+			"De pie, baja las manos al piso. Dobla las rodillas lo que necesites.",
+			"Camina con las manos hacia adelante hasta quedar en plancha.",
+			"Ahora camina con los pies hacia las manos, con pasos cortos, y vuelve a empezar."
+		],
+		feel: "atrás de las piernas y los hombros",
+		how: "De pie a plancha caminando con las manos, y de regreso caminando con los pies. Lento.",
+		seconds: 30,
+		photo: "gusano",
+		muscle: "Isquios, hombros y abdomen",
+		why: "Calienta todo el cuerpo sin impacto.",
+		kind: "dynamic",
+		evidence: D
+	},
+	{
+		name: "Círculos de muñecas",
+		zone: "antebrazo",
+		pos: 0,
+		steps: [
+			"Brazos al frente o a los lados, puños suaves.",
+			"Dibuja círculos con las muñecas, lento, en todo el rango que tengas.",
+			"A la mitad cambia de sentido. Abre y cierra las manos al final."
+		],
+		feel: "las muñecas y el antebrazo",
+		how: "Círculos lentos con las muñecas, cambiando de sentido a la mitad.",
+		tip: "Antes de lagartijas, handstands o escalar, tus muñecas lo agradecen.",
+		seconds: 30,
+		photo: "munecas",
+		frame: 0,
+		muscle: "Muñecas y antebrazos",
+		why: "Las muñecas cargan todo tu peso en lagartijas y handstands.",
+		kind: "dynamic",
+		evidence: D
+	},
+	{
+		name: "Balanceo lateral de pierna",
+		zone: "aductores",
+		also: ["gluteos"],
+		pos: 0,
+		steps: [
+			"Párate de frente a una silla o pared y apóyate con las manos.",
+			"Balancea una pierna de lado a lado frente a ti, como péndulo.",
+			"Que suba poco y el tronco no se mueva."
+		],
+		feel: "la ingle al cruzar y el costado de la cadera al abrir",
+		how: "De frente a un apoyo, balancea una pierna de lado a lado, relajada.",
+		seconds: 30,
+		sides: true,
+		photo: "lateral",
+		muscle: "Ingle y cadera",
+		why: "Prepara la ingle para cambios de dirección.",
+		kind: "dynamic",
+		evidence: D
+	},
+	{
+		name: "Pie junto a la mano",
+		zone: "aductores",
+		also: ["cadera"],
+		pos: 1,
+		steps: [
+			"Ponte en plancha con los brazos estirados.",
+			"Lleva un pie por fuera de la mano del mismo lado. Deja que la cadera baje un poco.",
+			"Regresa a plancha y cambia de pierna. Lento, sin brincar."
+		],
+		feel: "la ingle y el frente de la cadera",
+		how: "Desde plancha, lleva un pie junto a la mano, regresa y cambia.",
+		seconds: 30,
+		photo: "pie-mano",
+		muscle: "Ingle y cadera",
+		why: "Abre la cadera con el abdomen trabajando.",
+		kind: "dynamic",
+		evidence: D
+	},
+	{
+		name: "Giro de espalda en silla",
+		zone: "espalda_alta",
+		pos: 2,
+		steps: [
+			"Siéntate en una silla con los pies firmes en el piso.",
+			"Pon las manos detrás de la cabeza y abre los codos.",
+			"Gira el pecho a un lado y luego al otro, lento. La cadera no se mueve."
+		],
+		feel: "la espalda alta, entre los omóplatos",
+		how: "Sentado, manos detrás de la cabeza, gira el pecho de lado a lado con la cadera quieta.",
+		seconds: 30,
+		photo: "giro-silla",
+		muscle: "Espalda alta",
+		why: "La espalda alta se pone rígida de estar sentado.",
+		kind: "dynamic",
+		evidence: D
+	},
+	{
+		name: "Inclinación lateral",
+		zone: "dorsal",
+		also: ["espalda_baja"],
+		pos: 0,
+		steps: [
+			"Párate con los pies a lo ancho de la cadera.",
+			"Sube un brazo por encima de la cabeza.",
+			"Inclínate hacia el lado contrario, regresa y cambia de brazo. Ritmo lento."
+		],
+		feel: "el costado, desde la cadera hasta la axila",
+		how: "Brazo arriba, inclínate al lado contrario y regresa. Alterna.",
+		seconds: 30,
+		photo: "costado",
+		muscle: "Dorsales y costados",
+		why: "Alarga el costado que acortas al jalar.",
+		kind: "dynamic",
+		evidence: D
+	},
+	{
+		name: "Crecer hacia el techo",
+		zone: "hombros",
+		also: ["dorsal"],
+		pos: 0,
+		steps: [
+			"Entrelaza los dedos y sube los brazos por encima de la cabeza, palmas al techo.",
+			"Ponte de puntitas y crece lo más alto que puedas mientras tomas aire.",
+			"Baja los talones al soltar el aire. Repite."
+		],
+		feel: "los costados, los hombros y la espalda",
+		how: "Dedos entrelazados arriba, de puntitas al tomar aire y abajo al soltarlo.",
+		seconds: 30,
+		photo: "techo",
+		frame: 1,
+		muscle: "Hombros y espalda",
+		why: "Un estiramiento de todo el cuerpo para arrancar.",
+		kind: "dynamic",
+		evidence: D
+	},
+	{
+		name: "Molino acostado",
+		zone: "espalda_baja",
+		also: ["gluteos", "isquios"],
+		pos: 3,
+		steps: [
+			"Acuéstate boca arriba con los brazos en cruz.",
+			"Sube una pierna estirada hacia el techo, hasta donde puedas sin doblarla mucho.",
+			"Bájala cruzando hacia la mano contraria, solo hasta donde los hombros sigan pegados al piso. Regresa."
+		],
+		feel: "la espalda baja y el costado de la cadera",
+		how: "Boca arriba, brazos en cruz: sube una pierna y crúzala hacia la mano contraria sin despegar los hombros.",
+		seconds: 30,
+		sides: true,
+		photo: "molino",
+		muscle: "Espalda baja y cadera",
+		why: "Mueve la columna en giro, acostado y seguro.",
+		kind: "dynamic",
+		evidence: D
+	},
+	{
+		name: "Círculos de cadera en cuatro puntos",
+		zone: "cadera",
+		also: ["gluteos"],
+		pos: 1,
+		steps: [
+			"En cuatro puntos, espalda plana.",
+			"Despega una rodilla y dibuja círculos grandes con ella: adelante, a un lado, atrás.",
+			"Cambia de sentido a la mitad. La espalda no se tuerce."
+		],
+		feel: "la cadera y la nalga",
+		how: "En cuatro puntos, círculos lentos con una rodilla, sin torcer la espalda.",
+		seconds: 30,
+		sides: true,
+		photo: "cadera4",
+		muscle: "Cadera y glúteos",
+		why: "Recorre toda la cadera, clave para patear y correr.",
+		kind: "dynamic",
+		evidence: D
+	},
+	{
+		name: "Giro de tronco de pie",
+		zone: "espalda_alta",
+		also: ["espalda_baja"],
+		pos: 0,
+		steps: [
+			"De pie, manos en la cintura, rodillas un poco sueltas.",
+			"Gira el pecho y la cabeza hacia un lado, lento.",
+			"Regresa al centro y gira al otro lado. La cadera mira al frente."
+		],
+		feel: "la espalda alta y los costados",
+		how: "Manos en la cintura, gira el pecho de un lado al otro con la cadera al frente.",
+		seconds: 30,
+		photo: "giro-pie",
+		muscle: "Espalda",
+		why: "Despierta el giro de la columna.",
+		kind: "dynamic",
+		evidence: D
+	},
+	{
+		name: "Puente vértebra por vértebra",
+		zone: "espalda_baja",
+		also: ["gluteos"],
+		pos: 3,
+		steps: [
+			"Boca arriba, rodillas dobladas y pies en el piso.",
+			"Aprieta la nalga y sube la cadera despegando la espalda poco a poco, de abajo hacia arriba.",
+			"Baja igual de lento, vértebra por vértebra."
+		],
+		feel: "las nalgas y la espalda baja",
+		how: "Sube la cadera despegando la espalda poco a poco y baja igual de lento.",
+		seconds: 30,
+		photo: "puente",
+		muscle: "Glúteos y espalda baja",
+		why: "Despierta los glúteos y mueve la espalda baja.",
+		kind: "dynamic",
+		evidence: D
+	},
+	{
+		name: "Desplante que abre la cadera",
+		zone: "cadera",
+		also: ["cuadriceps"],
+		pos: 0,
+		steps: [
+			"Da un paso largo al frente.",
+			"Baja la rodilla de atrás hacia el piso sin tocarlo y aprieta la nalga de esa pierna.",
+			"Sube y repite lento. A la mitad del tiempo cambia de pierna."
+		],
+		feel: "el frente de la cadera de la pierna de atrás",
+		how: "Paso largo, baja apretando la nalga de atrás y sube. Lento.",
+		seconds: 30,
+		sides: true,
+		photo: "desplante",
+		muscle: "Flexores de cadera",
+		why: "Abre la cadera que se cierra de estar sentado.",
+		kind: "dynamic",
+		evidence: D
+	}
+];
+/** Posturas sostenidas para cerrar el día: 30 s por lado, tensión cómoda, respirando lento. */
+var NOCHE = [
+	{
+		name: "Flexor de cadera",
+		zone: "cadera",
+		also: ["cuadriceps"],
+		pos: 1,
+		steps: [
+			"Hinca una rodilla en una almohada. El otro pie va adelante, plano, con la rodilla en ángulo recto.",
+			"Aprieta la nalga de la pierna que está en el piso, como si guardaras una moneda.",
+			"Sin arquear la espalda, mueve la cadera unos centímetros hacia adelante y quédate ahí."
+		],
+		feel: "el frente de la cadera de la pierna que está en el piso",
+		how: "Apoya la rodilla en algo suave. Aprieta el glúteo y mueve apenas la cadera adelante, sin arquear la espalda.",
+		seconds: 30,
+		sides: true,
+		photo: "flexor",
+		frame: 1,
+		muscle: "Flexores de cadera",
+		why: "Trabaja su flexibilidad después del fútbol.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Isquiotibiales acostado",
+		zone: "isquios",
+		pos: 3,
+		steps: [
+			"Acuéstate boca arriba con las dos rodillas dobladas.",
+			"Sube una pierna y abrázala con las manos detrás del muslo, no del pie.",
+			"Estira la rodilla poco a poco hasta sentir tensión. Si no llegas a recta, perfecto, ahí te quedas."
+		],
+		feel: "atrás del muslo, nunca atrás de la rodilla",
+		how: "Boca arriba, sujeta detrás del muslo y extiende la rodilla hasta tensión cómoda. No la bloquees ni jales el pie.",
+		tip: "Truco de fisio: empuja 5 segundos el muslo contra tus manos sin moverte, suelta el aire y vas a llegar un poquito más lejos.",
+		seconds: 30,
+		sides: true,
+		photo: "isquios",
+		frame: 1,
+		muscle: "Isquiotibiales",
+		why: "Practica flexibilidad sin doblar la espalda baja.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Glúteo en figura 4",
+		zone: "gluteos",
+		pos: 3,
+		steps: [
+			"Boca arriba, rodillas dobladas y pies en el piso.",
+			"Cruza un tobillo encima de la otra rodilla: tus piernas forman un 4.",
+			"Pasa las manos detrás del muslo de abajo y jálalo hacia tu pecho, despacio."
+		],
+		feel: "la nalga de la pierna cruzada",
+		how: "Boca arriba, tobillo sobre el muslo contrario. Acerca suavemente las piernas sujetando detrás del muslo. No empujes la rodilla.",
+		seconds: 30,
+		sides: true,
+		photo: "gluteo",
+		frame: 1,
+		muscle: "Glúteos",
+		why: "Trabaja la flexibilidad de la parte posterior de la cadera.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Cuádriceps de lado",
+		zone: "cuadriceps",
+		pos: 3,
+		steps: [
+			"Acuéstate de lado con la cabeza apoyada en tu brazo de abajo.",
+			"Dobla la rodilla de arriba y toma ese pie o tobillo con la mano.",
+			"Lleva el talón hacia tu nalga sin jalar fuerte. Las rodillas juntas y la cadera quieta."
+		],
+		feel: "el frente del muslo de arriba",
+		how: "Acostado de lado, toma el pie de arriba sin jalar fuerte. Mantén la cintura quieta. Si molesta la rodilla, salta esta postura.",
+		seconds: 30,
+		sides: true,
+		photo: "cuadriceps",
+		frame: 1,
+		muscle: "Cuádriceps",
+		why: "Trabaja la flexibilidad del frente del muslo.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Mariposa cómoda",
+		zone: "aductores",
+		pos: 2,
+		steps: [
+			"Siéntate y junta las plantas de los pies, con los talones a un paso de ti.",
+			"Toma tus pies con las manos y siéntate derecho, como si te jalaran de la cabeza.",
+			"Deja que las rodillas caigan solas. No las empujes."
+		],
+		feel: "la parte de adentro de los muslos",
+		how: "Sentado, junta las plantas de los pies como en la primera foto. Espalda cómoda. Deja las rodillas libres, sin empujarlas con manos ni codos.",
+		seconds: 30,
+		photo: "aductores",
+		frame: 0,
+		muscle: "Aductores",
+		why: "Trabaja la flexibilidad de la cara interna del muslo.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Postura del niño",
+		zone: "espalda_baja",
+		also: ["dorsal"],
+		pos: 1,
+		steps: [
+			"Hínate y siéntate sobre tus talones.",
+			"Inclínate hacia adelante hasta apoyar la frente en el piso o en una almohada.",
+			"Estira los brazos al frente y respira lento, inflando la espalda."
+		],
+		feel: "la espalda baja y los costados",
+		how: "Lleva la cadera hacia los talones solo hasta donde sea cómodo y respira. No fuerces la espalda. Si molesta la rodilla, salta esta postura.",
+		seconds: 30,
+		photo: "nino",
+		frame: 0,
+		muscle: "Espalda",
+		why: "Permite una postura suave al terminar el día.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Dorsal en la pared",
+		zone: "dorsal",
+		also: ["hombros"],
+		pos: 0,
+		steps: [
+			"Párate de frente a una pared y apoya un antebrazo arriba de tu cabeza.",
+			"Da un paso atrás y deja caer el pecho hacia la pared.",
+			"Lleva la cadera un poco hacia atrás y respira. El codo se queda en la pared."
+		],
+		feel: "el costado, debajo de la axila",
+		how: "Antebrazo en la pared arriba de tu cabeza, paso atrás y pecho hacia la pared.",
+		tip: "Si escalas o haces dominadas, este es tu estiramiento: el dorsal es el músculo que más jala.",
+		seconds: 30,
+		sides: true,
+		photo: "dorsal-pared",
+		frame: 0,
+		muscle: "Dorsales",
+		why: "Alarga el músculo que trabaja en cada jalón.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Dorsal acostado de lado",
+		zone: "dorsal",
+		pos: 3,
+		steps: [
+			"Acuéstate de lado con las rodillas un poco dobladas.",
+			"Estira el brazo de arriba por encima de tu cabeza, en línea con el cuerpo.",
+			"Alárgalo lejos de tus pies, como si quisieras tocar la pared de enfrente."
+		],
+		feel: "todo el costado de arriba",
+		how: "De lado, brazo de arriba estirado sobre la cabeza, alargándolo lejos de los pies.",
+		seconds: 30,
+		sides: true,
+		photo: "dorsal-suelo",
+		frame: 1,
+		muscle: "Dorsales y costado",
+		why: "Estira el costado acostado, ideal antes de dormir.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Costado en silla",
+		zone: "dorsal",
+		also: ["espalda_baja"],
+		pos: 2,
+		steps: [
+			"Siéntate en una silla con los pies firmes.",
+			"Sube un brazo por encima de la cabeza.",
+			"Inclínate hacia el lado contrario y quédate. Las dos nalgas pegadas a la silla."
+		],
+		feel: "el costado del brazo que está arriba",
+		how: "Sentado, brazo arriba, inclínate al lado contrario sin despegar las nalgas.",
+		seconds: 30,
+		sides: true,
+		photo: "dorsal-silla",
+		frame: 0,
+		muscle: "Dorsales y costado",
+		why: "Alarga el costado sin cargar las rodillas.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Hombro cruzado",
+		zone: "hombros",
+		also: ["espalda_alta"],
+		pos: 0,
+		steps: [
+			"Cruza un brazo estirado frente a tu pecho.",
+			"Sujétalo arriba del codo con la otra mano, nunca del codo mismo.",
+			"Acércalo a tu pecho sin subir el hombro."
+		],
+		feel: "la parte de atrás del hombro",
+		how: "Brazo cruzado frente al pecho, sujeto arriba del codo, sin subir el hombro.",
+		seconds: 30,
+		sides: true,
+		photo: "hombro-cruzado",
+		frame: 1,
+		muscle: "Hombro de atrás",
+		why: "La parte de atrás del hombro se acorta con lagartijas y lanzamientos.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Tríceps detrás de la cabeza",
+		zone: "brazos",
+		also: ["dorsal"],
+		pos: 0,
+		steps: [
+			"Sube un brazo y dobla el codo para que la mano caiga entre tus omóplatos.",
+			"Con la otra mano empuja suave el codo hacia atrás.",
+			"Cabeza derecha, no la agaches."
+		],
+		feel: "atrás del brazo y el costado",
+		how: "Mano entre los omóplatos y la otra empuja suave el codo. Cabeza derecha.",
+		seconds: 30,
+		sides: true,
+		photo: "triceps",
+		frame: 1,
+		muscle: "Tríceps",
+		why: "El tríceps trabaja en cada lagartija y fondo.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Antebrazos en cuatro puntos",
+		zone: "antebrazo",
+		pos: 1,
+		steps: [
+			"Ponte en cuatro puntos.",
+			"Gira las manos para que los dedos apunten hacia tus rodillas, palmas pegadas al piso.",
+			"Lleva la cadera un poco hacia atrás hasta sentir la parte de abajo del antebrazo."
+		],
+		feel: "la parte de abajo del antebrazo",
+		how: "En cuatro puntos, dedos hacia las rodillas y cadera un poco atrás.",
+		tip: "Si la muñeca molesta, apoya menos peso. Para escaladores y handstands es obligatoria.",
+		seconds: 30,
+		photo: "antebrazo",
+		frame: 1,
+		muscle: "Antebrazos y muñecas",
+		why: "Los flexores del antebrazo son los que más se cansan al agarrar y al escalar.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Bíceps con manos atrás",
+		zone: "brazos",
+		also: ["pecho", "hombros"],
+		pos: 0,
+		steps: [
+			"Entrelaza los dedos detrás de la espalda.",
+			"Estira los brazos y saca el pecho.",
+			"Sube un poco las manos, solo hasta sentir el frente de los brazos."
+		],
+		feel: "el frente de los brazos y el pecho",
+		how: "Dedos entrelazados atrás, brazos estirados, pecho afuera y manos un poco arriba.",
+		seconds: 30,
+		photo: "biceps",
+		frame: 1,
+		muscle: "Bíceps y pecho",
+		why: "Abre lo que cierran los jalones y el celular.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Cuello de lado",
+		zone: "cuello",
+		pos: 0,
+		steps: [
+			"Párate o siéntate derecho, hombros abajo.",
+			"Lleva la oreja hacia el hombro sin subir el hombro.",
+			"La mano de ese lado solo acompaña la cabeza, sin jalar. El hombro contrario baja."
+		],
+		feel: "el costado del cuello",
+		how: "Oreja al hombro, la mano solo acompaña. El otro hombro baja.",
+		tip: "Si sientes hormigueo en el brazo, suelta: eso ya no es estiramiento.",
+		seconds: 30,
+		sides: true,
+		photo: "cuello",
+		frame: 1,
+		muscle: "Cuello",
+		why: "Tu cuello entrena con torso: también necesita soltarse.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Abrazo al frente",
+		zone: "espalda_alta",
+		pos: 0,
+		steps: [
+			"Entrelaza las manos al frente con los brazos estirados.",
+			"Empuja las manos lejos de ti.",
+			"Redondea la espalda alta, como si abrazaras un barril, y baja un poco la cabeza."
+		],
+		feel: "entre los omóplatos",
+		how: "Manos entrelazadas al frente, empújalas lejos y redondea la espalda alta.",
+		seconds: 30,
+		photo: "espalda-alta",
+		frame: 1,
+		muscle: "Espalda alta",
+		why: "Suelta los músculos que juntan los omóplatos al remar.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Pantorrilla en la pared",
+		zone: "pantorrillas",
+		pos: 0,
+		steps: [
+			"Pon las manos en la pared.",
+			"Lleva una pierna atrás estirada, con el talón pegado al piso y el pie apuntando derecho.",
+			"Inclina la cadera hacia la pared hasta sentir la pantorrilla."
+		],
+		feel: "la pantorrilla de la pierna de atrás",
+		how: "Manos en la pared, pierna de atrás estirada, talón abajo y cadera hacia la pared.",
+		tip: "El pie apunta derecho, no hacia afuera, o la tensión se escapa.",
+		seconds: 30,
+		sides: true,
+		photo: "pantorrilla",
+		frame: 0,
+		muscle: "Pantorrillas",
+		why: "La pantorrilla trabaja en cada carrera y salto.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Sóleo con rodilla doblada",
+		zone: "pantorrillas",
+		pos: 0,
+		steps: [
+			"Párate con un pie adelante y otro atrás, a un paso corto.",
+			"Dobla las dos rodillas sin despegar el talón de atrás.",
+			"Baja hasta sentir la parte baja de la pantorrilla, cerca del tobillo."
+		],
+		feel: "la parte baja de la pantorrilla, cerca del tendón",
+		how: "Paso corto, dobla las dos rodillas sin despegar el talón de atrás.",
+		seconds: 30,
+		sides: true,
+		photo: "soleo",
+		frame: 0,
+		muscle: "Sóleo y tendón de Aquiles",
+		why: "El músculo de abajo de la pantorrilla, el que más trabaja al correr.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Rodillas al pecho",
+		zone: "espalda_baja",
+		also: ["gluteos"],
+		pos: 3,
+		steps: [
+			"Acuéstate boca arriba.",
+			"Abraza tus dos rodillas y acércalas al pecho.",
+			"Respira lento. Si quieres, mécete un poquito de lado a lado."
+		],
+		feel: "la espalda baja",
+		how: "Boca arriba, abraza las dos rodillas al pecho y respira.",
+		seconds: 30,
+		photo: "rodillas-pecho",
+		frame: 1,
+		muscle: "Espalda baja",
+		why: "Una de las mejores para soltar antes de dormir.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Una rodilla al pecho",
+		zone: "gluteos",
+		also: ["espalda_baja", "cadera"],
+		pos: 3,
+		steps: [
+			"Boca arriba con las dos piernas estiradas.",
+			"Abraza una rodilla y acércala al pecho.",
+			"La otra pierna se queda estirada y pesada en el piso."
+		],
+		feel: "la nalga de la pierna doblada y el frente de la cadera de la estirada",
+		how: "Boca arriba, una rodilla al pecho y la otra pierna estirada en el piso.",
+		seconds: 30,
+		sides: true,
+		photo: "rodilla-pecho",
+		frame: 1,
+		muscle: "Glúteos y cadera",
+		why: "Estira dos zonas a la vez, una de cada pierna.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Torsión acostado",
+		zone: "espalda_baja",
+		also: ["gluteos"],
+		pos: 3,
+		steps: [
+			"Boca arriba con los brazos en cruz.",
+			"Dobla una rodilla y llévala al lado contrario, hacia el piso.",
+			"Los dos hombros se quedan pegados al piso. Mira hacia el brazo contrario."
+		],
+		feel: "la espalda baja y el costado de la nalga",
+		how: "Boca arriba, una rodilla cruza al otro lado con los dos hombros en el piso.",
+		seconds: 30,
+		sides: true,
+		photo: "torsion",
+		frame: 1,
+		muscle: "Espalda baja y glúteos",
+		why: "Suelta la columna en giro, perfecta para terminar.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Isquios con toalla",
+		zone: "isquios",
+		also: ["pantorrillas"],
+		pos: 3,
+		steps: [
+			"Boca arriba, una rodilla doblada con el pie en el piso.",
+			"Pasa una toalla por la planta del otro pie.",
+			"Sube esa pierna estirada con la toalla hasta tensión cómoda."
+		],
+		feel: "atrás del muslo y algo de pantorrilla",
+		how: "Boca arriba, toalla en la planta del pie y la pierna estirada hacia arriba.",
+		seconds: 30,
+		sides: true,
+		photo: "isquio-toalla",
+		frame: 1,
+		muscle: "Isquiotibiales",
+		why: "La toalla te deja relajar el cuerpo mientras estiras.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Isquio sentado, una pierna",
+		zone: "isquios",
+		pos: 2,
+		steps: [
+			"Siéntate con una pierna estirada.",
+			"Dobla la otra y pon la planta del pie junto a tu muslo.",
+			"Inclínate desde la cadera hacia el pie estirado, con la espalda larga, sin redondearte."
+		],
+		feel: "atrás del muslo de la pierna estirada",
+		how: "Sentado, una pierna estirada, inclínate desde la cadera con la espalda larga.",
+		seconds: 30,
+		sides: true,
+		photo: "isquio-sentado",
+		frame: 1,
+		muscle: "Isquiotibiales",
+		why: "Clásico del fútbol, ahora con la espalda bien puesta.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Cuádriceps en cuatro puntos",
+		zone: "cuadriceps",
+		also: ["cadera"],
+		pos: 1,
+		steps: [
+			"En cuatro puntos, con una almohada bajo las rodillas.",
+			"Dobla una rodilla y toma ese pie con la mano del mismo lado.",
+			"Acerca el talón a la nalga sin girar la cadera."
+		],
+		feel: "el frente del muslo",
+		how: "En cuatro puntos, toma un pie y acerca el talón a la nalga.",
+		tip: "Si pierdes el equilibrio, hazlo acostado de lado.",
+		seconds: 30,
+		sides: true,
+		photo: "cuadriceps4",
+		frame: 1,
+		muscle: "Cuádriceps",
+		why: "Otra forma de estirar el frente del muslo.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Giro sentado",
+		zone: "espalda_baja",
+		also: ["gluteos", "espalda_alta"],
+		pos: 2,
+		steps: [
+			"Siéntate con las piernas estiradas.",
+			"Cruza un pie por encima de la otra rodilla, con la planta en el piso.",
+			"Gira el pecho hacia la rodilla doblada, con la mano de atrás en el piso."
+		],
+		feel: "la espalda y la nalga de la pierna cruzada",
+		how: "Sentado, un pie cruza la otra rodilla y giras el pecho hacia ella.",
+		seconds: 30,
+		sides: true,
+		photo: "giro-sentado",
+		frame: 1,
+		muscle: "Espalda y glúteos",
+		why: "Gira la columna y estira la nalga a la vez.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Piernas abiertas",
+		zone: "aductores",
+		also: ["isquios"],
+		pos: 2,
+		steps: [
+			"Siéntate con las piernas abiertas, hasta donde sea cómodo.",
+			"Pon las manos al frente en el piso.",
+			"Inclínate hacia adelante con la espalda larga, poco a poco."
+		],
+		feel: "la parte de adentro de los muslos",
+		how: "Sentado con piernas abiertas, inclínate al frente con la espalda larga.",
+		seconds: 30,
+		photo: "piernas-abiertas",
+		frame: 1,
+		muscle: "Aductores",
+		why: "La ingle es la zona que más se lastima en fútbol.",
+		kind: "static",
+		evidence: S
+	},
+	{
+		name: "Costado jalando la muñeca",
+		zone: "dorsal",
+		pos: 0,
+		steps: [
+			"Sube los dos brazos por encima de la cabeza.",
+			"Con una mano toma la muñeca de la otra.",
+			"Jálala suave hacia un lado e inclínate un poco hacia allá."
+		],
+		feel: "el costado del brazo que jalas",
+		how: "Brazos arriba, toma una muñeca y jálala suave hacia un lado.",
+		seconds: 30,
+		sides: true,
+		photo: "costado-muneca",
+		frame: 1,
+		muscle: "Dorsales",
+		why: "Alarga el dorsal de pie, en cualquier lugar.",
+		kind: "static",
+		evidence: S
+	}
+];
+[...MANANA, ...NOCHE];
 var STRETCH_PREFIX = "Estiramiento";
 var WHEN_NOTE = {
 	manana: "mañana",
@@ -4529,7 +5826,7 @@ function nfcServerAction(data, action, now, day, clock = clockOf(now)) {
 				...data,
 				activeReading: {
 					id: `reading:${makeId()}`,
-					day,
+					day: diaLecturaDe(day, clock),
 					startedAt: now,
 					title: "",
 					location: ""
