@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { BodyCard } from './Musculos'
-import { StretchCard } from './Stretch'
+import { EstirarAhora, StretchCard } from './Stretch'
 import { dateKey, makeId, type Activity, type AppData, type BodyLog, type Checkin } from './lib/model'
 import { EXERCISES, HOME_GEAR, MUSCLES, SLOT_LABEL, TEMPLATES, exercise, ladder, muscleLabel, type Exercise, type Slot } from './lib/exercises'
 import { alternarHoyNo, HOY_NO_TODO, semanaFlexible, available, currentForSlot, massPlan, muscleStates, personalBest, progression, readyLabel, sessionsOf, setValue, shift, todayPlan, weekPlan, weekSessions, weightTrend, type DayKind, type PlanItem } from './lib/coach'
@@ -29,7 +29,7 @@ type Tab = 'hoy' | 'recuperacion' | 'progreso' | 'coach' | 'ejercicios'
 export function TrainingPage({ data, commit, onMessage, embedded = false }: Props) {
   const [tab, setTab] = useState<Tab>('hoy')
   return <>
-    {!embedded && <Heading eyebrow="ENTRENAMIENTO" title="Construye tu físico." text="Registra cada serie. El coach decide qué toca con tus datos y el método de Juanma." />}
+    {!embedded && <Heading eyebrow="Entrenamiento" title="Construye tu físico." text="Registra cada serie. El coach decide qué toca con tus datos y el método de Juanma." />}
     <Tabs label="Secciones de entrenamiento" value={tab} onChange={setTab} options={[['hoy', 'Hoy'], ['recuperacion', 'Cuerpo'], ['progreso', 'Progreso'], ['coach', 'Método']]} />
     {/* v11: Hoy es solo tu sesión. Fútbol, check-in y estiramiento viven en Cuerpo (antes todo iba en Hoy y era kilométrico). */}
     {tab === 'hoy' && <TodayTab data={data} commit={commit} onMessage={onMessage} />}
@@ -84,7 +84,7 @@ function TodayTab({ data, commit, onMessage }: Props) {
   const ya = plan.title.startsWith('Hoy ya')
   const nombreDia = plan.title.includes('sin jalones') ? 'Torso sin jalones' : DIA[plan.kind]
   const hechas = fitted.items.reduce((s, i) => s + Math.min(i.doneToday, i.sets), 0), total = fitted.items.reduce((s, i) => s + i.sets, 0)
-  const linea = plan.urgent || !plan.items.length ? plan.summary : ya ? `${hechas} de ${plural(total, 'serie', 'series')}` : `${plural(fitted.items.length, 'ejercicio', 'ejercicios')} · unos ${fitted.minutes} min`
+  const linea = plan.urgent || !plan.items.length ? plan.summary : ya ? `${hechas} de ${plural(total, 'serie', 'series')}` : `${plural(fitted.items.length, 'ejercicio', 'ejercicios')} · unos ${fitted.minutes} min`
   return <>
     {diag && <DiagnosticoSheet data={data} commit={commit} onClose={() => setDiag(false)} onMessage={t => onMessage(t)} />}
     {guided ? <SessionRunner data={data} commit={commit} onMessage={onMessage} grouped={fitted.grouped} express={fitted.express} now={now} onList={() => setList(true)} onEnd={endWorkout} onSwap={swap} />
@@ -101,6 +101,7 @@ function TodayTab({ data, commit, onMessage }: Props) {
               : <button type="button" className="d-link" onClick={startWorkout}>Entrenar de todos modos</button>}
         </div>}
         {later && !workout && !ya && <p className="d-hint left plan-hora">{later.text}</p>}
+        {!plan.urgent && !workout && <EstirarAhora data={data} despues={ya || plan.kind === 'descanso'} />}
         {plan.title === 'Hoy lo moviste.' && <button type="button" className="d-link" onClick={() => commit(d => alternarHoyNo(d, today, HOY_NO_TODO))}>Mejor sí entreno hoy</button>}
         {!plan.urgent && !workout && !ya && (plan.kind === 'torso' || plan.kind === 'pierna') && (() => {
           // v14 · semana flexible (voto de Gael): mueves el día si todavía te alcanza la semana.

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { activeHabits, dateKey, type AppData } from './lib/model'
 import { dayScore, gardenStats, habitFrequency, shiftDay, stage, wakeOn } from './lib/jardin'
 import { levelOf, totalXp, xpOn, DAILY_GOAL } from './lib/xp'
-import { fmtDay } from './ui'
+import { Cabecera, fmtDay } from './ui'
 import { DuoIcon } from './DuoIcons'
 import { rankOf } from './lib/rangos'
 import { BodyCard } from './Musculos'
@@ -165,7 +165,7 @@ export function JardinPage({ data }: { data: AppData }) {
   const habits = activeHabits(data.settings)
   const pct = (n: number) => `${Math.round(n * 100)}%`
   return <section className="d-page d-garden-page">
-    <h1 className="d-title">Tu jardín</h1>
+    <Cabecera eyebrow="Historial" title="Tu jardín" text={`${stats.current} ${stats.current === 1 ? "día" : "días"} de racha · nivel ${lv.level}`} aside={<svg className="cabecera-planta" viewBox="0 0 40 48" width="64" height="77" aria-hidden="true"><PlantShape level={stage(dayScore(data, today).pct)} /></svg>} />
 
     <div className="d-card d-scene-card">
       <Garden data={data} today={today} started={stats.started} picked={picked} onPick={setPicked} />

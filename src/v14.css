@@ -16,10 +16,8 @@
 /* ---------- Finanzas ---------- */
 .fin { display: grid; gap: 14px; }
 /* Lo primero: cuánto tienes (idea de Ricardo). Tarjeta, no verde sólido: el verde es para "Anotar gasto". */
-.fin-tienes { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 18px 20px; border-radius: var(--d-radius-l); background: var(--d-bg); border: 2px solid var(--d-line); box-shadow: 0 4px 0 var(--d-line); }
-.fin-tienes h1 { display: grid; gap: 2px; margin: 0; font: 700 var(--d-fs-7) var(--title); font-variant-numeric: tabular-nums; line-height: 1.05; letter-spacing: -.02em; overflow-wrap: anywhere; }
-.fin-tienes h1 small { font: 800 var(--d-fs-2) var(--text); letter-spacing: 0; color: var(--d-dim); }
-.fin-tienes p { margin: 6px 0 0; color: var(--d-dim); font-weight: 700; }
+/* 5-dic: "Tienes $X" ya es la cabecera de Bambú (Cabecera en ui.tsx); aquí solo lo propio de la cifra. */
+.fin-tienes h1 { font-size: var(--d-fs-7); font-variant-numeric: tabular-nums; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .fin-mes { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; text-align: center; }
 .fin-mes h2 { margin: 0; font: 700 clamp(16px, 5.2vw, var(--d-fs-4)) var(--title); text-transform: capitalize; white-space: nowrap; }
 .fin-mes .d-x { width: 44px; height: 44px; font-size: 26px; }

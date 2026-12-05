@@ -123,7 +123,7 @@ export function FootballAsk({ data, commit, onMessage }: { data: AppData; commit
     <span className="eyebrow">FÚTBOL</span>
     <h2>¿Jugaste fútbol {day === dateKey() ? 'hoy' : 'ayer'}?</h2>
     <p className="hint">Con esto el coach sabe cuándo tus piernas están listas.</p>
-    <div className="row-actions"><button className="primary-button" onClick={() => answer(true)}>Sí, jugué <span>⚽</span></button><button className="secondary-button" onClick={() => answer(false)}>No hubo</button></div>
+    <div className="row-actions"><button className="secondary-button" onClick={() => answer(true)}>Sí, jugué <span>⚽</span></button><button className="secondary-button" onClick={() => answer(false)}>No hubo</button></div>
   </Card>
 }
 

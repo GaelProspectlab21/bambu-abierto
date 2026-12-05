@@ -5,7 +5,7 @@ import { XP } from './lib/xp'
 import { reward } from './juice'
 import { playSound } from './lib/sounds'
 import { haptic } from './lib/haptic'
-import { fmtDay } from './ui'
+import { Cabecera, fmtDay, Puntos } from './ui'
 import { newTask, removeTask, toggleTask } from './HoyLista'
 import { DuoIcon } from './DuoIcons'
 import { BroteArt } from './BroteArt'
@@ -19,7 +19,6 @@ type Vista = 'hoy' | 'todas' | 'semana'
 const VISTAS: [Vista, string][] = [['hoy', 'Hoy'], ['todas', 'Todas'], ['semana', 'Semana']]
 
 /** Tres puntos: abre las opciones de una tarea (día, repetir, enfoque, borrar). */
-const Puntos = () => <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2.4" /><circle cx="12" cy="12" r="2.4" /><circle cx="19" cy="12" r="2.4" /></svg>
 
 /**
  * v13: Tareas abre en HOY (el sapo, lo atrasado y lo que vence hoy) para no abrumar. "Todas" junta lo
@@ -95,14 +94,9 @@ export function TareasSimple({ data, commit, onFocus }: { data: AppData; commit:
   }
 
   return <section className="d-page">
-    <div className="d-hero gold">
-      <div className="d-hero-text">
-        <p>Tareas</p>
-        <h1>{deHoy.length ? `${deHoy.length} para hoy` : pending.length ? 'Hoy está libre' : '¡Todo listo!'}</h1>
-        <span>{doneToday ? `${doneToday} hecha${doneToday === 1 ? '' : 's'} hoy · +${doneToday * XP.task} XP` : `Cada una vale +${XP.task} XP`}</span>
-      </div>
-      <BroteArt mood={!pending.length ? 'orgulloso' : doneToday ? 'animo' : 'feliz'} look="tareas" size={104} />
-    </div>
+    <Cabecera eyebrow="Tareas" title={deHoy.length ? `${deHoy.length} para hoy` : pending.length ? 'Hoy está libre' : '¡Todo listo!'}
+      text={doneToday ? `${doneToday} hecha${doneToday === 1 ? '' : 's'} hoy · +${doneToday * XP.task} XP` : `Cada una vale +${XP.task} XP`}
+      aside={<BroteArt mood={!pending.length ? 'orgulloso' : doneToday ? 'animo' : 'feliz'} look="tareas" size={104} />} />
 
     <button type="button" className="d-btn green wide focus-cta" onClick={() => { haptic(12); onFocus() }}>Bloque de enfoque</button>
 

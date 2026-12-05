@@ -8,9 +8,11 @@ import {
 } from './lib/finanzas'
 import { Sheet } from './Sheet'
 import { DuoIcon } from './DuoIcons'
-import { fmtDay } from './ui'
+import { Cabecera, fmtDay } from './ui'
+import { PIN_OK, abrirCandado, cerrarFinanzas, esperaRestante, finanzasAbiertas, guardarOcultar, leerOcultar, ponerCandado, quitarCandado, setMontosOcultos, tieneCandado } from './lib/finPrivado'
 import { reward } from './juice'
 import { haptic } from './lib/haptic'
+import { Plegable } from './Plegable'
 import { playSound } from './lib/sounds'
 
 type Commit = (update: (d: AppData) => AppData) => void
@@ -32,8 +34,46 @@ const pinta = (c: string) => ({ '--c': c }) as CSSProperties
  * toque y los fijos que preguntan "¿ya pasó?". Arriba lo de diario (cuánto tienes, anotar, tu meta, el
  * mes y sus movimientos); abajo lo que se toca poco (fijos, deudas, cuentas y seis meses).
  */
-export function FinanzasPage({ data, commit, onMessage }: Props) {
+/** 5-dic: Finanzas con candado abre primero el código; sin candado (o ya abierto en esta sesión) va directo. */
+export function FinanzasPage(props: Props) {
+  const [abierta, setAbierta] = useState(finanzasAbiertas)
+  return abierta ? <FinanzasContenido {...props} onCerrar={() => { cerrarFinanzas(); setAbierta(finanzasAbiertas()) }} /> : <CandadoFinanzas onAbrir={() => setAbierta(true)} />
+}
+
+/** Ojo abierto o tachado, en la cabecera: un toque oculta o muestra todas las cifras. */
+const Ojo = ({ tachado }: { tachado: boolean }) => <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" />{tachado && <path d="M4 4l16 16" />}</svg>
+
+function CandadoFinanzas({ onAbrir }: { onAbrir: () => void }) {
+  const [pin, setPin] = useState('')
+  const [nota, setNota] = useState('')
+  const [olvido, setOlvido] = useState(false)
+  async function probar(v: string) {
+    setPin(v)
+    if (!PIN_OK.test(v)) return
+    const r = await abrirCandado(v)
+    if (r === 'ok') { haptic(12); onAbrir(); return }
+    haptic([20, 40, 20]); setPin('')
+    setNota(r === 'espera' ? `Muchos intentos. Espera ${esperaRestante()} segundos.` : 'Ese no es. Inténtalo otra vez.')
+  }
+  return <section className="d-page fin fin-candado">
+    <Cabecera eyebrow="Finanzas" title="Con candado" text="Escribe tu código de 4 números." aside={<DuoIcon name="candado" size={60} />} />
+    <div className="d-card fin-candado-card">
+      <input className="d-input fin-pin" type="password" inputMode="numeric" autoComplete="off" pattern="[0-9]*" maxLength={4} autoFocus value={pin} aria-label="Tu código de 4 números" onChange={e => void probar(e.target.value.replace(/\D/g, '').slice(0, 4))} />
+      {nota && <p className="d-hint" role="alert">{nota}</p>}
+      <button type="button" className="d-link" onClick={() => setOlvido(!olvido)}>Lo olvidé</button>
+      {olvido && <p className="d-hint left">Sin atajo, a propósito. Cierra sesión en Ajustes y vuelve a entrar: el candado de este teléfono se quita y tus datos siguen en tu cuenta.</p>}
+    </div>
+  </section>
+}
+
+function FinanzasContenido({ data, commit, onMessage, onCerrar }: Props & { onCerrar: () => void }) {
   const hoy = dateKey()
+  // Ocultar montos: preferencia de este teléfono. pesos() la lee mientras Finanzas está abierta.
+  const [ocultar, setOcultarEstado] = useState(leerOcultar)
+  setMontosOcultos(ocultar)
+  useEffect(() => () => setMontosOcultos(false), [])
+  const setOcultar = (v: boolean) => { guardarOcultar(v); setMontosOcultos(v); setOcultarEstado(v) }
   const [mes, setMes] = useState(mesDe(hoy))
   const [anotar, setAnotar] = useState<{ tipo: MovTipo; editar?: Movimiento } | null>(null)
   const [forma, setForma] = useState<Forma>(null)
@@ -62,17 +102,12 @@ export function FinanzasPage({ data, commit, onMessage }: Props) {
   }
 
   return <section className="d-page fin">
-    <header className="fin-tienes crece">
-      <div>
-        {t.conSaldo > 0
-          ? <h1><small>Tienes</small>{pesos(t.tienes)}</h1>
-          : <h1><small>Este mes salió</small>{pesos(esteMes.salio)}</h1>}
-        <p>{t.conSaldo === 0 ? 'Agrega una cuenta abajo y aquí ves cuánto tienes.'
-          : t.debes > 0 ? `Debes ${pesos(t.debes)} de tarjeta`
-            : conSaldo.length === 1 ? `En ${conSaldo[0].nombre}` : `Entre ${conSaldo.length} cuentas`}</p>
-      </div>
-      <DuoIcon name="cartera" size={52} />
-    </header>
+    <Cabecera className="fin-tienes crece" eyebrow={t.conSaldo > 0 ? 'Tienes' : 'Este mes salió'}
+      title={pesos(t.conSaldo > 0 ? t.tienes : esteMes.salio)}
+      text={t.conSaldo === 0 ? 'Agrega una cuenta abajo y aquí ves cuánto tienes.'
+        : t.debes > 0 ? `Debes ${pesos(t.debes)} de tarjeta`
+          : conSaldo.length === 1 ? `En ${conSaldo[0].nombre}` : `Entre ${conSaldo.length} cuentas`}
+      aside={<button type="button" className="fin-ojo" aria-pressed={ocultar} aria-label={ocultar ? 'Mostrar montos' : 'Ocultar montos'} onClick={() => { haptic(8); setOcultar(!ocultar) }}><Ojo tachado={ocultar} /></button>} />
 
     {pend.length > 0 && <div className="d-card fin-confirmar crece">
       <h2>¿Ya {pend.length === 1 ? 'pasó este' : 'pasaron estos'}?</h2>
@@ -102,6 +137,7 @@ export function FinanzasPage({ data, commit, onMessage }: Props) {
     <FijosDeudas data={data} hoy={hoy} commit={commit} onNueva={setForma} onAbonar={(id, tipo, quien, pendiente) => guardar({ tipo: tipo === 'meDeben' ? 'ingreso' : 'gasto', monto: pendiente, cuenta: activas(data)[0]?.id ?? '', categoria: 'Otros', nota: `${tipo === 'meDeben' ? 'Me pagó' : 'Le pagué a'} ${quien}`, day: hoy, deuda: id })} />
     <Cuentas data={data} onNueva={() => setForma('cuenta')} />
     <SeisMeses data={data} mes={mes} />
+    <Privacidad ocultar={ocultar} setOcultar={setOcultar} onMessage={onMessage} onCerrar={onCerrar} />
 
     {anotar && <Anotar data={data} hoy={hoy} tipo={anotar.tipo} editar={anotar.editar} onClose={() => setAnotar(null)}
       onBorrar={anotar.editar ? () => { const id = anotar.editar!.id; commit(d => borrarMov(d, id)); setAnotar(null); onMessage('Borrado.') } : undefined}
@@ -216,6 +252,7 @@ function Anotar({ data, hoy, tipo: tipo0, editar, onGuardar, onBorrar, onClose }
   const [destino, setDestino] = useState(editar?.destino ?? '')
   const [day, setDay] = useState(editar?.day ?? hoy)
   const [nota, setNota] = useState(editar?.nota ?? '')
+  const [nueva, setNueva] = useState<string | null>(null)
   const monto = aCentavos(txt) ?? 0
   const cats = categoriasOrdenadas(data, tipo === 'ingreso' ? 'ingreso' : 'gasto')
   const tecla = (k: string) => setTxt(t => {
@@ -232,7 +269,7 @@ function Anotar({ data, hoy, tipo: tipo0, editar, onGuardar, onBorrar, onClose }
     <div className="d-mode three" role="tablist">
       {(['gasto', 'ingreso', ...(cuentas.length >= 2 ? ['mover'] : [])] as MovTipo[]).map(t => <button key={t} type="button" role="tab" aria-selected={tipo === t} className={tipo === t ? 'on' : ''} onClick={() => setTipo(t)}>{t === 'gasto' ? 'Gasto' : t === 'ingreso' ? 'Ingreso' : 'Mover'}</button>)}
     </div>
-    <output className={`fin-pantalla ${monto ? '' : 'vacio'}`} aria-live="polite">{monto ? pesos(monto) : '$0'}</output>
+    <output className={`fin-pantalla ${monto ? '' : 'vacio'}`} aria-live="polite">{monto ? pesos(monto, false, true) : '$0'}</output>
     <div className="fin-teclado">{['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'borrar'].map(k =>
       <button key={k} type="button" onClick={() => tecla(k)} aria-label={k === 'borrar' ? 'Borrar un número' : k === '.' ? 'Punto' : k}>{k === 'borrar' ? '⌫' : k}</button>)}</div>
     <div className="fin-donde">
@@ -247,9 +284,45 @@ function Anotar({ data, hoy, tipo: tipo0, editar, onGuardar, onBorrar, onClose }
       ? <><select className="d-input" aria-label="A qué cuenta" value={destino} onChange={e => setDestino(e.target.value)}><option value="">A qué cuenta</option>{cuentas.filter(c => c.id !== cuenta).map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select>
         <button type="button" className="d-btn green wide" disabled={!monto || !cuenta || !destino} onClick={e => listo(undefined, e.currentTarget)}>Mover {monto ? pesos(monto) : ''}</button></>
       : <><p className="d-hint fin-ayuda">{monto ? 'Toca la categoría y queda guardado.' : 'Escribe cuánto fue.'}</p>
-        <div className="fin-cats crece-nudos">{cats.map(c => <button key={c} type="button" disabled={!monto} className={editar?.categoria === c ? 'on' : ''} onClick={e => listo(c, e.currentTarget)}>{c}</button>)}</div></>}
+        <div className="fin-cats crece-nudos">{cats.map(c => <button key={c} type="button" disabled={!monto} className={editar?.categoria === c ? 'on' : ''} onClick={e => listo(c, e.currentTarget)}>{c}</button>)}
+          <button type="button" className="fin-cat-nueva" disabled={!monto} onClick={() => setNueva(nueva === null ? '' : null)}>+ Otra</button></div>
+        {nueva !== null && <form className="fin-cat-forma" onSubmit={e => { e.preventDefault(); const c = nueva.trim().replace(/\s+/g, ' ').slice(0, 40); if (c.length >= 2) listo(c.charAt(0).toUpperCase() + c.slice(1)) }}>
+          <input className="d-input" autoFocus maxLength={40} value={nueva} onChange={e => setNueva(e.target.value)} placeholder="Tu categoría, por ejemplo: Videojuegos" aria-label="Nombre de tu categoría" />
+          <button type="submit" className="d-btn white" disabled={nueva.trim().length < 2}>Guardar</button>
+        </form>}</>}
     {onBorrar && <button type="button" className="d-link fin-borrar" onClick={onBorrar}>Borrar este movimiento</button>}
   </Sheet>
+}
+
+/** 5-dic: privacidad en este teléfono. Ocultar montos y candado de 4 números; los datos siguen protegidos por RLS. */
+function Privacidad({ ocultar, setOcultar, onMessage, onCerrar }: { ocultar: boolean; setOcultar: (v: boolean) => void; onMessage: Props['onMessage']; onCerrar: () => void }) {
+  const [con, setCon] = useState(tieneCandado)
+  const [paso, setPaso] = useState<null | 'nuevo' | 'quitar'>(null)
+  const [a, setA] = useState('')
+  const [b, setB] = useState('')
+  const limpiar = () => { setPaso(null); setA(''); setB('') }
+  async function guardar() {
+    if (paso === 'nuevo') {
+      if (!PIN_OK.test(a) || a !== b) { onMessage('Los dos códigos tienen que ser iguales y de 4 números.'); return }
+      if (await ponerCandado(a)) { setCon(true); limpiar(); onMessage('Listo. Finanzas pide tu código cada vez que abres la app.') } else onMessage('No se pudo guardar el código en este teléfono.')
+    } else if (paso === 'quitar') {
+      if (await quitarCandado(a)) { setCon(false); limpiar(); onMessage('Quitaste el candado.') } else { setA(''); onMessage('Ese no es tu código.') }
+    }
+  }
+  const pin = (v: string, set: (x: string) => void, label: string) => <input className="d-input fin-pin" type="password" inputMode="numeric" autoComplete="off" pattern="[0-9]*" maxLength={4} value={v} aria-label={label} placeholder="····" onChange={e => set(e.target.value.replace(/\D/g, '').slice(0, 4))} />
+  return <Plegable titulo="Privacidad en este teléfono" resumen={[ocultar ? 'Montos ocultos' : 'Montos a la vista', con ? 'con candado' : 'sin candado'].join(' · ')}>
+    <button type="button" className={`d-toggle ${ocultar ? 'on' : ''}`} aria-pressed={ocultar} onClick={() => setOcultar(!ocultar)}>
+      <span><b>Ocultar montos</b><small>Las cifras salen como $••• hasta que toques el ojo de arriba.</small></span><i /></button>
+    <button type="button" className={`d-toggle ${con ? 'on' : ''}`} aria-pressed={con} onClick={() => { setA(''); setB(''); setPaso(con ? 'quitar' : 'nuevo') }}>
+      <span><b>Candado con código</b><small>4 números para abrir Finanzas. Es para miradas, no cifra tus datos.</small></span><i /></button>
+    {paso && <div className="fin-pin-forma">
+      {pin(a, setA, paso === 'nuevo' ? 'Tu código nuevo' : 'Tu código actual')}
+      {paso === 'nuevo' && pin(b, setB, 'Repite tu código')}
+      <div className="fin-pin-botones"><button type="button" className="d-btn white" onClick={() => void guardar()} disabled={a.length !== 4 || (paso === 'nuevo' && b.length !== 4)}>{paso === 'nuevo' ? 'Poner candado' : 'Quitar candado'}</button>
+        <button type="button" className="d-link" onClick={limpiar}>Cancelar</button></div>
+    </div>}
+    {con && !paso && <button type="button" className="d-link" onClick={onCerrar}>Cerrar Finanzas ahora</button>}
+  </Plegable>
 }
 
 /** Abajo: dónde está tu dinero. El ícono dice el tipo de un vistazo, como en la de Ricardo. */

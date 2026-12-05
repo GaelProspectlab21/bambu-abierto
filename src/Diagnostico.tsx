@@ -17,7 +17,7 @@ export function DiagnosticoCard({ data, onOpen }: { data: AppData; onOpen: () =>
     <div>
       <h2>Antes de entrenar: tu diagnóstico</h2>
       <p>Cinco preguntas, dos minutos. Con eso arranco cada ejercicio en el escalón que sí te sale con buena técnica.</p>
-      <button type="button" className="d-btn green" onClick={() => { haptic(10); onOpen() }}>Hacer mi diagnóstico</button>
+      <button type="button" className="d-btn white" onClick={() => { haptic(10); onOpen() }}>Hacer mi diagnóstico</button>
     </div>
   </section>
 }

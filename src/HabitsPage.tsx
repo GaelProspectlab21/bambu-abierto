@@ -55,7 +55,7 @@ export function HabitsPage({ data, commit }: { data: AppData; commit: Commit }) 
   const last30 = Array.from({ length: 30 }, (_, i) => shift(today, -i))
   const done = habits.filter(h => habitDone(data, h, day)).length
   return <>
-    <Heading eyebrow="SIN CASTIGAR LOS DÍAS DIFÍCILES" title="Hábitos" text="Marca lo que pasó. Lo que ya registraste en Bambú se marca solo." aside={<HabitTally done={done} total={habits.length} label={fmtDay(day)} />} />
+    <Heading eyebrow="Sin castigar los días difíciles" title="Hábitos" text="Marca lo que pasó. Lo que ya registraste en Bambú se marca solo." aside={<HabitTally done={done} total={habits.length} label={fmtDay(day)} />} />
     <div className="day-switch">{days.map(d => <button key={d} className={d === day ? 'chip on' : 'chip'} onClick={() => setDay(d)}>{d === today ? 'Hoy' : new Intl.DateTimeFormat('es-MX', { weekday: 'short', day: 'numeric' }).format(new Date(`${d}T12:00:00`))}</button>)}</div>
     <Card><HabitList data={data} commit={commit} day={day} /></Card>
     <Card><h2>La semana</h2><div className="habit-table"><div className="habit-table-head"><span />{days.map(d => <span key={d}>{new Intl.DateTimeFormat('es-MX', { weekday: 'narrow' }).format(new Date(`${d}T12:00:00`))}</span>)}<span>30 días</span></div>

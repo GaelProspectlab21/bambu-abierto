@@ -6,6 +6,8 @@ import { FoodCheckin } from './FoodCheckin'
 import { NutrientesCard } from './NutrientesCard'
 import { Plegable } from './Plegable'
 import { DuoIcon } from './DuoIcons'
+import { BroteArt } from './BroteArt'
+import { Cabecera, Puntos } from './ui'
 import { reward } from './juice'
 import { borrarFotoComida, fotoComida, prepararFoto } from './lib/fotosComida'
 import { GRUPO_NOMBRE, gruposComida, serieComida, statsComida } from './lib/comidaStats'
@@ -15,6 +17,8 @@ type Props = { data: AppData; commit: Commit; onMessage: (t: string, undo?: () =
 
 export const OPEN_MEAL_KEY = 'bambu.openMeal'
 const SLOTS = Object.keys(SLOT_LABEL) as MealSlot[]
+type VistaComida = 'hoy' | 'semana' | 'metas'
+const VISTAS_COMIDA: [VistaComida, string][] = [['hoy', 'Hoy'], ['semana', 'Semana'], ['metas', 'Metas']]
 
 function Barra({ label, value, meta, unidad = '' }: { label: string; value: number; meta?: number; unidad?: string }) {
   const pct = meta ? Math.min(100, Math.round(value / meta * 100)) : 0
@@ -52,24 +56,29 @@ function useFotos(meals: Meal[]): Record<string, string> {
 
 /** v14 · Comida más ordenada (mezcla de Ricardo y Gael): cada tiempo de comida con lo que llevas y su botón. */
 function PorTiempo({ data, today, growth, fotos, onAgregar, onBorrar }: { data: AppData; today: string; growth: boolean; fotos: Record<string, string>; onAgregar: (s: MealSlot) => void; onBorrar: (id: string) => void }) {
-  return <div className="d-card comida-tiempos">
-    <div className="d-card-head"><h2>Hoy, por tiempo</h2></div>
+  // 5-dic: con el look de Tareas. Cada tiempo es una fila (cuadro, nombre, lo que llevas); tocarla agrega y los tres
+  // puntos abren lo que comiste para borrarlo, igual que las opciones de una tarea.
+  const [abierto, setAbierto] = useState<MealSlot | null>(null)
+  return <ul className="d-tasks comida-tiempos">
     {SLOTS.map(s => {
       const meals = data.meals.filter(m => m.day === today && m.slot === s).sort((a, b) => a.at - b.at)
       const x = meals.reduce((acc, m) => { const t = mealTotals(m); return { kcal: acc.kcal + t.kcal, protein: acc.protein + t.protein } }, { kcal: 0, protein: 0 })
-      return <div key={s} className={`comida-tiempo ${meals.length ? 'lleno' : ''}`}>
-        <div className="comida-tiempo-head"><b>{SLOT_LABEL[s]}</b>{meals.length > 0 && <em>{growth ? `${Math.round(x.protein)} g de proteína` : `${x.kcal} kcal · ${Math.round(x.protein)} g`}</em>}
-          <button type="button" className="d-btn white small" aria-label={`Agregar a ${SLOT_LABEL[s].toLowerCase()}`} onClick={() => onAgregar(s)}><DuoIcon name="mas" size={20} /></button></div>
-        {meals.length === 0 ? <small className="comida-vacio">Sin registrar</small>
-          : <ul className="d-comida-lista">{meals.map(m => { const t = mealTotals(m); return <li key={m.id}>
-            {fotos[m.id] ? <img src={fotos[m.id]} alt="" /> : <span className="d-comida-ico"><DuoIcon name="plato" size={22} /></span>}
-            <span className="d-comida-txt"><small>{nombreComida(m)}</small></span>
-            <em>{growth ? `${Math.round(t.protein)} g` : `${t.kcal} kcal`}</em>
-            <button type="button" className="d-x" aria-label={`Borrar ${nombreComida(m)}`} onClick={() => onBorrar(m.id)}>×</button>
-          </li> })}</ul>}
-      </div>
+      const open = abierto === s && meals.length > 0
+      return <li key={s} className={meals.length ? 'comida-lleno' : ''}>
+        <button type="button" className="d-task" aria-label={`Agregar a ${SLOT_LABEL[s].toLowerCase()}`} onClick={() => onAgregar(s)}>
+          <span className={`d-box ${meals.length ? 'on' : ''}`}>{meals.length ? <DuoIcon name="check" size={20} /> : <DuoIcon name="mas" size={18} off />}</span>
+          <span className="d-task-text"><b>{SLOT_LABEL[s]}</b><small>{meals.length ? `${meals.map(nombreComida).join(', ')} · ${growth ? `${Math.round(x.protein)} g de proteína` : `${x.kcal} kcal`}` : 'Sin registrar'}</small></span>
+        </button>
+        {meals.length > 0 && <button type="button" className={`d-x small tarea-mas ${open ? 'on' : ''}`} aria-label={`Lo que comiste en ${SLOT_LABEL[s].toLowerCase()}`} aria-expanded={open} onClick={() => setAbierto(open ? null : s)}><Puntos /></button>}
+        {open && <ul className="d-comida-lista tarea-panel">{meals.map(m => { const t = mealTotals(m); return <li key={m.id}>
+          {fotos[m.id] ? <img src={fotos[m.id]} alt="" /> : <span className="d-comida-ico"><DuoIcon name="plato" size={22} /></span>}
+          <span className="d-comida-txt"><small>{nombreComida(m)}</small></span>
+          <em>{growth ? `${Math.round(t.protein)} g` : `${t.kcal} kcal`}</em>
+          <button type="button" className="d-x" aria-label={`Borrar ${nombreComida(m)}`} onClick={() => onBorrar(m.id)}>×</button>
+        </li> })}</ul>}
+      </li>
     })}
-  </div>
+  </ul>
 }
 
 /** v14 · Estadísticas de Ricardo (7 o 30 días, promedios, días con proteína y grupos que más comes). */
@@ -188,6 +197,7 @@ export function FoodPage({ data, commit, onMessage }: Props) {
   const [slot, setSlot] = useState<MealSlot>(ahora)
   const [open, setOpen] = useState<MealSlot | null>(() => { try { if (sessionStorage.getItem(OPEN_MEAL_KEY)) { sessionStorage.removeItem(OPEN_MEAL_KEY); return ahora } } catch { /* sin sesión, abre cerrado */ } return null })
   const [foto, setFoto] = useState<Blob | null>(null)
+  const [vista, setVista] = useState<VistaComida>('hoy')
   const archivo = useRef<HTMLInputElement>(null)
   const meals = data.meals.filter(m => m.day === today).sort((a, b) => a.at - b.at)
   const fotos = useFotos(meals)
@@ -209,40 +219,50 @@ export function FoodPage({ data, commit, onMessage }: Props) {
     if (!f) return
     try { setFoto(await prepararFoto(f)); setOpen(slot) } catch { onMessage('No se pudo leer la foto.') }
   }
+  // 5-dic: Comida con el look de Tareas. Cabecera de Bambú, UNA acción verde, pestañas y filas. Lo que antes iba
+  // apilado (barras, semana, estadísticas, metas) vive en Semana y Metas.
+  const prot = Math.round(t.protein)
   return <section className="d-page d-comida">
-    <div className="d-comida-hero">
-      <div className="d-comida-top">
-        <div><p>Comida de hoy</p><b>{t.kcal}<small> kcal</small></b></div>
-        <span className="d-comida-plato"><DuoIcon name="plato" size={54} /></span>
-      </div>
-      <Barra label={growth ? 'Energía para crecer' : 'Calorías'} value={t.kcal} meta={metas?.kcal} />
-      <Barra label="Proteína" value={Math.round(t.protein)} meta={metas?.protein} unidad=" g" />
-      <p className="d-comida-dice">{dice}</p>
-      <Semana data={data} plan={plan} arriba />
-      {!metas && <button type="button" className="d-btn white small" onClick={() => document.getElementById('tus-metas')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Calcular mis metas</button>}
-    </div>
+    <Cabecera eyebrow="Comida de hoy" title={<>{t.kcal}<small> kcal</small></>}
+      text={metas ? `${prot} de ${metas.protein} g de proteína` : `${prot} g de proteína`}
+      aside={<BroteArt mood={t.meals ? 'feliz' : 'animo'} size={104} />} />
 
-    <div className="d-card">
-      <div className="d-card-head"><h2>¿Qué comiste?</h2><span className="d-comida-cuenta">{SLOT_LABEL[slot]}</span></div>
+    <div className="d-comida-acciones focus-cta">
+      <button type="button" className="d-btn white d-comida-foto" aria-label="Con foto" onClick={() => archivo.current?.click()}><DuoIcon name="camara" size={26} /></button>
+      <button type="button" className="d-btn green wide" onClick={() => { setFoto(null); setOpen(slot) }}>Anotar {SLOT_LABEL[slot].toLowerCase()}</button>
+    </div>
+    <input ref={archivo} className="visually-hidden" type="file" accept="image/*" capture="environment" aria-label="Tomar foto de tu comida" onChange={e => { void conFoto(e.target.files?.[0]); e.target.value = '' }} />
+
+    <div className="d-seg" role="tablist" aria-label="Vista de comida">{VISTAS_COMIDA.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={vista === k} className={vista === k ? 'on' : ''} onClick={() => setVista(k)}>{l}</button>)}</div>
+
+    {vista === 'hoy' && <>
+      <p className="d-hint left comida-dice">{dice}{!metas && <> <button type="button" className="d-link" onClick={() => setVista('metas')}>Calcular mis metas</button></>}</p>
       {usual.length > 0 && <>
-        <p className="d-hint left">Lo de siempre, en un toque</p>
-        <div className="d-comida-usual">{usual.map(m => { const x = mealTotals(m); return <button key={m.id} type="button" onClick={e => deSiempre(m, e)}>
-          <b>{nombreComida(m)}</b><small>{growth ? `${Math.round(x.protein)} g de proteína` : `${x.kcal} kcal · ${Math.round(x.protein)} g`}</small><i aria-hidden="true"><DuoIcon name="mas" size={22} /></i>
-        </button> })}</div>
+        <h2 className="comida-sub">Lo de siempre, en un toque</h2>
+        <ul className="d-tasks comida-usual">{usual.map(m => { const x = mealTotals(m); return <li key={m.id}>
+          <button type="button" className="d-task" onClick={e => deSiempre(m, e)}>
+            <span className="d-box"><DuoIcon name="mas" size={18} /></span>
+            <span className="d-task-text"><b>{nombreComida(m)}</b><small>{growth ? `${Math.round(x.protein)} g de proteína` : `${x.kcal} kcal · ${Math.round(x.protein)} g`} · a {SLOT_LABEL[slot].toLowerCase()}</small></span>
+          </button>
+        </li> })}</ul>
       </>}
-      <div className="d-comida-acciones">
-        <button type="button" className="d-btn white d-comida-foto" aria-label="Con foto" onClick={() => archivo.current?.click()}><DuoIcon name="camara" size={26} /></button>
-        <button type="button" className="d-btn green wide" onClick={() => { setFoto(null); setOpen(slot) }}>{usual.length ? 'Otra cosa' : `Registrar ${SLOT_LABEL[slot].toLowerCase()}`}</button>
+      <h2 className="comida-sub">Hoy, por tiempo</h2>
+      <PorTiempo data={data} today={today} growth={growth} fotos={fotos} onAgregar={s => { setSlot(s); setFoto(null); setOpen(s) }} onBorrar={remove} />
+      {growth && <FoodCheckin />}
+    </>}
+
+    {vista === 'semana' && <>
+      <div className="d-card comida-hoy">
+        <Barra label={growth ? 'Energía para crecer' : 'Calorías'} value={t.kcal} meta={metas?.kcal} />
+        <Barra label="Proteína" value={prot} meta={metas?.protein} unidad=" g" />
+        <p className="d-comida-dice">{dice}</p>
       </div>
-      <input ref={archivo} className="visually-hidden" type="file" accept="image/*" capture="environment" aria-label="Tomar foto de tu comida" onChange={e => { void conFoto(e.target.files?.[0]); e.target.value = '' }} />
-    </div>
+      <Semana data={data} plan={plan} />
+      <Estadisticas data={data} today={today} metas={metas} growth={growth} />
+      <Plegable className="sin-titulo-dentro" titulo="Lo que traía tu comida" resumen="Fibra, azúcar, sodio y más, de lo que registraste hoy"><NutrientesCard data={data} day={today} kcal={t.kcal} /></Plegable>
+    </>}
 
-    <Plegable className="sin-titulo-dentro" titulo="Lo que traía tu comida" resumen="Fibra, azúcar, sodio y más, de lo que registraste hoy"><NutrientesCard data={data} day={today} kcal={t.kcal} /></Plegable>
-    {growth && <FoodCheckin />}
-
-    <PorTiempo data={data} today={today} growth={growth} fotos={fotos} onAgregar={s => { setSlot(s); setFoto(null); setOpen(s) }} onBorrar={remove} />
-    <Estadisticas data={data} today={today} metas={metas} growth={growth} />
-    {metas ? <Plegable className="sin-titulo-dentro" titulo="Tus metas" resumen={growth ? `Piso de ${metas.kcal} kcal y ${metas.protein} g de proteína` : `${metas.kcal} kcal y ${metas.protein} g de proteína`}><Metas data={data} commit={commit} growth={growth} plan={plan} /></Plegable> : <Metas data={data} commit={commit} growth={growth} plan={plan} />}
+    {vista === 'metas' && <Metas data={data} commit={commit} growth={growth} plan={plan} />}
     {open && <FoodLogger data={data} commit={commit} slot={open} foto={foto} growth={growth && !(plan as GrowthPlan).floor} onClose={() => { setOpen(null); setFoto(null) }} onMessage={onMessage} />}
   </section>
 }
