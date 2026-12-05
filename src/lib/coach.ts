@@ -4,9 +4,10 @@
  * escrita (casi todas del método de Juanma, ver juanma.ts).
  */
 import { porDatos, seriesDel } from './memo'
-import { dateKey, type AppData, type TrainingSet } from './model'
+import { dateKey, type Activity, type AppData, type TrainingSet } from './model'
 import { proteinMealsOn } from './nutrition'
 import { exercise, grupoDeSerie, ladder, musculosDeSerie, MUSCLES, nextInLadder, prevInLadder, SHIELD_SLOTS, TEMPLATES, type Exercise, type Muscle, type Slot } from './exercises'
+import { cargaDe, cuerpoDeporte, nombreDeporte } from './deportes'
 
 const HOUR = 3600_000
 const DAY = 24 * HOUR
@@ -29,6 +30,12 @@ export type MuscleState = {
 }
 
 function footballEnd(day: string): number { return new Date(`${day}T20:00:00`).getTime() }
+/**
+ * Series duras que vale un deporte para el conteo de la semana: unos 30 de carga por serie, tope 4 por sesión.
+ * Es una estimación (ningún estudio traduce minutos de muro a series), pero evita que el coach te pida más
+ * espalda la semana que escalaste dos veces. Tope bajo a propósito: nunca sustituye una sesión completa.
+ */
+export function seriesDeDeporte(carga: number): number { return Math.min(4, Math.round(carga / 30)) }
 
 export function muscleStates(data: AppData, now = Date.now()): MuscleState[] {
   const today = dateKey(new Date(now))
@@ -37,6 +44,7 @@ export function muscleStates(data: AppData, now = Date.now()): MuscleState[] {
   const recent = data.sets.filter(s => s.day >= since && isHard(s))
   const sore = new Set(data.checkins.find(c => c.day === today)?.soreness ?? [])
   const football = data.activities.filter(a => a.kind === 'football' && a.day >= shift(today, -3) && a.day <= today)
+  const sports = data.activities.filter(a => !!a.deporte && a.day >= shift(today, -3) && a.day <= today)
   return MUSCLES.map(m => {
     let weekSets = 0
     let lastAt: number | null = null
@@ -68,6 +76,20 @@ export function muscleStates(data: AppData, now = Date.now()): MuscleState[] {
         const at = footballEnd(game.day) + 36 * HOUR
         if (!readyAt || at > readyAt) { readyAt = at; reason = 'El fútbol ya cargó tus piernas.' }
       }
+    }
+    // 4-dic: escalar, nadar, correr... cargan sus músculos como una sesión. Suave (platicando) suma a la semana
+    // pero no bloquea; normal o fuerte bloquea lo que de verdad trabajó (peso 1) el mismo tiempo que una sesión.
+    for (const a of sports) {
+      const w = cuerpoDeporte(a.deporte)[m.id] ?? 0
+      if (!w) continue
+      const c = cargaDe(a), end = footballEnd(a.day)
+      if (a.day >= weekStart) weekSets += w * seriesDeDeporte(c)
+      if (w !== 1 || c < 30) continue
+      lastAt = Math.max(lastAt ?? 0, end)
+      if ((a.intensity ?? 2) < 2 || c < 45) continue
+      const extra = (a.intensity ?? 2) >= 3 && c >= 120 ? 24 : 0
+      const at = end + (m.recoveryHours + extra) * HOUR
+      if (!readyAt || at > readyAt) { readyAt = at; reason = `Descansa de ${nombreDeporte(a).toLowerCase()}${extra ? ', que fue fuerte' : ''}.` }
     }
     if (sore.has(m.id)) {
       const at = new Date(`${shift(today, 1)}T08:00:00`).getTime()
@@ -174,10 +196,16 @@ export function progression(data: AppData, ex: Exercise, plannedSets = 2, today 
 
 export type PlanItem = { slot: Slot; exercise: Exercise; sets: number; progression: Progression; doneToday: number }
 export type Reason = { text: string; source?: string }
-export type TodayPlan = { kind: 'torso' | 'pierna' | 'descanso' | 'futbol' | 'dolor'; title: string; summary: string; reasons: Reason[]; items: PlanItem[]; urgent?: boolean }
+/** `fuera`: lo que hoy sale del plan porque su músculo sigue cargado (un deporte, agujetas). */
+export type TodayPlan = { kind: 'torso' | 'pierna' | 'descanso' | 'futbol' | 'dolor'; title: string; summary: string; reasons: Reason[]; items: PlanItem[]; urgent?: boolean; fuera?: { name: string; why: string }[] }
 
+/** Un deporte cuenta como carga del día desde 45 (30 min normal): lo mismo que en Mi rutina. */
+const DEPORTE_PESA = 45
+function deporteFuerte(data: AppData, day: string): boolean {
+  return data.activities.some(a => a.day === day && !!a.deporte && cargaDe(a) >= DEPORTE_PESA)
+}
 function dayLoad(data: AppData, day: string): boolean {
-  return seriesDel(data, day).filter(s => isHard(s)).length >= 4 || data.activities.some(a => a.day === day && a.kind === 'football')
+  return seriesDel(data, day).filter(s => isHard(s)).length >= 4 || data.activities.some(a => a.day === day && a.kind === 'football') || deporteFuerte(data, day)
 }
 export function sessionKind(sets: readonly TrainingSet[]): 'torso' | 'pierna' | null {
   const counts = { torso: 0, pierna: 0 }
@@ -196,7 +224,7 @@ export function sessionKind(sets: readonly TrainingSet[]): 'torso' | 'pierna' | 
   if (!counts.torso && !counts.pierna) return null
   return counts.torso >= counts.pierna ? 'torso' : 'pierna'
 }
-export function weekSessions(data: AppData, today = dateKey()): { torso: number; pierna: number; football: number; days: string[] } {
+export function weekSessions(data: AppData, today = dateKey()): { torso: number; pierna: number; football: number; deportes: number; days: string[] } {
   const start = mondayOf(today)
   const days = Array.from({ length: 7 }, (_, i) => shift(start, i))
   let torso = 0, pierna = 0
@@ -206,8 +234,13 @@ export function weekSessions(data: AppData, today = dateKey()): { torso: number;
     if (kind === 'pierna') pierna++
   })
   const football = new Set(data.activities.filter(a => a.kind === 'football' && days.includes(a.day)).map(a => a.day)).size
-  return { torso, pierna, football, days }
+  const deportes = days.filter(d => deporteFuerte(data, d)).length
+  return { torso, pierna, football, deportes, days }
 }
+
+/** Los patrones grandes de cada sesión: si quedan menos de dos libres, no hay sesión que valga la pena. */
+const PRINCIPALES: Record<'torso' | 'pierna', Slot[]> = { torso: ['empuje', 'jalon', 'hombro', 'jalon_ancho', 'biceps', 'aduccion'], pierna: ['pierna', 'bisagra', 'pantorrilla'] }
+const JALONES: Slot[] = ['jalon', 'jalon_ancho', 'aduccion', 'biceps']
 
 function itemsFor(data: AppData, template: 'torso' | 'pierna' | 'blindaje', today: string): PlanItem[] {
   const slots = template === 'blindaje' ? SHIELD_SLOTS : TEMPLATES.find(t => t.id === template)!.slots
@@ -249,8 +282,17 @@ export function todayPlan(data: AppData, now = Date.now()): TodayPlan {
   // El plan del día no cambia con la hora: un grupo está listo si termina de recuperar en algún momento de hoy.
   // Con `now` el torso del jueves a las 6 pm salía "descanso" el sábado en la mañana y "torso" a las 6 pm (28-nov).
   // Es la misma regla de días que usa weekPlan, así que Hoy y el mapa de la semana ya no se contradicen.
-  const states = muscleStates(data, new Date(`${today}T23:59:59`).getTime())
+  // 4-dic: sin las series de HOY. Así lo que descansa por un deporte o por agujetas sale del plan, pero empezar
+  // la sesión no borra sus propios ejercicios (las series de hoy dejarían esos músculos "recuperando").
+  const states = muscleStates({ ...data, sets: data.sets.filter(s => s.day !== today) }, new Date(`${today}T23:59:59`).getTime())
   const ready = (group: string) => states.filter(s => s.group === group).every(s => s.status !== 'recuperando')
+  const cargado = new Map(states.filter(s => s.status === 'recuperando').map(s => [s.id, s]))
+  const libre = (it: PlanItem) => Object.entries(it.exercise.muscles).every(([m, w]) => w !== 1 || !cargado.has(m as Muscle))
+  const porQue = (it: PlanItem) => {
+    const s = Object.entries(it.exercise.muscles).map(([m, w]) => w === 1 ? cargado.get(m as Muscle) : undefined).find(Boolean)
+    return s ? `${s.label}: ${s.reason.charAt(0).toLowerCase()}${s.reason.slice(1).replace(/\.$/, '')}` : ''
+  }
+  const separar = (items: PlanItem[]) => ({ items: items.filter(libre), fuera: items.filter(it => !libre(it)).map(it => ({ name: it.exercise.name, why: porQue(it) })) })
   const week = weekSessions(data, today)
   const footballToday = data.settings.footballDays.includes(weekday(today)) || data.activities.some(a => a.day === today && a.kind === 'football')
   const legTarget = data.settings.footballDays.length >= 3 ? 1 : 2
@@ -258,7 +300,8 @@ export function todayPlan(data: AppData, now = Date.now()): TodayPlan {
   const trainedToday = sessionKind(data.sets.filter(s => s.day === today))
   if (checkin?.pain) reasons.push({ text: `Reportaste dolor en ${checkin.pain}: salta cualquier ejercicio que lo provoque.` })
   if (trainedToday) {
-    return { kind: trainedToday, title: trainedToday === 'torso' ? 'Hoy ya entrenaste torso.' : 'Hoy ya entrenaste pierna.', summary: 'Termina tus series pendientes o descansa. La recuperación también construye.', reasons, items: itemsFor(data, trainedToday, today) }
+    const { items, fuera } = separar(itemsFor(data, trainedToday, today))
+    return { kind: trainedToday, title: trainedToday === 'torso' ? 'Hoy ya entrenaste torso.' : 'Hoy ya entrenaste pierna.', summary: 'Termina tus series pendientes o descansa. La recuperación también construye.', reasons, items, ...(fuera.length ? { fuera } : {}) }
   }
   // v14 · "Hoy no" (idea de Ricardo) y semana flexible (voto de Gael): quitas un ejercicio solo por hoy, o
   // mueves toda la sesión si todavía te alcanzan los días para cerrar la semana. Mañana todo regresa solo.
@@ -280,15 +323,26 @@ export function todayPlan(data: AppData, now = Date.now()): TodayPlan {
       summary: `Llevas cinco días seguidos con carga. Camina, estírate y cuida tu meta de ${data.settings.sleepTarget} horas de sueño: el músculo crece cuando descansas.`,
       reasons: [...reasons, { text: 'Juanma se recupera bien porque hace pocas series y duerme 9 horas.', source: 'J009' }] }
   }
+  // 4-dic: el día que el deporte fue fuerte (60 min normal, 45 fuerte o 90 suave) YA fue tu sesión. La sesión
+  // del coach dura 30 a 40 min; una hora de muro trabaja más que eso.
+  const deportesHoy = data.activities.filter(a => a.day === today && !!a.deporte)
+  if (deportesHoy.reduce((m, a) => m + cargaDe(a), 0) >= 90) {
+    const nombres = [...new Set(deportesHoy.map(a => nombreDeporte(a).toLowerCase()))]
+    return { kind: 'descanso', title: `Hoy ya entrenaste: ${nombres.join(' y ')}.`, items: [], reasons,
+      summary: 'Eso fue tu sesión de hoy y ya cerró tu anillo de Cuerpo. Come proteína, estira suave y duerme tus horas: mañana el coach ajusta con lo que cargaste.' }
+  }
   const torsoBehind = 3 - week.torso
   const legBehind = legTarget - week.pierna
   const nextFootball = [1, 2].some(n => data.settings.footballDays.includes(weekday(shift(today, n))))
   const canLegs = ready('pierna') && legBehind > 0 && !data.settings.footballDays.includes(weekday(shift(today, 1)))
   const canTorso = ready('torso') && torsoBehind > 0
+  // Torso parcial: escalaste ayer (espalda y bíceps cargados) pero pecho, hombro y cuello están listos.
+  // Antes el coach mandaba descanso o te pedía remos con agujetas; ahora entrenas lo que sí puede.
+  const torsoLibres = separar(itemsFor(data, 'torso', today)).items.filter(it => PRINCIPALES.torso.includes(it.slot)).length
+  const canTorsoParcial = !ready('torso') && torsoBehind > 0 && torsoLibres >= 2
   let kind: 'torso' | 'pierna' | null = null
   if (canLegs && (!canTorso || legBehind >= torsoBehind)) kind = 'pierna'
-  else if (canTorso) kind = 'torso'
-  else if (ready('torso') && torsoBehind <= 0 && legBehind <= 0) kind = null
+  else if (canTorso || canTorsoParcial) kind = 'torso'
   if (!kind) {
     const pending = states.filter(s => s.status === 'recuperando')
     return { kind: 'descanso', title: 'Hoy descanso activo.', items: [],
@@ -296,16 +350,39 @@ export function todayPlan(data: AppData, now = Date.now()): TodayPlan {
       reasons: [...reasons, { text: 'Entrenar un músculo que no se ha recuperado no lo hace crecer más rápido.' }] }
   }
   reasons.push({ text: kind === 'torso' ? `Llevas ${week.torso} de 3 sesiones de torso esta semana.` : `Llevas ${week.pierna} de ${legTarget} de pierna esta semana.`, source: 'J009' })
-  const later = muscleStates(data, now).filter(s => s.group === kind && s.readyAt).sort((a, b) => b.readyAt! - a.readyAt!)[0]
+  // Solo lo que termina de recuperar HOY: lo cargado por un deporte ya salió del plan y no tiene hora de hoy.
+  const later = muscleStates(data, now).filter(s => s.group === kind && s.readyAt && !cargado.has(s.id)).sort((a, b) => b.readyAt! - a.readyAt!)[0]
   if (later) {
     const hora = new Date(later.readyAt!).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })
     reasons.push({ text: `${kind === 'torso' ? 'Tu torso termina' : 'Tus piernas terminan'} de recuperar hoy a las ${hora}${hora.endsWith('.') ? '' : '.'} Si puedes, entrena de esa hora en adelante.` })
   }
   if (kind === 'pierna' && nextFootball) reasons.push({ text: 'Hay fútbol pronto: haz las series limpias, sin llegar al fallo en pierna.' })
-  if (kind === 'torso') reasons.push({ text: 'El cuello va con torso: dos series de 10 a 20 en flexión y extensión.', source: 'J004' })
-  const title = kind === 'torso' ? 'Hoy toca torso.' : 'Hoy toca pierna y core.'
-  return { kind, title, items: itemsFor(data, kind, today).filter(it => !hoyNo.includes(it.exercise.id)), reasons,
-    summary: 'Dos series por ejercicio. La primera a 1 o 2 del fallo; la última hasta que la técnica se rompa.' }
+  const { items, fuera } = separar(itemsFor(data, kind, today))
+  const sinJalones = kind === 'torso' && fuera.length > 0 && itemsFor(data, 'torso', today).filter(it => !libre(it)).every(it => JALONES.includes(it.slot))
+  if (fuera.length) reasons.unshift({ text: `Hoy sale ${fuera.map(f => f.name.toLowerCase()).join(', ')}. ${fuera[0].why}. Entrenar un músculo con agujetas rinde menos y no lo hace crecer más rápido; lo demás sí toca.` })
+  if (kind === 'torso' && items.some(it => it.slot.startsWith('cuello'))) reasons.push({ text: 'El cuello va con torso: dos series de 10 a 20 en flexión y extensión.', source: 'J004' })
+  const title = kind === 'torso' ? (sinJalones ? 'Hoy toca torso sin jalones.' : 'Hoy toca torso.') : 'Hoy toca pierna y core.'
+  return { kind, title, items: items.filter(it => !hoyNo.includes(it.exercise.id)), reasons, ...(fuera.length ? { fuera } : {}),
+    summary: sinJalones ? 'Tu espalda descansa: empuje, hombro y cuello, dos series cada uno. Cuenta como tu sesión de torso.' : 'Dos series por ejercicio. La primera a 1 o 2 del fallo; la última hasta que la técnica se rompa.' }
+}
+
+/**
+ * Lo que decide el coach cuando registras un deporte, en una frase para la hoja de registro. Compara tu plan
+ * de hoy con y sin el deporte: el que escaló ayer ve "hoy toca torso sin jalones" antes de guardar.
+ */
+export function efectoDeporte(data: AppData, act: Activity, now = Date.now()): string {
+  const cuerpo = cuerpoDeporte(act.deporte)
+  const fuertes = MUSCLES.filter(m => cuerpo[m.id] === 1)
+  const c = cargaDe(act)
+  if (!fuertes.length) return 'Queda en tu registro y suma a tu anillo de Cuerpo.'
+  const nombres = fuertes.map(m => m.label.toLowerCase())
+  const juntos = nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}` : nombres[0]
+  if ((act.intensity ?? 2) < 2 || c < DEPORTE_PESA) return `Suma a la semana de tu ${juntos}. Así de suave no cambia tu plan.`
+  const con = { ...data, activities: [...data.activities, act] }
+  const listos = muscleStates(con, now).filter(s => cuerpo[s.id] === 1 && s.readyAt).map(s => s.readyAt!)
+  const antes = todayPlan(data, now), despues = todayPlan(con, now)
+  const hoy = despues.title === antes.title ? 'Tu plan de hoy no cambia.' : `Tu plan cambia: ${despues.title.replace(/^Hoy /, 'hoy ')}`
+  return `Cargó tu ${juntos}${listos.length ? `: descansan hasta ${readyLabel(Math.max(...listos), now)}` : ''}. ${hoy}`
 }
 
 export type MassPlan = {
@@ -387,7 +464,7 @@ export function weightTrend(data: AppData, today = dateKey(), weeks = 12): Weigh
   })
 }
 
-export type DayKind = 'torso' | 'pierna' | 'futbol' | 'descanso' | 'dolor'
+export type DayKind = 'torso' | 'pierna' | 'futbol' | 'deporte' | 'descanso' | 'dolor'
 export type WeekDay = { day: string; past: boolean; isToday: boolean; plan: DayKind | null; done: DayKind[] }
 /**
  * La semana de lunes a domingo. Lo pasado dice lo que de verdad pasó; hoy, lo que dice el
@@ -404,6 +481,7 @@ export function weekPlan(data: AppData, now = Date.now()): WeekDay[] {
     const kind = sessionKind(seriesDel(data, day))
     if (kind) out.push(kind)
     if (data.activities.some(a => a.day === day && a.kind === 'football')) out.push('futbol')
+    if (deporteFuerte(data, day)) out.push('deporte')
     if (!out.length && data.activities.some(a => a.day === day && a.kind === 'rest')) out.push('descanso')
     return out
   }

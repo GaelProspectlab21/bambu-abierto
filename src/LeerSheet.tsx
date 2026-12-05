@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { dateKey, modulesOf, type AppData } from './lib/model'
+import { modulesOf, type AppData } from './lib/model'
 import { BIBLIA, markBible } from './lib/lectura'
 import { TOTAL_CHAPTERS, bibleProgress, book as bookOf, nextChapters } from './lib/bible'
 import { ChapterPicker } from './ReadingPage'
 import { books, logReading, readingStats, readOn, startReading, stopReading, timerOf } from './lib/lectura'
+import { diaLectura } from './lib/rachaLectura'
 import { pauseReading, readingSeconds } from './lib/readingSession'
 import { XP } from './lib/xp'
 import { chime, fmtDay, mmss, useNow, useWakeLock } from './ui'
@@ -56,7 +57,7 @@ function BookPick({ data, value, onChange }: { data: AppData; value: string; onC
 }
 
 function Stats({ data }: { data: AppData }) {
-  const today = dateKey()
+  const today = diaLectura()
   const s = readingStats(data, today)
   return <div className="d-read-stats">
     <h3>Tus tiempos</h3>
@@ -76,7 +77,8 @@ function Stats({ data }: { data: AppData }) {
 }
 
 export function ReadSheet({ data, commit, onClose, onMessage, biblia = false }: { data: AppData; commit: Commit; onClose: () => void; onMessage: (t: string) => void; biblia?: boolean }) {
-  const today = dateKey()
+  // 5-dic: de 12 a 4 am lo que lees cuenta para la noche de ayer (rachaLectura.ts, diaLectura).
+  const today = diaLectura()
   const active = data.activeReading
   const [picked, setPicked] = useState<Ch[]>([])
   const [verses, setVerses] = useState('')

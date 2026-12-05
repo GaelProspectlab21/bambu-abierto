@@ -1,5 +1,23 @@
-import type { AppData } from './model'
+import { dateKey, type AppData } from './model'
 import { realReading, shiftDay } from './progress'
+
+/**
+ * 5-dic-2026: tu día de lectura termina a las 4 am, no a medianoche. Gael llegó de una comida familiar, leyó la
+ * Biblia de 12:05 a 12:12 am y la lectura cayó en el día nuevo: 143 días de racha cerrados por 5 minutos. Lo que
+ * lees de madrugada pertenece a la noche que estabas viviendo. Sigue siendo honesta: una lectura cubre UN día,
+ * así que leer a la 1 am cuenta para ayer y hoy toca leer otra vez.
+ */
+export const CORTE_LECTURA = 4
+/** El día de lectura a partir del día y la hora de pared ("00:12" del 5 de dic es el 4). Lo usa también el servidor. */
+export function diaLecturaDe(day: string, clock: string): string {
+  return Number(clock.slice(0, 2)) < CORTE_LECTURA ? shiftDay(day, -1) : day
+}
+export function diaLectura(now = Date.now()): string {
+  const d = new Date(now)
+  return diaLecturaDe(dateKey(d), `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`)
+}
+/** De 12 a 4 am, antes de leer: tu racha sigue viva hasta las 4. */
+export const esMadrugada = (now = Date.now()) => diaLectura(now) !== dateKey(new Date(now))
 
 /**
  * La racha de lectura es limpia: cuenta días seguidos leyendo y un día sin leer la cierra (29-nov, adiós a los escudos

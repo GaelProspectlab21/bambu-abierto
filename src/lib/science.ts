@@ -5,9 +5,18 @@
 export type Evidence = { id: string; rule: string; why: string; study: string; url: string }
 
 export const EVIDENCE: Evidence[] = [
-  { id: 'stretch-dose', rule: 'Tensión cómoda, sin dolor. Por la noche, 20 s y dos vueltas.',
-    why: 'ACSM propone 10 a 30 s y 2 a 4 repeticiones para adultos. Usamos una dosis suave, no una receta pediátrica. Sin rebotes, sin empujar rodillas ni espalda. Si duele, para y avisa a un adulto.',
+  { id: 'stretch-dose', rule: 'Tensión cómoda, sin dolor. Por la noche, 30 s por lado; lo que más usaste, dos veces.',
+    why: 'ACSM propone sostener 10 a 30 s hasta sentir tensión, 2 a 4 repeticiones y juntar unos 60 s por músculo. Estirar diario es lo que más rinde. Sin rebotes, sin empujar rodillas ni espalda. Si duele, para y avisa a un adulto.',
     study: 'Garber y cols., posición ACSM, Medicine & Science in Sports & Exercise, 2011', url: 'https://pubmed.ncbi.nlm.nih.gov/21694556/' },
+  { id: 'stretch-weekly', rule: 'Cada día un tema distinto: en la semana tocas todo el cuerpo.',
+    why: 'La revisión de 23 estudios encontró que lo que mejora la flexibilidad es el tiempo por semana (5 min o más por músculo) y estirar 5 días o más, no hacer una sesión larga. Por eso rotamos zonas y repetimos lo que más usas.',
+    study: 'Thomas y cols., International Journal of Sports Medicine, 2018', url: 'https://pubmed.ncbi.nlm.nih.gov/29506306/' },
+  { id: 'stretch-doms', rule: 'Con agujetas, estira suave. No las quita, pero moverte se siente mejor.',
+    why: 'La revisión Cochrane juntó 12 ensayos: estirar antes o después de entrenar baja las agujetas apenas 1 a 4 puntos de 100, casi nada. Las agujetas pegan más entre las 24 y 72 h y bajan la fuerza; por eso el coach deja descansar ese músculo y no te pide forzarlo.',
+    study: 'Herbert, de Noronha y Kamper, Cochrane, 2011', url: 'https://pubmed.ncbi.nlm.nih.gov/21735398/' },
+  { id: 'climb-growth', rule: 'Escalando y creciendo: nada de campus board, y un dedo que duele no es agujeta.',
+    why: 'En escaladores que están creciendo, el cartílago de crecimiento de los dedos se lastima por estrés, sobre todo en la articulación de en medio. Las guías piden evitar el campus board hasta terminar de crecer y que un médico revise cualquier dolor de dedo que no se va.',
+    study: 'Jones, Schöffl y cols., Current Sports Medicine Reports, 2022', url: 'https://eprints.leedsbeckett.ac.uk/id/eprint/9856/' },
   { id: 'stretch-dynamic', rule: 'Antes de entrenar, movilidad dinámica. El estiramiento sostenido va al final.',
     why: 'La revisión encontró más pérdida inmediata de rendimiento con 60 s o más de estiramiento estático por músculo. Entre series solo ofrecemos movilidad fácil y opcional. No demuestra que cada postura prevenga lesiones.',
     study: 'Behm y cols., Applied Physiology, Nutrition, and Metabolism, 2016', url: 'https://pubmed.ncbi.nlm.nih.gov/26642915/' },

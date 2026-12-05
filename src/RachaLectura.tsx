@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
-import { dateKey, type AppData } from './lib/model'
-import { LIBRERO, hitoAlcanzado, rachaDe, type RachaLectura } from './lib/rachaLectura'
+import type { AppData } from './lib/model'
+import { LIBRERO, diaLectura, esMadrugada, hitoAlcanzado, rachaDe, type RachaLectura } from './lib/rachaLectura'
 import { BroteArt } from './BroteArt'
 import { celebrate } from './ui'
 import { plural } from './lib/text'
@@ -12,7 +12,7 @@ export function LecturaHero({ r }: { r: RachaLectura }) {
   const abierto = r.capitulos.at(-1)
   const titulo = r.actual ? plural(r.actual, 'día leyendo', 'días leyendo') : r.capitulos.length ? `Capítulo ${r.capitulos.length + 1}` : 'Tu primer capítulo'
   const frase = r.hoyHecho ? (r.hito ? `Hoy ya cuenta. ${plural(r.faltan, 'día', 'días')} para llegar a ${r.hito}.` : 'Hoy ya cuenta. Eres leyenda.')
-    : r.actual ? `Lee hoy y llegas a ${r.actual + 1}.`
+    : r.actual ? (esMadrugada() ? `Todavía es tu noche: lee antes de las 4 am y llegas a ${r.actual + 1}.` : `Lee hoy y llegas a ${r.actual + 1}.`)
       : r.recienCerrado ? `El capítulo ${r.recienCerrado.numero} quedó en tu librero con ${plural(r.recienCerrado.dias, 'día', 'días')}. Hoy empieza otro.`
         : 'Cinco minutos hoy y arranca.'
   return <div className="d-hero brasa lect-hero" aria-label="Tu racha de lectura">
@@ -44,7 +44,7 @@ export function Librero({ r }: { r: RachaLectura }) {
   </section>
 }
 
-export const useRacha = (data: AppData) => { const today = dateKey(); return useMemo(() => rachaDe(data, today), [data, today]) }
+export const useRacha = (data: AppData) => { const today = diaLectura(); return useMemo(() => rachaDe(data, today), [data, today]) }
 
 /** Festeja hitos UNA vez (lo ganado se celebra; abrir la app no). Lo monta App. */
 export function HitosLectura({ data }: { data: AppData }) {

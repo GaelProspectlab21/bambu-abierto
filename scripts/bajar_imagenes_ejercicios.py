@@ -62,6 +62,18 @@ STRETCH_MAP = {
     'isquios': '90_90_Hamstring', 'gluteo': 'Ankle_On_The_Knee',
     'cuadriceps': 'On_Your_Side_Quad_Stretch', 'aductores': 'Groin_and_Back_Stretch',
     'nino': 'Childs_Pose',
+    # 4-dic-2026: 33 más, revisadas foto por foto (sin compañero, sin step, técnica visible). Ver stretch.ts.
+    'worlds': 'Worlds_Greatest_Stretch', 'gusano': 'Inchworm', 'munecas': 'Wrist_Circles',
+    'lateral': 'Side_Leg_Raises', 'pie-mano': 'Groiners', 'giro-silla': 'Spinal_Stretch',
+    'costado': 'Standing_Lateral_Stretch', 'techo': 'Upward_Stretch', 'molino': 'Windmills',
+    'cadera4': 'Hip_Circles_prone', 'giro-pie': 'Middle_Back_Stretch', 'puente': 'Pelvic_Tilt_Into_Bridge',
+    'desplante': 'Standing_Hip_Flexors', 'dorsal-pared': 'One_Arm_Against_Wall', 'dorsal-suelo': 'Side-Lying_Floor_Stretch',
+    'dorsal-silla': 'Chair_Lower_Back_Stretch', 'hombro-cruzado': 'Shoulder_Stretch', 'triceps': 'Triceps_Stretch',
+    'antebrazo': 'Kneeling_Forearm_Stretch', 'biceps': 'Standing_Biceps_Stretch', 'cuello': 'Side_Neck_Stretch',
+    'espalda-alta': 'Upper_Back_Stretch', 'pantorrilla': 'Calf_Stretch_Hands_Against_Wall', 'soleo': 'Standing_Soleus_And_Achilles_Stretch',
+    'rodillas-pecho': 'Hug_Knees_To_Chest', 'rodilla-pecho': 'One_Knee_To_Chest', 'torsion': 'Knee_Across_The_Body',
+    'isquio-toalla': 'Hamstring_Stretch', 'isquio-sentado': 'Seated_Floor_Hamstring_Stretch', 'cuadriceps4': 'All_Fours_Quad_Stretch',
+    'giro-sentado': 'Dancers_Stretch', 'piernas-abiertas': 'The_Straddle', 'costado-muneca': 'Side_Wrist_Pull',
 }
 
 
