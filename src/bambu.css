@@ -193,9 +193,9 @@
 /* 12. v10.3 Tinta sobre color brillante. El blanco sobre el verde bambú da 2.1:1 y en el sol no se lee;
        la tinta verde noche da 8.8:1 (azul 6.5, oro 11.4, morado 6.6). También aleja a Bambú del blanco de Duolingo. */
 .d-btn.green, .d-btn.blue, .d-btn.gold, .d-days button.on, .ob .primary-button, .nfc-quick .primary-button, .pause-orb,
-.d-unit2.today .d-unit2-head, .d-unit-head.green, .d-unit-head.blue, .d-unit-head.purple, .d-unit-head.gold,
+.d-unit-head.green, .d-unit-head.blue, .d-unit-head.purple, .d-unit-head.gold,
 .d-dial.gold-solid, .d-ed-tools button.side.on, .d-quiz-sum li.ok span, .d-room-grid button.on em, .d-tb-head b em,
-:is(.d-shell, .d-scrim) .primary-button, .d-hero.green, .d-hero.blue, .d-hero.gold, .d-unit2-head .d-anillos-ley span, .d-unit2-head .d-anillos-ley b,
+:is(.d-shell, .d-scrim) .primary-button, .d-hero.green, .d-hero.blue, .d-hero.gold,
 .t0.d-lvl, .d-hero.green .d-hero-text h1, .d-hero.blue .d-hero-text h1, .d-hero.gold .d-hero-text h1,
 .d-big-choice.green, .d-big-choice.red, .d-big-choice.blue, :is(.d-shell, .d-scrim) .food-big { color: var(--d-on-bright) !important; }
 .d-hero-text p, .d-hero-text span { opacity: 1; }
@@ -671,3 +671,80 @@
 .d-nfc { grid-template-columns: minmax(0, 1fr); }
 .d-nfc li { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 10px; align-items: center; min-width: 0; }
 .d-nfc li > .d-btn { grid-column: 2; justify-self: start; }
+
+/* 5-dic-2026 · Una sola cabecera (branding predecible). Toda sección abre con la Cabecera de ui.tsx (d-hero campo):
+   verde noche, borde y labio verdes, Fraunces. La de Hoy (saludo y anillos) usa el mismo molde: el verde sólido
+   queda para LA acción del día, el sol para lo ganado y la brasa para la racha. */
+.cabecera .d-hero-text h1 { font-family: var(--title); font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.d-hero.campo .d-hero-text span { color: var(--d-dim); font-weight: 700; }
+.cabecera > .duo-icon, .cabecera > svg { flex: none; }
+.cabecera .cabecera-planta { margin: -6px 4px -10px 0; }
+.d-unit2.today .d-unit2-head { background: var(--d-green-light); border: 2px solid var(--d-green-lip); box-shadow: 0 5px 0 var(--d-green-lip); color: var(--d-ink); }
+.d-unit2.today .d-unit2-head > div:first-child b { font-family: var(--title); font-weight: 700; color: var(--d-ink); letter-spacing: -.01em; }
+.d-unit2.today .d-unit2-head > div:first-child span { color: var(--d-green-ink); font-weight: 800; }
+.d-unit2.today .d-unit2-head .d-anillos-ley b, .d-unit2.today .d-unit2-head .d-anillos-ley span { color: var(--d-ink); }
+.d-unit2.today .d-unit2-head .d-anillos-ley small { color: var(--d-dim); opacity: 1; }
+.d-unit2.today .d-unit2-head .d-anillos-ley .cerrado small { color: var(--d-green-ink); }
+.d-unit2.today .d-unit2-head > .d-anillos-ley.detalle { border-top-color: var(--d-green-lip); }
+/* El primer cuadro de Inicio se amontonaba: cada parte del detalle ("escalar 90 min") ya no se parte a la mitad,
+   el corte solo cae entre partes y la fila alinea arriba (antes la etiqueta quedaba centrada contra 3 líneas). */
+.d-anillos-ley.detalle span { align-items: start; }
+.d-anillos-ley.detalle i { margin-top: .45em; }
+.d-anillos-ley.detalle small em { font-style: normal; white-space: nowrap; }
+@media (max-width: 360px) { .d-anillos-ley.detalle span { grid-template-columns: 10px 64px 1fr; } }
+
+/* 5-dic-2026 · Comida con el look de Tareas: filas d-tasks, pestañas y una sola acción verde. */
+.d-comida .comida-sub { margin: 6px 4px -2px; font-size: var(--d-fs-2); font-weight: 900; color: var(--d-dim); }
+.d-comida .comida-dice { margin: 0 4px; }
+.d-comida .comida-dice .d-link { display: inline; padding: 0; min-height: 0; }
+.d-tasks.comida-tiempos { gap: 10px; }
+.d-tasks.comida-tiempos li:has(.tarea-panel) { flex-wrap: wrap; }
+.d-tasks.comida-tiempos .tarea-panel { flex: 1 0 100%; padding: 0 4px 6px; }
+.d-tasks.comida-tiempos li.comida-lleno .d-task-text small { color: var(--d-dim); }
+.d-tasks.comida-usual .d-box { color: var(--d-green-ink); border-color: var(--d-green-lip); }
+.d-comida > .d-hero h1 small { font-family: var(--text); font-size: var(--d-fs-3); font-weight: 800; color: var(--d-dim); }
+.d-comida .comida-hoy { display: grid; gap: 12px; }
+.d-comida .comida-hoy .d-comida-barra > i { background: var(--d-line); }
+.d-comida .comida-hoy .d-comida-barra > i u { background: var(--d-green); }
+.d-comida .comida-hoy .d-comida-barra.llena > i u { background: var(--d-gold); }
+.d-tasks.comida-tiempos li.comida-lleno { background: var(--d-soft); }
+
+/* 5-dic-2026 · Noche y lo viejo de app.css: bordes de 2 px con labio, sin sombra difusa (firma de Bambú). */
+.d-shell :is(.chip, .stretch-other, .stepper, .habit-row, .compare-row) { border-width: 2px; border-color: var(--d-line); }
+.d-shell :is(.chip, .habit-row, .stretch-other) { box-shadow: 0 3px 0 var(--d-line); }
+.d-shell :is(.chip, .habit-row, .stretch-other):active { transform: translateY(3px); box-shadow: none; }
+.d-shell .habit-check { border: 2px solid var(--d-line); }
+:is(.d-shell, .d-scrim) .save-bar { box-shadow: none; background: var(--d-page); border-top: 2px solid var(--d-line); padding-bottom: 6px; }
+.d-shell .save-bar .primary-button { box-shadow: 0 4px 0 var(--d-green-lip); }
+.d-shell .save-bar .primary-button:disabled { box-shadow: 0 4px 0 var(--d-line); }
+/* A 320 "Anotar gasto" y "Me entró" se partían en dos renglones: el ícono se encoge y el texto no se corta. */
+@media (max-width: 360px) { .fin-rapido .d-btn { white-space: nowrap; padding-inline: 10px; gap: 6px; font-size: 16px; } .fin-rapido .d-btn .duo-icon { width: 18px; height: 18px; } }
+/* Lectura: "15 de 110 / min" y "20 días, el / mejor" se partían. La cifra arriba y su unidad completa abajo. */
+.motivo-tres b > span { display: block; margin-top: 2px; font-family: var(--text); font-size: var(--d-fs-1); font-weight: 800; color: var(--d-dim); line-height: 1.25; }
+
+/* 5-dic-2026 · Finanzas: el ojo de la cabecera, el candado de 4 números y la categoría propia. */
+.fin-ojo { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border: 2px solid var(--d-green-lip); border-radius: var(--d-radius); background: var(--d-page); color: var(--d-green-ink); box-shadow: 0 4px 0 var(--d-green-lip); cursor: pointer; }
+.fin-ojo:active { transform: translateY(4px); box-shadow: none; }
+.fin-ojo[aria-pressed="true"] { color: var(--d-dim); }
+.fin-candado-card { display: grid; gap: 12px; justify-items: center; text-align: center; }
+.fin-pin { width: 100%; max-width: 220px; text-align: center; font: 700 var(--d-fs-5) var(--title); letter-spacing: .4em; font-variant-numeric: tabular-nums; }
+.fin-pin-forma { display: grid; gap: 10px; margin-top: 4px; }
+.fin-pin-forma .fin-pin { max-width: none; }
+.fin-pin-botones { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.fin-cats .fin-cat-nueva { border-style: dashed; color: var(--d-green-ink); }
+.fin-cat-forma { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 8px; }
+.fin .plegable .d-toggle { width: 100%; margin-top: 8px; }
+
+/* 5-dic-2026 · Ideas y bugs (Ajustes) y Amigos sin código. */
+.sug-texto { width: 100%; min-height: 110px; resize: vertical; margin: 10px 0; font: inherit; line-height: 1.4; }
+.sug-mias { margin-top: 12px; }
+.sug-mias li { padding: 10px 14px; }
+.sug-mias li.sug-hecha { border-color: var(--d-green-lip); box-shadow: 0 4px 0 var(--d-green-lip); }
+.am-codigo-chico { font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+/* El ▶ de estirar no compite con LA acción: contorno verde, no verde sólido. */
+:is(.stretch-card, .estirar-ahora) .st-play-ico { background: var(--d-green-light); color: var(--d-green-ink); border: 2px solid var(--d-green-lip); box-shadow: 0 3px 0 var(--d-green-lip); }
+.d-unit2.today .stretch-card { margin: -8px 0 22px; }
+.estirar-ahora { margin-top: 4px; }
+.estirar-ahora li { padding-right: 14px; }
+.estirar-ahora .nowrap { white-space: nowrap; }
+.estirar-ahora .st-play-ico { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; font-style: normal; }

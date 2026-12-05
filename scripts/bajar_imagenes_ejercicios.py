@@ -38,6 +38,8 @@ MAP: dict[str, tuple[str, str]] = {
     "lunge": ("Dumbbell_Rear_Lunge", "Sin peso, o con la mochila."),
     "split-squat": ("Split_Squats", "Búlgara: el pie de atrás arriba de una silla."),
     "split-squat-backpack": ("Split_Squat_with_Dumbbells", "Búlgara con la mochila y el pie de atrás en una silla."),
+    # 5-dic-2026: la escalera de pierna llega a la pistol squat. La foto es con pesa rusa; en casa va sin ella.
+    "pistol": ("Kettlebell_Pistol_Squat", "Sin pesa: estira los brazos al frente para equilibrarte."),
     "glute-bridge": ("Butt_Lift_Bridge", ""),
     "single-bridge": ("Single_Leg_Glute_Bridge", ""),
     "rdl-backpack": ("Stiff-Legged_Dumbbell_Deadlift", "Con la mochila pegada a las piernas."),

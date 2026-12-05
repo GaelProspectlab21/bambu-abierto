@@ -124,5 +124,9 @@
  "wrist-roller": {
   "source": "Wrist_Roller",
   "similar": "Palo de escoba, cuerda y botella de agua."
+ },
+ "pistol": {
+  "source": "Kettlebell_Pistol_Squat",
+  "similar": "Sin pesa: estira los brazos al frente para equilibrarte."
  }
 }

@@ -1,3 +1,4 @@
+import { quitarCandado } from './lib/finPrivado'
 import { mergeDuplicateReadings } from './lib/lectura'
 import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AuthScreen } from './AuthScreen'
@@ -602,7 +603,7 @@ export default function App() {
   }
   async function signOut() {
     if (!cloudConfigured) return
-    try { if (engine.current && !await engine.current.syncNow()) { fail('Hay cambios sin subir. Conéctate antes de cerrar sesión.'); return }; cuenta.salir() } catch (error) { console.error(error); fail('No se pudo cerrar la sesión. Revisa tu conexión.', () => void signOut()) }
+    try { if (engine.current && !await engine.current.syncNow()) { fail('Hay cambios sin subir. Conéctate antes de cerrar sesión.'); return }; void quitarCandado(null); cuenta.salir() } catch (error) { console.error(error); fail('No se pudo cerrar la sesión. Revisa tu conexión.', () => void signOut()) }
   }
 
   if (loadFailed) return <ProblemScreen tone="error" title="No pudimos abrir tus datos." text="No los vamos a reemplazar por una lista vacía. Siguen guardados en este teléfono."><button className="primary-button" onClick={() => window.location.reload()}>Intentar otra vez</button></ProblemScreen>
@@ -685,6 +686,7 @@ export default function App() {
     {masAbierto && <Sheet title="Más" onClose={() => setMasAbierto(false)}>
       <div className="mas-lista crece-nudos">{[...enMas.map(navDe), navDe('Ajustes')].map(n => <button key={n.id} type="button" className={`mas-item ${page === n.id ? 'on' : ''}`} onClick={() => { setMasAbierto(false); go(n.id) }}><DuoIcon name={n.icon} size={36} /><span>{n.label}</span>{live[n.id] && <i className="live-dot" />}</button>)}</div>
       <button type="button" className="d-link" onClick={() => { setMasAbierto(false); go('Ajustes'); requestAnimationFrame(() => document.getElementById('tu-barra')?.scrollIntoView({ block: 'center' })) }}>Elegir qué va en la barra</button>
+      <button type="button" className="d-link" onClick={() => { setMasAbierto(false); go('Ajustes'); requestAnimationFrame(() => { const el = document.getElementById('ideas-y-bugs'); el?.querySelector('details')?.setAttribute('open', ''); el?.scrollIntoView({ block: 'center' }) }) }}>Mandar una idea o un bug</button>
     </Sheet>}
     <AudioMiniPlayer />
     <StretchHost data={data} commit={commit} onMessage={message} boot={BOOT_STRETCH} />

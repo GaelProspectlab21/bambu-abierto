@@ -5,9 +5,20 @@ import { haptic } from './lib/haptic'
 import type { Light } from './lib/focusStats'
 import { dateKey } from './lib/model'
 
-export function Heading({ eyebrow, title, text, aside }: { eyebrow?: string; title: string; text?: string; aside?: ReactNode }) {
-  return <div className="page-heading"><div>{eyebrow && <div className="eyebrow">{eyebrow}</div>}<h1>{title}</h1>{text && <p>{text}</p>}</div>{aside}</div>
+/** 5-dic-2026 · La cabecera de Bambú. Toda sección abre igual: verde noche con borde y labio verdes, Fraunces, una
+ *  línea y su personaje a la derecha. El verde sólido queda para LA acción. Tono brasa solo para la racha y red
+ *  solo para lo urgente (SISTEMA.md: una sola voz fuerte por pantalla). */
+export function Cabecera({ eyebrow, title, text, aside, tono = 'campo', className = '', children }: { eyebrow?: string; title: ReactNode; text?: ReactNode; aside?: ReactNode; tono?: 'campo' | 'brasa' | 'red'; className?: string; children?: ReactNode }) {
+  return <header className={`d-hero ${tono} cabecera ${className}`.trim()}>
+    <div className="d-hero-text">{eyebrow && <p>{eyebrow}</p>}<h1>{title}</h1>{text && <span>{text}</span>}{children}</div>
+    {aside}
+  </header>
 }
+/** Los tres puntos de "opciones" de una fila (Tareas, Comida). */
+export const Puntos = () => <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2.4" /><circle cx="12" cy="12" r="2.4" /><circle cx="19" cy="12" r="2.4" /></svg>
+
+/** El nombre viejo: lo que lo use ya sale con la cabecera de Bambú. */
+export const Heading = Cabecera
 
 export function Tabs<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
   return <div className="tabs" role="tablist" aria-label={label}>{options.map(([key, text]) =>

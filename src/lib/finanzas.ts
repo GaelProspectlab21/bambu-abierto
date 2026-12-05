@@ -1,3 +1,4 @@
+import { montosOcultos } from './finPrivado'
 import { dateKey, linkPago, makeId, type AppData, type Cuenta, type CuentaTipo, type Deuda, type DeudaTipo, type GastoFijo, type MetaAhorro, type Movimiento, type MovTipo } from './model'
 
 /**
@@ -24,7 +25,9 @@ export function aCentavos(texto: string): number | null {
   return Number.isSafeInteger(c) && c <= MAX ? c : null
 }
 
-export function pesos(c: number, signo = false): string {
+/** ver = true muestra la cifra aunque estén ocultos los montos (el teclado de anotar). */
+export function pesos(c: number, signo = false, ver = false): string {
+  if (montosOcultos() && !ver) return signo && c > 0 ? '+$•••' : c < 0 ? '-$•••' : '$•••'
   const neg = c < 0
   const abs = Math.abs(c)
   const ent = Math.floor(abs / 100).toLocaleString('en-US')

@@ -164,6 +164,28 @@ export function StretchPlayer({ when, data, commit, onMessage, streak, onClose, 
 }
 
 /**
+ * 5-dic-2026 · Estirar a la mano. Gael solo encontraba el estiramiento en Noche. Esta fila (look de Tareas) vive en
+ * Entrenar, pestaña Hoy: antes de la sesión ofrece movilidad (lo dinámico calienta; ACSM y la revisión de
+ * Behm 2016 no recomiendan estático largo justo antes de entrenar) y después, la vuelta a la calma con estáticos.
+ */
+export function EstirarAhora({ data, despues }: { data: AppData; despues: boolean }) {
+  const today = dateKey()
+  const when: StretchWhen = despues ? 'noche' : 'manana'
+  const plan = planEstiramiento(when, today, data)
+  const mins = Math.max(1, Math.round(totalSeconds(plan.steps) / 60))
+  const hecho = stretchedOn(data, today).has(when)
+  return <ul className="d-tasks estirar-ahora">
+    <li className={hecho ? 'estirar-hecho' : ''}>
+      <button type="button" className="d-task" onClick={() => { haptic(10); openStretch(when) }}>
+        <span className={`d-box ${hecho ? 'on' : ''}`}>{hecho ? <Icon name="check" size={18} /> : <Icon name="estirar" size={22} />}</span>
+        <span className="d-task-text"><b>{despues ? 'Ahora estira' : 'Antes, movilidad'} <span className="nowrap">· {mins} min</span></b><small>{hecho ? 'Hecho hoy. ¿Otra vuelta?' : `Hoy: ${plan.tema.toLowerCase()}`}</small></span>
+        <i className="st-play-ico" aria-hidden="true">▶</i>
+      </button>
+    </li>
+  </ul>
+}
+
+/**
  * La tarjeta que invita a estirar. En Hoy solo sale a la hora que toca y si todavía no lo hiciste;
  * en Entrenar y en Noche siempre, con las dos rutinas.
  */

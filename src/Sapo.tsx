@@ -43,7 +43,7 @@ export function SapoCard({ data, commit, today, eligiendo, onElegir, onComer, on
       <h2>{eligiendo ? 'Toca tu sapo en la lista' : '¿Cuál es tu sapo de hoy?'}</h2>
       <p>{eligiendo ? 'La que más flojera o miedo te da. Esa.' : 'La tarea más difícil del día. Si te la comes primero, lo demás se siente fácil.'}</p>
       <div className="sapo-actions">
-        <button type="button" className="d-btn green" onClick={() => { haptic(10); onElegir() }}>{eligiendo ? 'Cancelar' : 'Elegir mi sapo'}</button>
+        <button type="button" className="d-btn white" onClick={() => { haptic(10); onElegir() }}>{eligiendo ? 'Cancelar' : 'Elegir mi sapo'}</button>
         {!eligiendo && <button type="button" className="d-link" onClick={() => setPorQue(!porQue)}>{porQue ? 'Ocultar' : '¿Por qué un sapo?'}</button>}
       </div>
       {porQue && <p className="sapo-why">Dicen que si lo primero que haces en la mañana es comerte un sapo vivo, nada peor te va a pasar en el día. Brian Tracy lo volvió método: la tarea que más evitas suele ser la que más mueve tu semana. Elige una sola, hazla antes que todo lo demás y el resto del día se siente cuesta abajo. Comértelo vale +{XP.sapo} XP extra.</p>}

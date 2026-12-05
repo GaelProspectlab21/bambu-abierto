@@ -110,7 +110,7 @@ export function NightPage({ data, commit, onMessage, go }: { data: AppData; comm
     setClosing(true)
   }
   return <>
-    <Heading eyebrow="REFLEXIÓN DE LA NOCHE" title="¿Diste lo que traías?" text="Cinco minutos. No se trata de dar más, sino de dar lo que había." aside={<BroteArt mood="sueno" size={72} />} />
+    <Heading eyebrow="Reflexión de la noche" title="¿Diste lo que traías?" text="Cinco minutos. No se trata de dar más, sino de dar lo que había." aside={<BroteArt mood="sueno" size={72} />} />
     {/* v14: la Noche es una reflexión de 3 minutos (voto de Gael). Arriba solo lo que se contesta hoy;
         el cuerpo, los hábitos y los números quedan plegados con su resumen. Nada se quitó. */}
     {row?.capacity === undefined && <>

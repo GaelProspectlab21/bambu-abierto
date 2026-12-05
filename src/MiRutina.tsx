@@ -332,7 +332,7 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
     {subBar}
     <div className="d-days" role="tablist" aria-label="Días">{WEEK_SHORT.map((d, i) => <button key={i} type="button" role="tab" aria-selected={view === i} className={`${view === i ? 'on' : ''} ${i === todayIdx ? 'today' : ''} ${plan.week[i] ? '' : 'rest'}`} onClick={() => { setView(i); setEditing(false) }}>{d}</button>)}</div>
 
-    <div className={`d-hero ${locked && isToday ? 'red' : 'green'}`}>
+    <div className={`d-hero cabecera ${locked && isToday ? 'red' : 'campo'}`}>
       <div className="d-hero-text">
         <p>{isToday ? 'Hoy toca' : WEEK_DAYS[view]}</p>
         <h1>{rt ? rt.title : 'Descanso'}</h1>

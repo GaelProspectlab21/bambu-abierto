@@ -1968,6 +1968,80 @@ var EXERCISES = [
 		mistakes: []
 	},
 	{
+		id: "pistol-box",
+		name: "Pistol a una silla",
+		slot: "pierna",
+		level: 6,
+		mode: "reps",
+		range: [5, 10],
+		muscles: {
+			cuadriceps: 1,
+			gluteos: 1,
+			core: .5
+		},
+		equipment: ["silla"],
+		cues: [
+			"De espaldas a una silla firme, una pierna estirada al frente",
+			"Baja en 3 segundos en una pierna hasta tocar la silla, sin dejarte caer",
+			"Sin columpiarte, empuja con el talón y sube en la misma pierna",
+			"Repeticiones por pierna"
+		],
+		mistakes: [
+			"Dejarte caer en la silla",
+			"Rodilla hacia adentro",
+			"Despegar el talón"
+		],
+		caution: "Si la rodilla duele (no solo cansa), regresa a la búlgara unas semanas."
+	},
+	{
+		id: "pistol-assisted",
+		name: "Pistol agarrado de la puerta",
+		slot: "pierna",
+		level: 7,
+		mode: "reps",
+		range: [4, 8],
+		muscles: {
+			cuadriceps: 1,
+			gluteos: 1,
+			core: .5
+		},
+		equipment: ["puerta"],
+		cues: [
+			"Toma las dos manijas o el marco de una puerta bien cerrada",
+			"Una pierna estirada al frente; baja lo más profundo que puedas en la otra",
+			"Usa las manos solo lo necesario: cada semana jala menos",
+			"Repeticiones por pierna"
+		],
+		mistakes: ["Jalar con los brazos en vez de empujar con la pierna", "Rodilla hacia adentro"],
+		caution: "Si la rodilla duele (no solo cansa), regresa a la pistol a una silla."
+	},
+	{
+		id: "pistol",
+		name: "Pistol squat",
+		slot: "pierna",
+		level: 8,
+		mode: "reps",
+		range: [3, 8],
+		muscles: {
+			cuadriceps: 1,
+			gluteos: 1,
+			core: .5
+		},
+		equipment: ["nada"],
+		cues: [
+			"Brazos al frente para equilibrarte, una pierna estirada sin tocar el piso",
+			"Baja lento hasta el fondo con el talón pegado",
+			"Sube empujando con el talón, pecho arriba",
+			"Repeticiones por pierna"
+		],
+		mistakes: [
+			"Talón despegado",
+			"Rodilla hacia adentro",
+			"Rebotar abajo"
+		],
+		caution: "Si la rodilla duele (no solo cansa), regresa a la versión agarrado de la puerta."
+	},
+	{
 		id: "glute-bridge",
 		name: "Puente de glúteo",
 		slot: "bisagra",

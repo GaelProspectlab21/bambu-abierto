@@ -69,7 +69,7 @@ for (const ancho of [390, 320]) {
   await ir('finanzas'); await foto('finanzas')
   await page.getByRole('button', { name: 'Anotar gasto' }).click(); await page.getByRole('button', { name: '4', exact: true }).click(); await page.getByRole('button', { name: '5', exact: true }).click(); await foto('anotar', false)
   await page.keyboard.press('Escape'); await page.goto('http://127.0.0.1:5182/?ir=finanzas'); await page.waitForSelector('.fin-tienes')
-  if (!/Tienes\s*\$262/.test(await page.locator('.fin-tienes h1').innerText())) fallas.push(`${ancho}: la cabecera no dice Tienes $262`)
+  if (!/Tienes\s*\$262/i.test(await page.locator('.fin-tienes').innerText())) fallas.push(`${ancho}: la cabecera no dice Tienes $262`)
   await page.getByRole('button', { name: 'Aparté' }).click(); await page.getByLabel('Cuánto apartaste').fill('100'); await page.getByRole('button', { name: 'Guardar' }).click()
   await page.waitForTimeout(500)
   if (!/26%/.test(await page.locator('.fin-meta-head').first().innerText())) fallas.push(`${ancho}: apartar $100 no subió la meta a 26%`)

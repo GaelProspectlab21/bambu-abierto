@@ -2684,7 +2684,7 @@ ok('csp unica: la meta y la cabecera de Vercel coinciden, con WebAssembly, Supab
 }
 ok('identidad v10: paleta propia (sin hex de Duolingo), capa Bambú solo con tokens y ningún dato sale a otro dominio')
 
-require('./social-edge.cjs')(moduleOf).then(() => ok('v9 Edge real: 404 uniforme, lectura mínima, sin caché y errores privados')).then(() => require('./share-auth.cjs')()).then(() => audioChecks()).then(() => syncChecks()).then(() => versionChecks()).then(() => console.log(`PASS ${passed.length} grupos:\n - ${passed.join('\n - ')}`)).catch(error => { console.error(error); process.exit(1) })
+require('./social-edge.cjs')(moduleOf).then(() => ok('v9 Edge real: 404 uniforme, lectura mínima, sin caché y errores privados')).then(() => require('./share-auth.cjs')()).then(() => audioChecks()).then(() => syncChecks()).then(() => versionChecks()).then(() => finPrivadoChecks()).then(() => console.log(`PASS ${passed.length} grupos:\n - ${passed.join('\n - ')}`)).catch(error => { console.error(error); process.exit(1) })
 
 // NFC preserves elapsed time immediately, and a repeated finish cannot duplicate it.
 {
@@ -3531,4 +3531,94 @@ async function audioChecks() {
   assert.equal(nfc.next.activeReading.day, '2026-12-04', 'la etiqueta de las 12:05 am también es de la noche de ayer')
   assert.equal(nfcServerAction(base, { tag: 'reading' }, inicio, '2026-12-05', '07:30').next.activeReading.day, '2026-12-05')
   ok('lectura: tu día termina a las 4 am; lo de madrugada sigue la racha de ayer en la app, el cronómetro y la etiqueta')
+}
+
+// 5-dic-2026 · Branding predecible: cada sección abre con la Cabecera de Bambú (d-hero campo). El dorado se gana y
+// el verde sólido es LA acción: ninguna sección vuelve a abrir con una tarjeta amarilla o verde sólida propia.
+{
+  const src = f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')
+  for (const f of ['TareasSimple.tsx', 'FoodPage.tsx', 'FinanzasPage.tsx', 'Jardin.tsx', 'AjustesSimple.tsx', 'Night.tsx'])
+    assert.match(src(f), /<(Cabecera|Heading)\b/, `${f} abre con la Cabecera de Bambú`)
+  for (const f of ['TareasSimple.tsx', 'FoodPage.tsx', 'MiRutina.tsx', 'TrainingPage.tsx', 'ReadingPage.tsx'])
+    assert.doesNotMatch(src(f), /d-hero (gold|green|blue)\b|d-comida-hero/, `${f}: la cabecera no es dorada ni verde sólida`)
+  assert.match(src('ui.tsx'), /className=\{`d-hero \$\{tono\} cabecera/, 'la Cabecera pinta d-hero con su tono (campo por defecto)')
+  const css = fs.readFileSync(path.join(__dirname, '../src/bambu.css'), 'utf8')
+  assert.match(css, /\.d-unit2\.today \.d-unit2-head \{ background: var\(--d-green-light\)/, 'la cabecera de Hoy usa el mismo molde campo')
+  // El primer cuadro de Inicio se amontonaba: el detalle de anillos se parte por partes, no a la mitad de "escalar 90 min".
+  assert.match(src('Anillos.tsx'), /split\(' · '\)/, 'el detalle de anillos va en partes')
+  assert.match(css, /\.d-anillos-ley\.detalle small em \{[^}]*white-space: nowrap/, 'cada parte del detalle no se corta')
+  ok('branding: cada sección abre con la Cabecera de Bambú, sin cabecera dorada ni verde sólida, y el detalle de Hoy no se amontona')
+}
+
+// 5-dic-2026 · Más progresiones: la escalera de pierna llega a la pistol squat, cada escalón con foto real. Y el
+// estiramiento a la mano: Hoy lo ofrece a su hora y Entrenar lo pone debajo del botón de la sesión.
+{
+  const E = moduleOf('exercises')
+  const pierna = E.ladder('pierna').map(e => e.id)
+  assert.deepEqual(pierna.slice(-3), ['pistol-box', 'pistol-assisted', 'pistol'], 'la escalera de pierna termina en la pistol squat')
+  for (const id of pierna) {
+    const img = E.imageOf(id)
+    assert.ok(img, `${id} tiene foto`)
+    for (const f of [img.start, img.end]) assert.ok(fs.statSync(path.join(__dirname, '../public', f)).size > 5000, `${f} existe y no es una foto rota`)
+  }
+  assert.equal(E.imageOf('pistol-box').start, 'ejercicios/pistol-0.jpg')
+  assert.match(E.imageOf('pistol-assisted').similar, /puerta/, 'la foto con pesa explica la versión de casa')
+  const src = f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')
+  assert.match(src('HoyLista.tsx'), /<StretchCard data=\{data\} mode="hoy" \/>/, 'Hoy ofrece estirar a su hora')
+  assert.match(src('TrainingPage.tsx'), /<EstirarAhora data=\{data\} despues=/, 'Entrenar pone el estiramiento debajo de la sesión')
+  ok('progresiones y estiramiento: la pierna llega a la pistol con foto real y estirar está en Hoy y en Entrenar')
+}
+
+// 5-dic-2026 · Finanzas en este teléfono: montos ocultos y candado de 4 números (huella con sal, nunca el código).
+async function finPrivadoChecks() {
+  const mem = () => { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), _m: m } }
+  const viejoLs = globalThis.localStorage, viejoSs = globalThis.sessionStorage
+  globalThis.localStorage = mem(); globalThis.sessionStorage = mem()
+  try {
+    const P = moduleOf('finPrivado'), F = moduleOf('finanzas')
+    assert.equal(F.pesos(12345), '$123.45')
+    P.setMontosOcultos(true)
+    assert.equal(F.pesos(12345), '$•••', 'con montos ocultos no sale la cifra')
+    assert.equal(F.pesos(500, true), '+$•••'); assert.equal(F.pesos(-500), '-$•••')
+    assert.equal(F.pesos(12345, false, true), '$123.45', 'el teclado de anotar sí enseña lo que escribes')
+    P.setMontosOcultos(false)
+    assert.equal(P.finanzasAbiertas(), true, 'sin candado se abre directo')
+    assert.equal(await P.ponerCandado('12a4'), false, 'el código son 4 números')
+    assert.equal(await P.ponerCandado('2468'), true)
+    const guardado = globalThis.localStorage.getItem('bambu.fin.candado')
+    assert.doesNotMatch(guardado, /2468/, 'el código nunca se guarda tal cual')
+    P.cerrarFinanzas()
+    assert.equal(P.finanzasAbiertas(), false, 'con candado y la sesión cerrada, pide el código')
+    assert.equal(await P.abrirCandado('1111'), 'mal')
+    assert.equal(await P.abrirCandado('2468'), 'ok'); assert.equal(P.finanzasAbiertas(), true)
+    P.cerrarFinanzas()
+    const t0 = 1800000000000
+    for (let i = 0; i < 4; i++) assert.equal(await P.abrirCandado('0000', t0), 'mal')
+    assert.equal(await P.abrirCandado('0000', t0), 'espera', 'al quinto intento mal toca esperar')
+    assert.equal(await P.abrirCandado('2468', t0 + 1000), 'espera', 'mientras esperas ni el bueno entra')
+    assert.equal(await P.abrirCandado('2468', t0 + P.ESPERA_MS + 1), 'ok', 'pasados 30 s el bueno entra')
+    assert.equal(await P.quitarCandado('9999'), false, 'quitar pide el código actual')
+    assert.equal(await P.quitarCandado(null), true, 'cerrar sesión lo quita sin código')
+    assert.equal(P.tieneCandado(), false)
+    ok('finanzas: montos ocultos como $•••, candado de 4 números con huella, espera tras 5 intentos y se quita al cerrar sesión')
+  } finally { globalThis.localStorage = viejoLs; globalThis.sessionStorage = viejoSs }
+}
+
+// 5-dic-2026 · Ideas y bugs con RLS (cada quien lo suyo, sin update ni delete) y Amigos sin código.
+{
+  const sql = fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261205000000_bambu_sugerencias.sql'), 'utf8')
+  assert.match(sql, /enable row level security/); assert.match(sql, /force row level security/)
+  assert.match(sql, /for insert to authenticated\s+with check \(user_id = auth\.uid\(\)\)/, 'solo insertas a tu nombre')
+  assert.match(sql, /for select to authenticated\s+using \(user_id = auth\.uid\(\)\)/, 'solo lees lo tuyo')
+  assert.doesNotMatch(sql, /for (update|delete|all)/, 'los usuarios no cambian ni borran sugerencias')
+  assert.match(sql, /revoke all on table public\.bambu_sugerencias from anon/, 'sin sesión no se toca')
+  assert.match(sql, /on delete cascade/, 'al borrar la cuenta se van sus sugerencias')
+  assert.match(sql, />= 20/, 'tope diario')
+  const src = f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')
+  assert.match(src('AjustesSimple.tsx'), /<Sugerencias onMessage=\{onMessage\} \/>/, 'Ajustes tiene Ideas y bugs')
+  const am = src('AmigosSimple.tsx')
+  assert.doesNotMatch(am, /Solo (con este código|te encuentran con tu código)/, 'Amigos ya no dice que solo te encuentran con código')
+  assert.match(am, /if \(auto && perfil && perfil !== 'cargando'\) \{ setAuto\(false\); void buscar\(\) \}/, 'el link de un amigo lo busca solo')
+  assert.match(am, /Mandar mi link/)
+  ok('ideas y bugs con RLS de solo lo tuyo y tope diario; Amigos agrega por apodo o link, sin pedir código')
 }

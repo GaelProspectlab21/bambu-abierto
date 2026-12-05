@@ -10,6 +10,8 @@ import { PauseSetup } from './PauseSetup'
 import { CandadoSetup } from './Candado'
 import { AvisosSetup, WidgetSetup } from './Widget'
 import { AdminAccounts } from './AdminAccounts'
+import { Cabecera } from './ui'
+import { Sugerencias } from './Sugerencias'
 import { LegalCard } from './Legal'
 import { Plegable } from './Plegable'
 import { DESP_REPS, despertadorDe } from './lib/despertador'
@@ -107,7 +109,7 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
   ]
 
   return <section className="d-page">
-    <h1 className="d-title">Ajustes</h1>
+    <Cabecera eyebrow="Ajustes" title="Tu Bambú" text="Perfil, barra, avisos y privacidad." aside={<DuoIcon name="engrane" size={60} />} />
 
 
     <div className="d-card">
@@ -200,6 +202,7 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
     {socialListo && <AvisosSetup data={data} commit={commit} onMessage={onMessage} cloud={cloud} />}
     <WidgetSetup data={data} commit={commit} onMessage={onMessage} cloud={cloud} />
     {cloud && <AdminAccounts onMessage={onMessage} />}
+    <div id="ideas-y-bugs"><Sugerencias onMessage={onMessage} /></div>
     <LegalCard data={data} />
     {server && <PauseSetup keyValue={key} onCopy={url => { navigator.clipboard?.writeText(url).then(() => onMessage('Enlace copiado.')).catch(() => onMessage(url)) }} />}
     {server && <RemindersCard data={data} commit={commit} onMessage={onMessage} />}
