@@ -11,8 +11,8 @@ import { celebrate } from './ui'
  * Abrir la app con la meta ya cumplida no festeja: solo el momento en que la cruzas.
  *
  * 5-dic-2026: el plato se sirve con lo que de verdad comiste (rebanadas por grupo) y sella los tiempos
- * del día. En modo crecimiento la cifra es la proteína: a un menor nunca se le enseñan las calorías
- * (antes el texto decía "2,140 kcal" también en ese modo).
+ * del día. La cifra del centro son tus kcal del día, también en modo crecimiento: Gael pidió que las
+ * calorías se queden a la vista ("eso es muy importante"). La proteína va abajo.
  */
 export function MetaComida({ data }: { data: AppData }) {
   const day = dateKey()
@@ -30,10 +30,10 @@ export function MetaComida({ data }: { data: AppData }) {
     const plato = platoDelDia(data, day)
     celebrate({ kind: 'meta', title: metas.crecer ? '¡Llegaste a tu energía para crecer!' : '¡Llegaste a tu meta de hoy!',
       text: metas.crecer ? 'Tu cuerpo tiene con qué entrenar, crecer y recuperarse.' : 'Tu cuerpo tiene con qué entrenar y recuperarse.',
-      cifra: metas.crecer ? { valor: prot, unidad: 'g de proteína' } : { valor: t.kcal, unidad: 'kcal hoy' },
+      cifra: { valor: t.kcal, unidad: 'kcal hoy' },
       plato: plato.rebanadas.map(r => ({ label: r.label, color: r.color, pct: r.pct })),
       tiempos: plato.tiempos.map(x => ({ label: SLOT_LABEL[x.slot], ok: x.ok })),
-      extra: metas.crecer ? (prot >= metas.protein ? 'Y también llegaste a tu proteína' : `Te faltan ${metas.protein - prot} g de proteína`) : prot >= metas.protein ? `Y también tu proteína: ${prot} g` : `Proteína: ${prot} de ${metas.protein} g` })
+      extra: prot >= metas.protein ? `Y también tu proteína: ${prot} g` : `Proteína: ${prot} de ${metas.protein} g` })
   }, [t.kcal, day, metas]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
 }
