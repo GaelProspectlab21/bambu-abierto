@@ -8,6 +8,7 @@ import { reward } from './juice'
 import { haptic } from './lib/haptic'
 import { playSound } from './lib/sounds'
 import { guardarFotoComida } from './lib/fotosComida'
+import { buscarTuyos, itemTuyo, misAlimentos, type Tuyo } from './lib/tuyos'
 
 type Commit = (update: (d: AppData) => AppData) => void
 type Tab = 'repetir' | 'buscar' | 'mano' | 'etiqueta'
@@ -52,12 +53,23 @@ export function FoodLogger({ data, commit, slot: initial, growth, onClose, onMes
   // v12: los empaquetados de México (Open Food Facts) se bajan al abrir el registro, sin hacer pesada la app.
   const [empaquetados, setEmpaquetados] = useState(0)
   useEffect(() => { void cargarEmpaquetados().then(setEmpaquetados) }, [])
-  const results = useMemo(() => query.trim() ? searchFoods(query, 30) : QUICK_IDS.map(id => FOODS.find(f => f.id === id)!).filter(Boolean), [query, empaquetados])
-  const add = (food: Food, e?: MouseEvent) => {
+  // 5-dic-2026: la lista sin búsqueda es TUYA (lo que más anotas), y lo que escribiste a mano en Etiqueta se encuentra al buscar.
+  const mios = useMemo(() => misAlimentos(data), [data])
+  const results = useMemo<(Food | Tuyo)[]>(() => {
+    if (query.trim()) {
+      const tuyos = buscarTuyos(mios, query).slice(0, 5)
+      return [...tuyos, ...searchFoods(query, 30)]
+    }
+    const top: (Food | Tuyo)[] = mios.slice(0, 12)
+    for (const id of QUICK_IDS) { if (top.length >= 12) break; const f = FOODS.find(x => x.id === id); if (f && !top.some(t => t.id === f.id)) top.push(f) }
+    return top
+  }, [query, empaquetados, mios])
+  const add = (food: Food | Tuyo, e?: MouseEvent) => {
+    const tuyo = 'tuyo' in food && food.tuyo
     setCart(c => {
-      const at = c.findIndex(i => i.foodId === food.id)
-      if (at < 0) return [...c, itemOf(food, 1)]
-      return c.map((i, k) => k === at ? itemOf(food, i.qty + 1) : i)
+      const at = c.findIndex(i => (tuyo ? !i.foodId && i.name === food.name : i.foodId === food.id))
+      if (at < 0) return [...c, tuyo ? itemTuyo(food, 1) : itemOf(food, 1)]
+      return c.map((i, k) => k === at ? (tuyo ? itemTuyo(food, i.qty + 1) : itemOf(food, i.qty + 1)) : i)
     })
     if (e) reward(e.currentTarget, '+1')
     haptic(8)
@@ -106,9 +118,9 @@ export function FoodLogger({ data, commit, slot: initial, growth, onClose, onMes
 
       {tab === 'buscar' && <>
         <input className="text-input food-search" type="search" inputMode="search" placeholder="Huevo, tacos, plátano" value={query} onChange={e => setQuery(e.target.value)} aria-label="Buscar alimento" />
-        {!query.trim() && <p className="food-hint">Lo más común</p>}
+        {!query.trim() && <p className="food-hint">{mios.length ? 'Lo que más comes' : 'Lo más común'}</p>}
         <div className="food-results">{results.map(f => <button key={f.id} type="button" onClick={e => add(f, e)}>
-          <span><strong>{f.name}</strong><small>{f.unit}{f.estimated ? ' · Estimado' : f.source ? ' · Etiqueta' : ''}{f.sugar !== undefined ? ` · ${f.sugar} g azúcar` : ''}{growth ? '' : ` · ${f.kcal} kcal`}</small></span><i aria-hidden="true">+</i></button>)}
+          <span><strong>{f.name}{'tuyo' in f && f.tuyo && <em className="food-tuyo">Tuyo</em>}</strong><small>{f.unit}{'veces' in f && f.veces > 1 ? ` · ${f.veces} veces` : f.estimated ? ' · Estimado' : f.source ? ' · Etiqueta' : ''}{f.sugar !== undefined ? ` · ${f.sugar} g azúcar` : ''}{growth ? '' : ` · ${f.kcal} kcal`}</small></span><i aria-hidden="true">+</i></button>)}
           {query.trim() && !results.length && <p className="food-empty">No está en la lista. Usa A ojo o Etiqueta.</p>}
         </div>
       </>}
@@ -121,7 +133,7 @@ export function FoodLogger({ data, commit, slot: initial, growth, onClose, onMes
       </div>}
 
       {tab === 'etiqueta' && <form className="food-label" onSubmit={e => { e.preventDefault(); addLabel() }}>
-        <p className="food-hint">Para lo empaquetado: copia la porción de la etiqueta.</p>
+        <p className="food-hint">Para lo empaquetado o lo que no está en la lista: copia la porción de la etiqueta. Se queda como Tuyo y la próxima lo encuentras en Buscar.</p>
         <input className="text-input" placeholder="Qué es" value={label.name} maxLength={80} onChange={e => setLabel(l => ({ ...l, name: e.target.value }))} aria-label="Nombre" />
         <div className="food-label-nums">
           <label>Proteína (g)<input className="text-input" inputMode="decimal" value={label.protein} onChange={e => setLabel(l => ({ ...l, protein: e.target.value.replace(/[^\d.]/g, '') }))} /></label>

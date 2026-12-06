@@ -29,7 +29,7 @@ export function AnchorCard({ data, commit, onMessage }: { data: AppData; commit:
     setOpen(false)
     onMessage(capacity <= 40 ? `Hoy traes ${capacity}%. Da todo ese ${capacity}% y el día es tuyo.` : `Hoy traes ${capacity}%. Esa es tu medida.`)
   }
-  if (row?.capacity !== undefined && !open) return <Card tone="quiet" className="anchor-done"><div><span className="eyebrow">TU MEDIDA DE HOY</span><strong>Amaneciste con {row.capacity}%</strong></div><button className="quiet-button" onClick={() => setOpen(true)}>Cambiar</button></Card>
+  if (row?.capacity !== undefined && !open) return <Card tone="quiet" className="anchor-done"><div><span className="eyebrow">TU MEDIDA DE HOY</span><strong>Amaneciste con {row.capacity}%</strong></div><button type="button" className="d-btn white small" onClick={() => setOpen(true)}>Cambiar</button></Card>
   return <Card className="anchor">
     <span className="eyebrow">TU MEDIDA DE HOY</span>
     <h2>¿Con cuánto amaneciste?</h2>
@@ -98,6 +98,13 @@ export function NightPage({ data, commit, onMessage, go }: { data: AppData; comm
   const v = verdict(capacity, given)
   const north = data.profile.north?.trim() || 'la persona que quiero ser'
   const votesToday = useMemo(() => votesOn(data, today), [data, today])
+  // Noches seguidas cerradas (con lo que diste), contando hasta hoy o hasta ayer si hoy todavía no.
+  const noches = useMemo(() => {
+    const cerradas = new Set(data.checkins.filter(c => c.given !== undefined).map(c => c.day))
+    let d = cerradas.has(today) ? today : shift(today, -1), n = 0
+    while (cerradas.has(d) && n < 2000) { n++; d = shift(d, -1) }
+    return n
+  }, [data.checkins, today])
 
   function save() {
     if (!ready) return
@@ -110,7 +117,13 @@ export function NightPage({ data, commit, onMessage, go }: { data: AppData; comm
     setClosing(true)
   }
   return <>
-    <Heading eyebrow="Reflexión de la noche" title="¿Diste lo que traías?" text="Cinco minutos. No se trata de dar más, sino de dar lo que había." aside={<BroteArt mood="sueno" size={72} />} />
+    <Heading eyebrow="Noche" title={row?.given !== undefined ? 'Día cerrado' : 'Cierra tu día'} text={row?.given !== undefined ? 'Ya está. Mañana se juega otro.' : '¿Diste lo que traías? Tres minutos, sin regaños.'}
+      datos={[
+        { label: 'Tu medida', valor: `${capacity}%`, unidad: 'al despertar' },
+        { label: 'Diste', valor: vara.given === null ? 'falta' : `${given}%`, unidad: vara.given === null ? 'contesta abajo' : given >= capacity ? 'lo que había' : 'de lo que había', bien: vara.given !== null && given >= capacity },
+        { label: 'Noches', valor: noches, unidad: noches === 1 ? 'seguida' : 'seguidas', bien: noches >= 3 },
+      ]}
+      aside={<BroteArt mood="sueno" size={104} />} />
     {/* v14: la Noche es una reflexión de 3 minutos (voto de Gael). Arriba solo lo que se contesta hoy;
         el cuerpo, los hábitos y los números quedan plegados con su resumen. Nada se quitó. */}
     {row?.capacity === undefined && <>
@@ -135,7 +148,7 @@ export function NightPage({ data, commit, onMessage, go }: { data: AppData; comm
       <textarea className="text-input" aria-label="Tu línea de hoy" rows={3} maxLength={600} value={text} onChange={e => setText(e.target.value)} placeholder="Una línea basta. Escríbela tú." />
       <p className="hint">Esta parte es solo tuya: Bambú no la escribe ni la corrige.</p>
     </Card>
-    <div className="save-bar"><button className="primary-button wide" onClick={save} disabled={!ready}>{ready ? 'Guardar y cerrar el día' : 'Responde las 3 preguntas de tu vara'} <span>☾</span></button></div>
+    <div className="save-bar"><button type="button" className="d-btn green wide" onClick={save} disabled={!ready}>{ready ? (row?.felt !== undefined ? 'Guardar cambios' : 'Guardar y cerrar el día') : vara.answered < 3 ? `Te ${3 - vara.answered === 1 ? 'falta 1 pregunta' : `faltan ${3 - vara.answered} preguntas`} de tu vara` : 'Responde las 3 preguntas de tu vara'}</button></div>
     {m.training && <StretchCard data={data} mode="noche" />}
     <Plegable titulo="Tu cuerpo y tus números" resumen={[`Sueño ${sleep} h`, energy ? `energía ${energy} de 5` : 'falta tu energía', pain ? `dolor en ${pain}` : '', activeHabits(data.settings).length ? `${activeHabits(data.settings).length} hábitos` : ''].filter(Boolean).join(' · ')}>
       {row?.capacity !== undefined && <>

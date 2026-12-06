@@ -1,3 +1,4 @@
+import { anotarError } from './lib/errores'
 import { quitarCandado } from './lib/finPrivado'
 import { mergeDuplicateReadings } from './lib/lectura'
 import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
@@ -216,6 +217,7 @@ export default function App() {
     let last = 0
     const shout = (reason: unknown) => {
       const text = reason instanceof Error ? reason.message : String(reason ?? '')
+      if (!/resizeobserver|abort/i.test(text)) anotarError('Fuera de pantalla', reason)
       if (/fetch|network|load failed|resizeobserver|abort|able to recover/i.test(text) || Date.now() - last < 60000) return
       last = Date.now()
       console.error('Error sin atrapar en Bambú.', reason)
@@ -458,6 +460,7 @@ export default function App() {
   const go = useCallback((target: Section) => { const next: Section = target === 'Enfoque' ? 'Tareas' : target; setFocusOpen(target === 'Enfoque'); setSection(next); setLost(false); window.scrollTo({ top: 0 }); if (next === 'Hoy') alHoy() }, [])
   const goHome = useCallback(() => { window.history.replaceState({}, '', window.location.pathname); go('Hoy') }, [go])
   const reportar = useCallback(async (error: Error, donde: string): Promise<Envio> => {
+    anotarError(donde, error)
     try {
       await reportarFallo({ donde, error: `${error.name}: ${error.message}`, pila: (error.stack ?? '').split('\n').slice(0, 6).join('\n'), version: VERSION, navegador: navigator.userAgent })
       return 'enviado'
@@ -672,8 +675,8 @@ export default function App() {
           {page === 'Comida' && <FoodPage data={data} commit={commit} onMessage={message} />}
           {page === 'Finanzas' && <FinanzasPage data={data} commit={commit} onMessage={message} />}
           {page === 'Historial' && <JardinPage data={data} />}
-          {page === 'Amigos' && <AmigosSimple data={data} onMessage={message} />}
-          {page === 'Ajustes' && <AjustesSimple data={data} commit={commit} onMessage={message} cloud={cloudConfigured} onExport={exportBackup} onImport={f => void importBackup(f)} onSignOut={() => void signOut()} onDelete={deleteEverything} />}
+          {page === 'Amigos' && <AmigosSimple data={data} onMessage={message} onRetar={() => { try { localStorage.setItem('bambu.entreno.modo', 'duelos') } catch { /* solo recuerda la pestaña */ } go('Entrenar') }} />}
+          {page === 'Ajustes' && <AjustesSimple data={data} commit={commit} onMessage={message} cloud={cloudConfigured} onExport={exportBackup} onImport={f => void importBackup(f)} onSignOut={() => void signOut()} onDelete={deleteEverything} sync={status} version={VERSION} onSync={() => engine.current ? engine.current.sync() : Promise.resolve(false)} />}
           {!lost && <PageVerse page={page} data={data} />}
           </Suspense>
         </div></Guard>}

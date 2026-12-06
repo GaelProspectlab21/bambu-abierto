@@ -11,6 +11,9 @@ import { CandadoSetup } from './Candado'
 import { AvisosSetup, WidgetSetup } from './Widget'
 import { AdminAccounts } from './AdminAccounts'
 import { Cabecera } from './ui'
+import { AjustesDiagnostico, hace, versionCorta } from './AjustesDiagnostico'
+import { totalRegistros } from './lib/revisarDatos'
+import type { SyncStatus } from './lib/sync'
 import { Sugerencias } from './Sugerencias'
 import { LegalCard } from './Legal'
 import { Plegable } from './Plegable'
@@ -25,6 +28,7 @@ type Commit = (update: (d: AppData) => AppData) => void
 type Props = {
   data: AppData; commit: Commit; onMessage: (t: string) => void; cloud: boolean
   onExport: () => void; onImport: (file?: File) => void; onSignOut: () => void; onDelete: (password?: string) => Promise<void>
+  sync?: SyncStatus | null; version?: string; onSync?: () => Promise<boolean>
 }
 
 const MODS: [keyof Modules, string, DuoIconName][] = [['training', 'Entreno', 'pesa'], ['focus', 'Tareas', 'lista'], ['reading', 'Lectura', 'libro'], ['bible', 'Biblia', 'estrella'], ['food', 'Comida', 'plato'], ['money', 'Finanzas', 'cartera']]
@@ -39,8 +43,10 @@ function nfcPath(action: NfcAction): string {
   return action.tag === 'habit' ? `?nfc=habit&h=${encodeURIComponent(action.habit ?? '')}` : `?nfc=${action.tag}`
 }
 
-export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImport, onSignOut, onDelete }: Props) {
+export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImport, onSignOut, onDelete, sync = null, version = '', onSync = () => Promise.resolve(false) }: Props) {
   const [name, setName] = useState(data.profile.name)
+  // La edad se escribe en borrador y se guarda al salir: antes cada tecla se validaba sola y de 13 no se podía llegar a 14.
+  const [edad, setEdad] = useState(data.settings.sinEdad ? '' : String(data.settings.age ?? ''))
   const [sound, setSound] = useState(soundsOn)
   const [tacto, setTactoState] = useState(tactoOn)
   const [key, setKey] = useState('')
@@ -69,7 +75,6 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
     onMessage('Listo: tus datos de antes ya están en tu cuenta.')
   }
   const [busy, setBusy] = useState(false)
-  const [adv, setAdv] = useState(false)
   const mods = modulesOf(data.settings)
   const plan = planOf(data)
   const desp = despertadorDe(data)
@@ -109,7 +114,13 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
   ]
 
   return <section className="d-page">
-    <Cabecera eyebrow="Ajustes" title="Tu Bambú" text="Perfil, barra, avisos y privacidad." aside={<DuoIcon name="engrane" size={60} />} />
+    <Cabecera eyebrow="Ajustes" title="Tu Bambú" text={cloud ? 'Perfil, barra, avisos y el diagnóstico de tu app.' : 'Sin cuenta: todo vive en este teléfono. Baja un respaldo seguido.'}
+      datos={[
+        { label: 'Versión', valor: versionCorta(version), unidad: `datos ${data.schemaRevision}` },
+        cloud ? { label: 'Nube', valor: sync?.pending ? sync.pending : 'al día', unidad: sync?.pending ? 'sin subir' : hace(sync?.lastSyncAt), bien: !sync?.pending } : { label: 'Nube', valor: 'apagada', unidad: 'sin cuenta' },
+        { label: 'Registros', valor: totalRegistros(data).toLocaleString('es-MX'), unidad: 'en total' },
+      ]}
+      aside={<DuoIcon name="engrane" size={60} />} />
 
 
     <div className="d-card">
@@ -123,7 +134,9 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
       <p className="d-hint left">{data.settings.modo === 'competir' ? 'Sin racha obligatoria ni camino del día: solo tus zonas y Amigos.' : 'Camino del día, objetivos y racha.'}</p>
       <label className="d-field">Qué usas</label>
       <div className="d-mods">{MODS.map(([k, l, icon]) => <button key={k} type="button" className={`d-mod ${mods[k] ? 'on' : ''}`} aria-pressed={mods[k]} onClick={() => set({ modules: { ...mods, [k]: !mods[k], ...(k === 'reading' && mods.reading ? { bible: false } : {}) } })}><DuoIcon name={icon} size={36} off={!mods[k]} /><span>{l}</span></button>)}</div>
-      {mods.food && <label className="d-field">Tu edad (opcional, solo para Comida)<input className="d-input num" type="number" inputMode="numeric" min={8} max={99} placeholder="Opcional" value={data.settings.sinEdad ? '' : data.settings.age} onChange={e => { const n = Number(e.target.value); if (n >= 8 && n <= 99) set({ age: n, sinEdad: undefined }) }} /></label>}
+      {mods.food && <label className="d-field">Tu edad (opcional, solo para Comida)<input className="d-input num" inputMode="numeric" placeholder="Opcional" value={edad} onChange={e => setEdad(e.target.value.replace(/\D/g, '').slice(0, 2))}
+        onBlur={() => { const n = Number(edad); if (n >= 8 && n <= 99) { if (n !== data.settings.age || data.settings.sinEdad) { set({ age: n, sinEdad: undefined }); onMessage('Edad guardada.') } } else setEdad(data.settings.sinEdad ? '' : String(data.settings.age ?? '')) }}
+        onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} /></label>}
     </div>
 
     {(() => {
@@ -221,9 +234,10 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
         : <button type="button" className="d-btn blue wide" onClick={() => { mandarVerificacion().then(() => setSent(true)).catch(e => onMessage(errorDeCuenta(e))) }}>Mandar correo de confirmación</button>}
     </div>}
 
-    <div className="d-card">
-      <button type="button" className="d-adv-head" onClick={() => setAdv(!adv)} aria-expanded={adv}><h2>Avanzado</h2><span>{adv ? '−' : '+'}</span></button>
-      {adv && <>
+    <AjustesDiagnostico data={data} sync={sync} cloud={cloud} version={version} onSync={onSync} onMessage={onMessage} />
+
+    <Plegable titulo="Respaldo y cuenta" resumen={cloud ? 'Descargar, restaurar, cerrar sesión o borrar' : 'Descargar o restaurar tu respaldo'}>
+      {<>
         <p className="d-hint left">{cloud ? `Tus datos se guardan en tu cuenta${email ? ` (${email})` : ''} y en este teléfono.` : 'Tus datos viven solo en este teléfono. Si borras Safari se pierden: baja un respaldo de vez en cuando.'}</p>
         <div className="d-col">
           <button type="button" className="d-btn white wide" onClick={onExport}>Descargar respaldo</button>
@@ -239,6 +253,6 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
           <button type="button" className="d-btn red" disabled={confirm !== 'BORRAR' || busy || (needPass && !pass)} onClick={() => void wipe()}>{busy ? 'Borrando' : 'Borrar'}</button>
         </div>
       </>}
-    </div>
+    </Plegable>
   </section>
 }

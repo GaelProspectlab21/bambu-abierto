@@ -74,7 +74,11 @@ async function inventario(page) {
     const titulos = [...root.querySelectorAll('h1,h2')].filter(vis).map(h => `${h.tagName}:${getComputedStyle(h).fontFamily.split(',')[0].replace(/"/g, '')}:${(h.textContent || '').trim().slice(0, 22)}`)
     const desborde = todos.filter(el => { const b = el.getBoundingClientRect(); let rec = false; for (let p = el.parentElement; p && p !== document.body && !rec; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') rec = true; return !rec && (b.right > vw + 1 || b.left < -1) }).map(el => `${el.tagName.toLowerCase()}.${[...el.classList][0] || ''} ${Math.round(el.getBoundingClientRect().left)}..${Math.round(el.getBoundingClientRect().right)}`)
     const uniq = a => [...new Set(a)]
-    return { cab, primeraCaja, primero: primero ? `${primero.tagName.toLowerCase()}.${[...primero.classList].join('.')}` : '', verdes: uniq(verdes), blur: uniq(blur).slice(0, 8), borde1: uniq(borde1).slice(0, 8), gritos: uniq(gritos).slice(0, 8), titulos: titulos.slice(0, 6), desborde: uniq(desborde).slice(0, 6), alto: Math.round(document.documentElement.scrollHeight) }
+    // 5-dic (tarde): la portada mide lo mismo en todas las secciones. Alto de la caja de arriba y renglones del título.
+    const cabEl = root.querySelector('.cabecera')
+    const h1 = cabEl?.querySelector('h1')
+    const portada = cabEl ? { alto: Math.round(cabEl.getBoundingClientRect().height), arriba: Math.round(cabEl.querySelector('.cab-top')?.getBoundingClientRect().height ?? 0), renglones: h1 ? Math.round(h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight)) : 0, datos: cabEl.querySelectorAll('.cab-datos > div').length } : null
+    return { portada, cab, primeraCaja, primero: primero ? `${primero.tagName.toLowerCase()}.${[...primero.classList].join('.')}` : '', verdes: uniq(verdes), blur: uniq(blur).slice(0, 8), borde1: uniq(borde1).slice(0, 8), gritos: uniq(gritos).slice(0, 8), titulos: titulos.slice(0, 6), desborde: uniq(desborde).slice(0, 6), alto: Math.round(document.documentElement.scrollHeight) }
   })
 }
 
@@ -113,5 +117,13 @@ for (const [s, por] of Object.entries(informe)) {
   console.log(`   títulos: ${i.titulos.join(' · ')}`)
   if (i.blur.length) console.log(`   blur: ${i.blur.join(', ')}`)
   if (i.borde1.length) console.log(`   borde1: ${i.borde1.join(', ')}`)
+}
+for (const ancho of [390, 320]) {
+  const p = Object.entries(informe).map(([s, por]) => [s, por[ancho]?.portada]).filter(([, x]) => x)
+  if (!p.length) continue
+  console.log(`-- portadas a ${ancho}: ${p.map(([s, x]) => `${s} ${x.arriba}+${x.alto - x.arriba}px ${x.renglones}r ${x.datos}d`).join(' | ')}`)
+  const altos = p.map(([, x]) => x.arriba)
+  if (Math.max(...altos) - Math.min(...altos) > 40) fallas.push(`portadas a ${ancho}: la parte de arriba va de ${Math.min(...altos)} a ${Math.max(...altos)} px (máximo 40 de diferencia)`)
+  for (const [s, x] of p) if (x.datos !== 3) fallas.push(`portada de ${s} a ${ancho}: ${x.datos} cifras, el molde lleva 3`)
 }
 console.log(fallas.length ? 'FALLAS:\n' + fallas.join('\n') : 'Sin desbordes ni errores.')

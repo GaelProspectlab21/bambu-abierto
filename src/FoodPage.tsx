@@ -1,14 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { dateKey, type AppData, type BodyLog, type Meal, type MealSlot, type NutritionGoal, type NutritionProfile } from './lib/model'
-import { currentWeight, dayTotals, frequentMeals, mealTotals, PHASE_LABEL, planFor, shiftDay, SLOT_LABEL, slotFor, type AdultPlan, type GrowthPlan } from './lib/nutrition'
-import { FoodLogger, saveMeal } from './FoodLogger'
+import { currentWeight, dayTotals, mealTotals, PHASE_LABEL, planFor, shiftDay, SLOT_LABEL, slotFor, type AdultPlan, type GrowthPlan } from './lib/nutrition'
+import { FoodLogger } from './FoodLogger'
 import { FoodCheckin } from './FoodCheckin'
 import { NutrientesCard } from './NutrientesCard'
 import { Plegable } from './Plegable'
 import { DuoIcon } from './DuoIcons'
 import { BroteArt } from './BroteArt'
 import { Cabecera, Puntos } from './ui'
-import { reward } from './juice'
 import { borrarFotoComida, fotoComida, prepararFoto } from './lib/fotosComida'
 import { GRUPO_NOMBRE, gruposComida, serieComida, statsComida } from './lib/comidaStats'
 
@@ -201,11 +200,10 @@ export function FoodPage({ data, commit, onMessage }: Props) {
   const archivo = useRef<HTMLInputElement>(null)
   const meals = data.meals.filter(m => m.day === today).sort((a, b) => a.at - b.at)
   const fotos = useFotos(meals)
-  const usual = useMemo(() => frequentMeals(data, 4, slot), [data, slot])
   const t = dayTotals(data, today)
   const metas = growth ? ((plan as GrowthPlan).floor ? { kcal: (plan as GrowthPlan).floor!.kcal, protein: (plan as GrowthPlan).floor!.protein } : null)
     : ((plan as AdultPlan).kcal && (plan as AdultPlan).protein ? { kcal: (plan as AdultPlan).kcal!, protein: (plan as AdultPlan).protein! } : null)
-  const dice = !metas ? 'Calcula tus metas y te digo cuánto te falta.'
+  const dice = !metas ? (t.meals ? 'Vas bien. Anota cada tiempo y aquí ves tu día.' : 'Anota tu primera comida del día.')
     : growth ? (t.kcal >= metas.kcal ? 'Ya llegaste a tu piso. Lo extra también suma para crecer.' : `Te faltan ${metas.kcal - t.kcal} kcal para tu piso de hoy.`)
       : metas.kcal - t.kcal >= 0 ? `Te quedan ${metas.kcal - t.kcal} kcal y ${Math.max(0, metas.protein - Math.round(t.protein))} g de proteína.` : `Te pasaste ${t.kcal - metas.kcal} kcal. Un día no cambia nada; la semana sí.`
   const remove = (id: string) => {
@@ -214,7 +212,6 @@ export function FoodPage({ data, commit, onMessage }: Props) {
     if (meal) onMessage('Comida borrada.', () => commit(d => ({ ...d, meals: [...d.meals, meal] })))
     void borrarFotoComida(id).catch(() => undefined)
   }
-  const deSiempre = (m: Meal, e: MouseEvent<HTMLButtonElement>) => { reward(e.currentTarget); saveMeal(commit, onMessage, slot, m.items, growth) }
   const conFoto = async (f: File | undefined) => {
     if (!f) return
     try { setFoto(await prepararFoto(f)); setOpen(slot) } catch { onMessage('No se pudo leer la foto.') }
@@ -222,9 +219,14 @@ export function FoodPage({ data, commit, onMessage }: Props) {
   // 5-dic: Comida con el look de Tareas. Cabecera de Bambú, UNA acción verde, pestañas y filas. Lo que antes iba
   // apilado (barras, semana, estadísticas, metas) vive en Semana y Metas.
   const prot = Math.round(t.protein)
+  const slotsHoy = new Set(meals.map(m => m.slot)).size
   return <section className="d-page d-comida">
-    <Cabecera eyebrow="Comida de hoy" title={<>{t.kcal}<small> kcal</small></>}
-      text={metas ? `${prot} de ${metas.protein} g de proteína` : `${prot} g de proteína`}
+    <Cabecera eyebrow="Comida de hoy" title={<>{t.kcal}<small> kcal</small></>} text={dice}
+      datos={[
+        { label: 'Proteína', valor: prot, unidad: metas ? `de ${metas.protein} g` : 'gramos', ...(metas ? { pct: prot / metas.protein * 100, bien: prot >= metas.protein } : {}) },
+        { label: 'Comidas', valor: slotsHoy, unidad: 'de 4 tiempos', pct: slotsHoy / 4 * 100, bien: slotsHoy >= 4 },
+        { label: 'Fruta y verdura', valor: t.produce, unidad: 'de 5 porciones', pct: t.produce / 5 * 100, bien: t.produce >= 5 },
+      ]}
       aside={<BroteArt mood={t.meals ? 'feliz' : 'animo'} size={104} />} />
 
     <div className="d-comida-acciones focus-cta">
@@ -236,16 +238,7 @@ export function FoodPage({ data, commit, onMessage }: Props) {
     <div className="d-seg" role="tablist" aria-label="Vista de comida">{VISTAS_COMIDA.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={vista === k} className={vista === k ? 'on' : ''} onClick={() => setVista(k)}>{l}</button>)}</div>
 
     {vista === 'hoy' && <>
-      <p className="d-hint left comida-dice">{dice}{!metas && <> <button type="button" className="d-link" onClick={() => setVista('metas')}>Calcular mis metas</button></>}</p>
-      {usual.length > 0 && <>
-        <h2 className="comida-sub">Lo de siempre, en un toque</h2>
-        <ul className="d-tasks comida-usual">{usual.map(m => { const x = mealTotals(m); return <li key={m.id}>
-          <button type="button" className="d-task" onClick={e => deSiempre(m, e)}>
-            <span className="d-box"><DuoIcon name="mas" size={18} /></span>
-            <span className="d-task-text"><b>{nombreComida(m)}</b><small>{growth ? `${Math.round(x.protein)} g de proteína` : `${x.kcal} kcal · ${Math.round(x.protein)} g`} · a {SLOT_LABEL[slot].toLowerCase()}</small></span>
-          </button>
-        </li> })}</ul>
-      </>}
+      {!metas && <p className="d-hint left comida-dice">Con tu peso y estatura te digo cuánto te falta. <button type="button" className="d-link" onClick={() => setVista('metas')}>Calcular mis metas</button></p>}
       <h2 className="comida-sub">Hoy, por tiempo</h2>
       <PorTiempo data={data} today={today} growth={growth} fotos={fotos} onAgregar={s => { setSlot(s); setFoto(null); setOpen(s) }} onBorrar={remove} />
       {growth && <FoodCheckin />}

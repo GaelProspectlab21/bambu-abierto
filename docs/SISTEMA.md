@@ -76,3 +76,23 @@ Sintetizado en Web Audio, en Re pentatónica: madera para tocar, campana para lo
 3. ¿Qué voz de color lleva? Una sola fuerte por pantalla.
 4. ¿Se mueve? Uno de los cinco movimientos y uno de los tres resortes.
 5. ¿Lo probaste a 390 y 320 px? `node scripts/recorrido_v14.mjs <carpeta>` y `node scripts/muestra_laca.cjs <png>`.
+
+## 8. La portada (5-dic-2026)
+
+Cada sección abre con el mismo molde: la `Cabecera` de `src/ui.tsx` con `datos`. Así Hoy, Entrenar, Tareas,
+Lectura, Comida, Finanzas, Noche, Jardín, Amigos y Ajustes se sienten la misma app y miden lo mismo.
+
+| Parte | Qué lleva | Medida |
+|---|---|---|
+| Arriba (`.cab-top`) | eyebrow corto, título en Fraunces (una idea, máximo 2 renglones), una frase de Brote | 96 px de alto a 390, 87 a 320 |
+| Arte (`.cab-arte`) | Brote, Tallo, los anillos o el ícono de la sección | 88 a 96 px |
+| Datos (`.cab-datos`) | SIEMPRE tres: etiqueta, cifra en Fraunces con `tabular-nums`, unidad y barra opcional | separados por la línea de labio verde |
+
+Reglas:
+- **Tres datos, ni dos ni cuatro.** Si uno no tiene barra, la pista va invisible para que todas midan igual.
+- La cifra dice algo de HOY o de ESTA SEMANA. Nada de totales históricos que no cambian.
+- `bien: true` pinta el dato en verde: solo cuando de verdad llegaste (cerraste, ganaste, vas primero).
+- Tono: `campo` en todas; `brasa` solo en Lectura (la racha de leer).
+- Si la portada se toca (Hoy abre el detalle de anillos), lleva `onClick` y `label`: es un botón de verdad.
+- Pruébalo con `node scripts/branding_webkit.mjs <carpeta>`: falla si las alturas se separan más de 40 px o si una
+  sección no trae sus tres datos.

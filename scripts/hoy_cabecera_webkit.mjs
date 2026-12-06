@@ -1,4 +1,5 @@
 // 5-dic-2026: el primer cuadro de Inicio (saludo + anillos) cerrado y abierto, a 320, 375 y 390, de día y de tarde.
+// 5-dic-2026 (tarde): el cuadro ya es la portada .hoy-cab (Cabecera con tres datos); se abre tocando .cab-top.
 // Mide por elemento si un texto se encima con otro o se sale. Uso: node scripts/hoy_cabecera_webkit.mjs <carpeta>
 import { createServer } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -38,7 +39,7 @@ async function siembra(page) {
 /** Dos cajas de texto que se pisan dentro del cuadro, o una que se sale de él. */
 async function encimados(page) {
   return page.evaluate(() => {
-    const head = document.querySelector('.d-unit2.today .d-unit2-head'); if (!head) return ['NO HAY CABECERA']
+    const head = document.querySelector('.d-unit2.today .hoy-cab'); if (!head) return ['NO HAY CABECERA']
     const hb = head.getBoundingClientRect(), malos = []
     const hojas = [...head.querySelectorAll('b, span, small, svg, .d-anillos')].filter(el => el.getBoundingClientRect().width > 0)
     for (const el of hojas) { const b = el.getBoundingClientRect(); if (b.right > hb.right + 1 || b.left < hb.left - 1 || b.bottom > hb.bottom + 1) malos.push(`se sale: ${el.tagName} ${(el.textContent || '').trim().slice(0, 30)}`) }
@@ -61,13 +62,13 @@ for (const hora of ['10:30', '16:30']) for (const ancho of [320, 375, 390]) {
   await page.clock.setFixedTime(new Date(`${HOY}T${hora}:00-06:00`))
   await page.goto(`http://127.0.0.1:${PORT}/`); await siembra(page)
   await page.goto(`http://127.0.0.1:${PORT}/?ir=hoy`)
-  await page.waitForSelector('.d-unit2.today .d-unit2-head', { timeout: 60000 }); await page.waitForTimeout(800)
+  await page.waitForSelector('.d-unit2.today .hoy-cab', { timeout: 60000 }); await page.waitForTimeout(800)
   for (const x of await page.locator('.d-scrim .d-x').all()) await x.click().catch(() => undefined)
   const cerrado = await encimados(page)
-  await page.locator('.d-unit2.today .d-unit2-head').screenshot({ path: join(out, `cerrado-${hora.replace(':', '')}-${ancho}.png`) })
-  await page.locator('.d-unit2.today .d-unit2-head').click(); await page.waitForTimeout(500)
+  await page.locator('.d-unit2.today .hoy-cab').screenshot({ path: join(out, `cerrado-${hora.replace(':', '')}-${ancho}.png`) })
+  await page.locator('.d-unit2.today .hoy-cab .cab-top').click(); await page.waitForTimeout(500)
   const abierto = await encimados(page)
-  await page.locator('.d-unit2.today .d-unit2-head').screenshot({ path: join(out, `abierto-${hora.replace(':', '')}-${ancho}.png`) })
+  await page.locator('.d-unit2.today .hoy-cab').screenshot({ path: join(out, `abierto-${hora.replace(':', '')}-${ancho}.png`) })
   console.log(`${hora} ${ancho}: cerrado ${JSON.stringify(cerrado)}\n          abierto ${JSON.stringify(abierto)}`)
   for (const m of [...(cerrado.malos ?? cerrado), ...(abierto.malos ?? abierto)]) fallas.push(`${hora} ${ancho}: ${m}`)
   await ctx.close()

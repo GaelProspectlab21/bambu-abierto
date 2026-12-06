@@ -555,22 +555,40 @@
 .rl-barra { height: 10px; border-radius: 6px; background: var(--d-off); overflow: hidden; }
 .rl-barra i { display: block; height: 100%; border-radius: 6px; background: var(--d-orange); transition: width 420ms cubic-bezier(.2, .9, .3, 1.2); }
 
-/* v12 · El plato que se llena: el festejo de llegar a tu energía del día. */
+/* v12 · El plato que se llena: el festejo de llegar a tu energía del día.
+   5-dic-2026: se sirve por rebanadas (proteína verde, granos dorado, fruta y verdura hoja, lácteos plata,
+   lo demás bronce), una tras otra cada 170 ms. Brote se asoma, la cifra cuenta y los tiempos se sellan. */
 .meta-moment { position: fixed; inset: 0; z-index: 56; display: grid; align-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; background: var(--d-page); color: var(--d-ink); overflow: hidden; cursor: pointer; animation: ql-fade 200ms ease; }
-.mm-plato { position: relative; display: grid; place-items: center; }
+.mm-plato { position: relative; display: grid; place-items: center; margin-top: 30px; }
 .mm-plato svg { transform: rotate(-90deg); }
-.mm-plato img { position: absolute; animation: mm-brote 520ms 780ms cubic-bezier(.2, .9, .3, 1.5) backwards; }
-.mm-pista { fill: none; stroke: var(--d-off); stroke-width: 12; }
-.mm-llena { fill: none; stroke: var(--d-green); stroke-width: 12; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: mm-llenar 760ms cubic-bezier(.5, 0, .3, 1) forwards, mm-brillo 900ms 780ms ease-out; }
-.mm-title { font-family: var(--title); font-size: 30px; line-height: 1.1; max-width: 340px; animation: mm-sube 400ms 760ms cubic-bezier(.2, .9, .3, 1.3) backwards; }
-.mm-text { color: var(--d-dim); font-weight: 800; max-width: 320px; animation: mm-sube 400ms 860ms ease backwards; }
-.mm-extra { color: var(--d-gold); font-size: 18px; animation: mm-sube 400ms 960ms ease backwards; }
+.mm-borde { fill: var(--d-bg); stroke: var(--d-line-2); stroke-width: 3; }
+.mm-pista { fill: none; stroke: var(--d-off); stroke-width: 15; }
+.mm-rebanada { fill: none; stroke-width: 15; animation: mm-servir 420ms cubic-bezier(.5, 0, .3, 1) calc(260ms + var(--i) * 170ms) backwards; }
+.mm-brote { position: absolute; top: -46px; z-index: 1; animation: mm-brote 520ms var(--fin) cubic-bezier(.2, .9, .3, 1.5) backwards; }
+.mm-cifra { position: absolute; display: grid; justify-items: center; line-height: 1; }
+.mm-cifra b { font-family: var(--title); font-size: 34px; font-variant-numeric: tabular-nums; color: var(--d-ink); }
+.mm-cifra small { margin-top: 4px; font-size: 13px; font-weight: 900; color: var(--d-dim); }
+.mm-plato::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; animation: mm-brillo 900ms var(--fin) ease-out; }
+.mm-title { font-family: var(--title); font-size: 30px; line-height: 1.1; max-width: 340px; animation: mm-sube 400ms var(--fin) cubic-bezier(.2, .9, .3, 1.3) backwards; }
+.mm-text { color: var(--d-dim); font-weight: 800; max-width: 320px; animation: mm-sube 400ms calc(var(--fin) + 100ms) ease backwards; }
+.mm-leyenda { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 12px; max-width: 340px; margin: 0; padding: 0; list-style: none; }
+.mm-leyenda li { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: var(--d-dim); animation: mm-sube 320ms calc(260ms + var(--i) * 170ms) ease backwards; }
+.mm-leyenda li i { width: 10px; height: 10px; border-radius: 50%; }
+.mm-leyenda li b { color: var(--d-ink); font-variant-numeric: tabular-nums; }
+.mm-tiempos { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.mm-tiempos li { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 12px; border: 2px solid var(--d-line-2); border-radius: 999px; font-size: 13px; font-weight: 900; color: var(--d-faint); animation: mm-sello 360ms calc(var(--fin) + 200ms + var(--i) * 120ms) cubic-bezier(.2, .9, .3, 1.6) backwards; }
+.mm-tiempos li.ok { border-color: var(--d-green); background: var(--d-green-light); color: var(--d-green-ink); box-shadow: 0 3px 0 var(--d-green-lip); }
+.mm-tiempos li.ok::before { content: ''; width: 9px; height: 5px; margin-top: -3px; border: solid currentColor; border-width: 0 0 3px 3px; transform: rotate(-45deg); }
+.mm-extra { color: var(--d-gold); font-size: 18px; animation: mm-sube 400ms calc(var(--fin) + 300ms) ease backwards; }
+.meta-moment .sm-go { min-width: 200px; animation: mm-sube 400ms calc(var(--fin) + 500ms) ease backwards; }
 .meta-moment .confetti i { animation-delay: var(--d); }
-@keyframes mm-llenar { to { stroke-dashoffset: 0; } }
-@keyframes mm-brillo { 0% { filter: drop-shadow(0 0 0 var(--d-green)); } 40% { filter: drop-shadow(0 0 22px var(--d-green)); } 100% { filter: drop-shadow(0 0 0 var(--d-green)); } }
-@keyframes mm-brote { from { transform: scale(.2) translateY(30px); opacity: 0; } }
+@keyframes mm-servir { from { stroke-dasharray: 0 100; } }
+@keyframes mm-brillo { 0% { box-shadow: 0 0 0 0 var(--d-green); } 40% { box-shadow: 0 0 34px 6px var(--d-green); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@keyframes mm-brote { from { transform: scale(.2) translateY(40px); opacity: 0; } }
 @keyframes mm-sube { from { transform: translateY(16px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .mm-llena { animation: none; stroke-dashoffset: 0; } .mm-plato img, .mm-title, .mm-text, .mm-extra { animation: none; } }
+@keyframes mm-sello { from { transform: scale(1.5); opacity: 0; } }
+@media (max-height: 640px) { .meta-moment { gap: 8px; } .mm-plato svg { width: 156px; height: 156px; } .mm-cifra b { font-size: 28px; } .mm-title { font-size: 25px; } }
+@media (prefers-reduced-motion: reduce) { .mm-rebanada, .mm-brote, .mm-plato::after, .mm-title, .mm-text, .mm-extra, .mm-leyenda li, .mm-tiempos li, .meta-moment .sm-go { animation: none; } }
 
 /* v12 · Nutrientes del día: la fibra llena en verde (meta), azúcar y sodio en sol (referencia), sin rojo. */
 .nutr-lista { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
@@ -748,3 +766,154 @@
 .estirar-ahora li { padding-right: 14px; }
 .estirar-ahora .nowrap { white-space: nowrap; }
 .estirar-ahora .st-play-ico { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; font-style: normal; }
+
+/* 5-dic-2026 (tarde) · LA PORTADA: un solo molde de cabecera para todas las secciones (sale del banner de Lectura).
+   Medidas fijas: caja de arte de 96 px (80 a 320), título Fraunces de 28 px a dos renglones como máximo, una línea
+   de apoyo a dos renglones y, abajo, tres cifras separadas por una raya de 2 px del color del labio. Lo único que
+   cambia entre secciones es el contenido y el tono (campo, brasa solo para la racha de Lectura, red solo urgente).
+   La prueba de pantalla (scripts/branding_webkit.mjs) mide el alto de cada portada y truena si se disparan. */
+.d-hero.cabecera { display: grid; gap: 14px; padding: 18px 18px 18px 20px; align-items: stretch; justify-content: stretch; }
+.cabecera .cab-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 96px; min-width: 0; }
+.cabecera .cab-top[role="button"] { cursor: pointer; }
+.cabecera .d-hero-text { gap: 3px; flex: 1 1 auto; }
+.cabecera .d-hero-text p { font-size: var(--d-fs-1); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cabecera .d-hero-text h1 { font-size: 28px; line-height: 1.08; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: normal; text-wrap: balance; }
+.cabecera .d-hero-text h1 small { font-family: var(--text); font-size: var(--d-fs-3); font-weight: 800; color: var(--d-dim); }
+.cabecera .d-hero-text span { font-size: var(--d-fs-2); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cabecera .cab-arte { flex: none; display: grid; place-items: center; width: 96px; height: 96px; }
+.cabecera .cab-arte > .brote-art, .cabecera .cab-arte > img, .cabecera .cab-arte > .tallo-3d { width: 104px; height: 104px; max-width: none; margin: -4px; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .18)); }
+.cabecera .cab-arte > .duo-icon { width: 60px; height: 60px; }
+.cabecera .cab-arte .cabecera-planta { margin: 0; }
+.cab-datos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding-top: 12px; border-top: 2px solid var(--d-green-lip); }
+.cab-datos > div { display: grid; gap: 3px; align-content: start; min-width: 0; }
+.cab-datos dt { font-size: var(--d-fs-1); font-weight: 800; color: var(--d-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cab-datos dd { margin: 0; display: grid; gap: 1px; min-width: 0; }
+.cab-datos dd b { font: 700 var(--d-fs-4) var(--title); line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--d-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cab-datos dd small { font-size: var(--d-fs-1); font-weight: 800; color: var(--d-dim); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cab-datos > .bien dd b { color: var(--d-green-ink); }
+.cab-pista { display: block; height: 6px; margin-top: 3px; border-radius: 99px; background: var(--d-off); overflow: hidden; }
+.cab-pista > i { display: block; height: 100%; border-radius: inherit; background: var(--d-green); transition: width var(--d-t-toque, 160ms) ease; }
+/* Brasa (racha de Lectura): texto oscuro sobre naranja, raya y barras del tono de su labio. */
+.d-hero.brasa .cab-datos { border-top-color: var(--brasa-600); }
+.d-hero.brasa .cab-datos dt, .d-hero.brasa .cab-datos dd small { color: var(--d-on-bright); opacity: .78; }
+.d-hero.brasa .cab-datos dd b { color: var(--d-on-bright); }
+.d-hero.brasa .cab-pista { background: var(--brasa-600); }
+.d-hero.brasa .cab-pista > i { background: var(--d-on-bright); }
+.d-hero.brasa .d-hero-text h1 small { color: var(--d-on-bright); opacity: .78; }
+/* Red (entreno urgente): texto blanco, raya del labio rojo. */
+.d-hero.red .cab-datos { border-top-color: var(--d-red-lip); }
+.d-hero.red .cab-datos dt, .d-hero.red .cab-datos dd small { color: var(--d-white); opacity: .85; }
+.d-hero.red .cab-datos dd b { color: var(--d-white); }
+.d-hero.red .cab-pista { background: var(--d-red-lip); }
+.d-hero.red .cab-pista > i { background: var(--d-white); }
+@media (max-width: 360px) {
+  .d-hero.cabecera { padding: 16px 14px 16px 16px; gap: 12px; }
+  .cabecera .cab-top { min-height: 80px; gap: 8px; }
+  .cabecera .cab-arte { width: 80px; height: 80px; }
+  .cabecera .cab-arte > .brote-art, .cabecera .cab-arte > img, .cabecera .cab-arte > .tallo-3d { width: 88px; height: 88px; }
+  .cabecera .d-hero-text h1 { font-size: 24px; }
+  .cab-datos { gap: 6px; }
+  .cab-datos dd b { font-size: 19px; }
+}
+
+/* 5-dic-2026 (tarde) · Finanzas editable: toda fila se toca (cuentas, fijos, deudas, metas, movimientos). */
+.fin-tocar { width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.fin-fila { border-top: 2px solid var(--d-line); }
+button.fin-fila:first-of-type, .d-card-head + button.fin-fila { border-top: 0; }
+button.fin-fila:not(.fin-cuenta) { grid-template-columns: minmax(0, 1fr) auto; }
+.fin-fila .fin-deuda-txt { display: grid; min-width: 0; padding: 0; border: 0; overflow-wrap: break-word; }
+.fin-fila .fin-deuda-txt small { color: var(--d-dim); font-weight: 700; }
+.fin-meta-head.fin-tocar { padding: 0; border: 0; }
+.fin-tocar:active, .fin-mov:active { opacity: .7; }
+.fin-sub small { display: block; font-size: var(--d-fs-1); font-weight: 800; color: var(--d-faint); }
+.fin-barras li { display: block; }
+.fin-barra-btn { display: grid; grid-template-columns: minmax(80px, 30%) 1fr auto; align-items: center; gap: 10px; width: 100%; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 800; text-align: left; cursor: pointer; }
+.fin-barras li.apagada { opacity: .4; }
+.fin-barras li.on .fin-barra-btn span { color: var(--d-green-ink); }
+.fin-filtro { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border: 2px solid var(--d-green-lip); border-radius: var(--d-radius); background: var(--d-green-light); font-weight: 800; }
+.fin-filtro .d-link { min-height: 0; padding: 0; }
+.fin-buscar { margin: 2px 0 6px; }
+.fin-movs-n { min-width: 28px; padding: 2px 8px; border-radius: 99px; background: var(--d-soft); color: var(--d-dim); font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; }
+.fin-toca { margin: 0; font-size: var(--d-fs-1); }
+.fin-pantalla.fresco { color: var(--d-dim); }
+/* Hoy: el detalle de anillos se abre dentro de la portada, debajo de las cifras. */
+.hoy-cab .d-anillos-ley.detalle { padding-top: 12px; border-top: 2px solid var(--d-green-lip); }
+.hoy-cab .cab-arte > .d-anillos { width: 92px; height: 92px; }
+.d-unit2.today > .hoy-cab { margin-bottom: 22px; }
+@media (min-width: 361px) { .cabecera .d-hero-text h1 { font-size: 26px; } .cabecera .cab-arte { width: 88px; height: 88px; } .cabecera .cab-arte > .brote-art { width: 96px; height: 96px; } }
+
+/* 5-dic-2026 (tarde) · Ajustes, Diagnóstico: tabla de datos, revisión, errores y reparaciones. */
+.diag-tabla { display: grid; gap: 0; margin: 4px 0 8px; }
+.diag-tabla > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; padding: 8px 0; border-top: 2px solid var(--d-line); }
+.diag-tabla > div:first-child { border-top: 0; }
+.diag-tabla dt { color: var(--d-dim); font-weight: 800; font-size: var(--d-fs-2); }
+.diag-tabla dd { margin: 0; font-weight: 800; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.diag-sub { margin: 14px 0 6px; font-size: var(--d-fs-2); font-weight: 900; color: var(--d-dim); }
+.diag-mas summary { cursor: pointer; font-weight: 800; color: var(--d-green-ink); padding: 6px 0; }
+.diag-conteos, .diag-hallazgos, .diag-errores { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.diag-conteos li { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; }
+.diag-conteos b { font-variant-numeric: tabular-nums; }
+.diag-hallazgos li { padding: 10px 12px; border-radius: var(--d-radius); border: 2px solid var(--d-line); font-weight: 700; }
+.diag-hallazgos li.ojo { border-color: var(--d-gold-lip); background: var(--d-gold-light); }
+.diag-errores li { display: grid; gap: 2px; padding: 8px 10px; border-radius: var(--d-radius); background: var(--d-soft); }
+.diag-errores small { color: var(--d-dim); font-weight: 800; }
+.diag-errores code { font-size: var(--d-fs-1); overflow-wrap: anywhere; white-space: pre-wrap; color: var(--d-ink); }
+.diag-botones { display: grid; gap: 10px; margin-top: 14px; }
+.diag-pruebas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.diag-pruebas .d-btn { padding-inline: 8px; }
+/* Las cifras que no miden avance dejan su lugar vacío: así todas las portadas miden lo mismo. */
+.cab-pista.vacia { visibility: hidden; }
+
+/* ── AMIGOS que compiten (5-dic-2026 tarde) ─────────────────────────────────────────
+   Podio de tres escalones, puntos de hoy, chocar los cinco y reto. Todo en los mismos átomos:
+   el dorado es del primer lugar (se gana), el verde es lo tuyo. */
+.am-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.am-head small { color: var(--d-faint); font-weight: 800; font-size: 13px; }
+.am-podio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 8px; padding: 6px 2px 0; }
+.am-podio.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.am-escalon { display: grid; justify-items: center; gap: 6px; min-width: 0; text-align: center; }
+.am-escalon > b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; color: var(--d-ink); }
+.am-ini { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--d-line-2); background: var(--d-soft); font-family: var(--title); font-size: 20px; font-weight: 800; color: var(--d-ink); }
+.am-bloque { display: grid; align-content: start; justify-items: center; width: 100%; padding: 10px 4px 8px; border: 2px solid var(--d-line); border-bottom: 0; border-radius: 14px 14px 0 0; background: var(--d-soft); line-height: 1; }
+.am-bloque strong { font-size: 24px; font-weight: 900; color: var(--d-ink); font-variant-numeric: tabular-nums; }
+.am-bloque small { font-size: 12px; font-weight: 800; color: var(--d-faint); }
+.am-escalon.l1 .am-bloque { min-height: 92px; border-color: var(--d-gold-lip); background: var(--d-gold-light); }
+.am-escalon.l1 .am-bloque strong { color: var(--d-gold-ink); }
+.am-escalon.l1 .am-ini { width: 54px; height: 54px; border-color: var(--d-gold); box-shadow: 0 4px 0 var(--d-gold-lip); }
+.am-escalon.l2 .am-bloque { min-height: 66px; }
+.am-escalon.l3 .am-bloque { min-height: 48px; }
+.am-escalon.yo .am-ini { border-color: var(--d-green); color: var(--d-green-ink); }
+.am-podio { border-bottom: 2px solid var(--d-line); }
+.am-chocar { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 2px solid var(--d-line-2); border-radius: 50%; background: var(--d-bg); box-shadow: 0 3px 0 var(--d-line-2); cursor: pointer; transition: transform var(--d-t-toque, 90ms) ease, box-shadow var(--d-t-toque, 90ms) ease; }
+.am-chocar:active { transform: translateY(3px); box-shadow: none; }
+.am-chocar.hecho { border-color: var(--d-gold); background: var(--d-gold-light); box-shadow: none; cursor: default; }
+.am-chocar:disabled { opacity: 1; }
+.am-tabla li:not(:has(.am-chocar)) { grid-template-columns: 34px minmax(0, 1fr) auto; }
+.am-tabla.fantasma li:not(.yo) { border-style: dashed; background: none; opacity: .7; }
+.am-tabla.fantasma li:not(.yo) .am-lugar { background: var(--d-off); color: var(--d-faint); }
+.am-tabla.fantasma li:first-child .am-lugar { background: var(--d-gold); color: var(--d-page); }
+.am-choque { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 14px 16px; border: 2px solid var(--d-gold-lip); background: var(--d-gold-light); box-shadow: 0 4px 0 var(--d-gold-lip); }
+.am-choque p { margin: 0; color: var(--d-ink); font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+.am-choque .d-btn { grid-column: 1 / -1; }
+.am-choque-mano { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--d-bg); animation: am-choca 1.2s var(--d-ease-brote, ease-out) 2; }
+@keyframes am-choca { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-14deg) scale(1.08); } 40% { transform: rotate(10deg); } 60% { transform: rotate(-6deg); } }
+.am-campeon { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 12px; border-radius: 14px; border: 2px dashed var(--d-gold-lip); color: var(--d-ink); font-weight: 700; line-height: 1.3; }
+.am-campeon > span { min-width: 0; overflow-wrap: anywhere; }
+.am-retar .d-btn { margin-top: 2px; }
+@media (prefers-reduced-motion: reduce) { .am-choque-mano { animation: none; } .am-chocar { transition: none; } }
+@media (max-width: 360px) {
+  .am-podio { gap: 6px; }
+  .am-ini { width: 38px; height: 38px; font-size: 17px; }
+  .am-escalon.l1 .am-ini { width: 46px; height: 46px; }
+  .am-bloque strong { font-size: 20px; }
+  .am-tabla li { gap: 8px; padding: 10px; }
+  .am-chocar { width: 44px; height: 44px; }
+}
+
+/* ── 5-dic-2026 tarde · Comida a tu medida y tareas que se corrigen ── */
+.food-tuyo { display: inline-block; margin-left: 8px; padding: 1px 8px; border: 2px solid var(--d-gold-lip); border-radius: 999px; font-style: normal; font-size: 11px; font-weight: 900; color: var(--d-gold); vertical-align: 2px; }
+.tarea-renombrar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-bottom: 10px; }
+.tarea-renombrar .d-input { min-width: 0; }
+
+/* 5-dic-2026 · La pestaña elegida del registro de comida iba con contorno azul (duo.css): el azul salió de botones y chips en v10.3. */
+.food-sheet .food-tabs button.on { box-shadow: inset 0 0 0 2px var(--d-green); color: var(--d-green-ink); }
