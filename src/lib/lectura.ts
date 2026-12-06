@@ -3,6 +3,7 @@ import { addChapterMarks, describeRanges, toRanges } from './bible'
 import { realReading } from './progress'
 import { rachaLectura } from './rachaLectura'
 import { finishReading, readingSeconds } from './readingSession'
+import { addVerseMark, parseVerses } from './verses'
 
 export const TIMER_PREFIX = 'timer:'
 
@@ -109,7 +110,7 @@ export const BIBLIA = 'La Biblia'
  * Marca capítulos de la Biblia en la última lectura de ese día (o en una nueva si no hay).
  * Con UN capítulo y versículos ("1 al 12") queda como lectura parcial: no cuenta el capítulo entero.
  */
-export function markBible(data: AppData, day: string, chapters: { book: number; chapter: number }[], verses = ''): AppData {
+export function markBible(data: AppData, day: string, chapters: { book: number; chapter: number }[], verses = '', total = 0): AppData {
   if (!chapters.length) return data
   const v = verses.trim().slice(0, 60)
   const partial = chapters.length === 1 && v
@@ -124,8 +125,12 @@ export function markBible(data: AppData, day: string, chapters: { book: number; 
   let bible: BibleMark[]
   if (partial) {
     const { book, chapter } = chapters[0]; const id = `${book}:${chapter}`
+    // 6-dic: versículos en números ("16-18", de VersosRapidos) se SUMAN a lo que llevabas y, con `total`, completan
+    // el capítulo. Texto libre viejo ("1 al 12") se guarda como antes.
+    const nums = [...parseVerses(v)]
     const full = data.bible.some(m => m.id === id && !m.verses)
-    bible = full ? data.bible : [...data.bible.filter(m => m.id !== id), { id, book, chapter, day, verses: v, source: 'bambu' }]
+    bible = nums.length ? addVerseMark(data.bible, book, chapter, nums, total, day)
+      : full ? data.bible : [...data.bible.filter(m => m.id !== id), { id, book, chapter, day, verses: v, source: 'bambu' }]
   } else bible = addChapterMarks(data.bible, chapters, day)
   return { ...data, reading, bible }
 }

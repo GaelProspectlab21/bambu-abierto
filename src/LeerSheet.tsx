@@ -13,6 +13,8 @@ import { haptic } from './lib/haptic'
 import { playSound } from './lib/sounds'
 import { Sheet } from './Sheet'
 import { DuoIcon } from './DuoIcons'
+import { VersosRapidos } from './VersosRapidos'
+import { formatVerses } from './lib/verses'
 
 type Commit = (update: (d: AppData) => AppData) => void
 const MINUTES = [10, 15, 20, 30, 45, 60]
@@ -22,7 +24,8 @@ type Ch = { book: number; chapter: number }
 const chId = (c: Ch) => `${c.book}:${c.chapter}`
 
 /** Capítulos de la Biblia: los que siguen en tu ruta a un toque, cualquier otro con el selector, y versículos si fue solo un pedazo. */
-function BiblePick({ data, picked, setPicked, verses, setVerses }: { data: AppData; picked: Ch[]; setPicked: (c: Ch[]) => void; verses: string; setVerses: (v: string) => void }) {
+function BiblePick({ data, picked, setPicked, verses, setVerses }: { data: AppData; picked: Ch[]; setPicked: (c: Ch[]) => void; verses: string; setVerses: (v: string, total?: number) => void }) {
+  const [solo, setSolo] = useState(!!verses)
   const next = nextChapters(data, data.settings.bibleOrder, 4)
   const shown = [...next, ...picked.filter(p => !next.some(n => chId(n) === chId(p)))]
   const isOn = (c: Ch) => picked.some(p => chId(p) === chId(c))
@@ -30,7 +33,12 @@ function BiblePick({ data, picked, setPicked, verses, setVerses }: { data: AppDa
   return <div className="d-field">¿Qué capítulos leíste?
     <div className="d-bible-caps">{shown.map(c => <button key={chId(c)} type="button" className={isOn(c) ? 'on' : ''} aria-pressed={isOn(c)} onClick={() => { haptic(8); toggle(c) }}><small>{bookOf(c.book).name}</small><b>{c.chapter}</b>{isOn(c) && <i aria-hidden="true"><DuoIcon name="check" size={18} /></i>}</button>)}</div>
     <details className="d-more"><summary>Otro capítulo</summary><ChapterPicker onAdd={id => { const [b, ch] = id.split(':').map(Number); if (!isOn({ book: b, chapter: ch })) setPicked([...picked, { book: b, chapter: ch }]) }} /></details>
-    {picked.length === 1 && <label className="d-field">¿Solo unos versículos? <small>opcional</small><input className="d-input" value={verses} maxLength={60} onChange={e => setVerses(e.target.value)} placeholder="Ej. 1 al 12" /></label>}
+    {/* 6-dic: los versículos se subrayan (VersosRapidos), ya no se escriben con el teclado. */}
+    {picked.length === 1 && <>
+      <div className="d-seg vr-modo" role="group" aria-label="Cuánto leíste"><button type="button" className={!solo ? 'on' : ''} aria-pressed={!solo} onClick={() => { setSolo(false); setVerses('') }}>Todo el capítulo</button><button type="button" className={solo ? 'on' : ''} aria-pressed={solo} onClick={() => setSolo(true)}>Unos versículos</button></div>
+      {solo && <VersosRapidos key={chId(picked[0])} book={picked[0].book} chapter={picked[0].chapter} ya={data.bible.find(m => m.id === chId(picked[0]))?.verses}
+        onChange={(v, total) => setVerses(total && v.length >= total ? '' : formatVerses(v), total)} />}
+    </>}
   </div>
 }
 
@@ -81,7 +89,9 @@ export function ReadSheet({ data, commit, onClose, onMessage, biblia = false }: 
   const today = diaLectura()
   const active = data.activeReading
   const [picked, setPicked] = useState<Ch[]>([])
-  const [verses, setVerses] = useState('')
+  const [verses, setVersesTexto] = useState('')
+  const [totalVersos, setTotalVersos] = useState(0)
+  const setVerses = (v: string, total = 0) => { setVersesTexto(v); setTotalVersos(total) }
   const [step, setStep] = useState<'ask' | 'yes' | 'no' | 'marcar' | 'done'>(biblia ? (data.bible.some(m => m.day === today) ? 'done' : 'yes') : readOn(data, today) ? 'done' : 'ask')
   const [book, setBook] = useState(biblia ? BIBLIA : books(data)[0]?.title ?? '')
   const [minutes, setMinutes] = useState(20)
@@ -105,7 +115,7 @@ export function ReadSheet({ data, commit, onClose, onMessage, biblia = false }: 
     const p = Number(page)
     if (isBible) playSound('bible')
     // Si hoy ya hay lectura (la del cronómetro), los capítulos se le pegan a ESA: no se crea otra.
-    if (isBible) commit(d => markBible(readOn(d, today) ? d : logReading(d, today, { minutes, book: BIBLIA, mode: 'manual' }), today, picked, verses))
+    if (isBible) commit(d => markBible(readOn(d, today) ? d : logReading(d, today, { minutes, book: BIBLIA, mode: 'manual' }), today, picked, verses, totalVersos))
     else commit(d => logReading(d, today, { minutes, book, pageTo: Number.isInteger(p) && p > 0 ? p : undefined, mode: 'manual' }))
     setPicked([]); setVerses('')
     reward(el, `+${XP.read} XP`)
@@ -169,7 +179,7 @@ export function ReadSheet({ data, commit, onClose, onMessage, biblia = false }: 
     </div>}
     {step === 'marcar' && <div className="d-form">
       <BiblePick data={data} picked={picked} setPicked={setPicked} verses={verses} setVerses={setVerses} />
-      <div className="d-row2"><button type="button" className="d-btn white" onClick={() => setStep('done')}>Luego</button><button type="button" className="d-btn green wide" disabled={!picked.length} onClick={() => { playSound('bible'); commit(d => markBible(d, today, picked, verses)); onMessage('Capítulos marcados.'); setPicked([]); setVerses(''); setStep('done') }}>Marcar capítulos</button></div>
+      <div className="d-row2"><button type="button" className="d-btn white" onClick={() => setStep('done')}>Luego</button><button type="button" className="d-btn green wide" disabled={!picked.length} onClick={() => { playSound('bible'); commit(d => markBible(d, today, picked, verses, totalVersos)); onMessage(verses && picked.length === 1 ? `${bookOf(picked[0].book).name} ${picked[0].chapter}:${verses} marcado.` : 'Capítulos marcados.'); setPicked([]); setVerses(''); setStep('done') }}>Marcar capítulos</button></div>
     </div>}
     {step === 'done' && <div className="d-done-line"><DuoIcon name="check" size={26} />{biblia ? '¡Ya leíste tu Biblia hoy!' : '¡Ya leíste hoy! Si leíste más, agrégalo.'}</div>}
     {step === 'done' && <button type="button" className="d-btn white wide" onClick={() => setStep(biblia ? 'yes' : 'ask')}>{biblia ? 'Agregar otro capítulo' : 'Agregar otra lectura'}</button>}

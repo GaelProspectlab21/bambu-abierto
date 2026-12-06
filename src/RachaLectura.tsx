@@ -5,6 +5,7 @@ import { BroteArt } from './BroteArt'
 import { Cabecera, celebrate, type Dato } from './ui'
 import { motivoLectura } from './lib/motivoLectura'
 import { plural } from './lib/text'
+import { frasesDe } from './lib/companion'
 
 const fmt = (day: string) => new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short' }).format(new Date(`${day}T12:00:00`)).replace('.', '')
 
@@ -25,7 +26,7 @@ export function LecturaHero({ r, data, today }: { r: RachaLectura; data: AppData
     { label: 'Este mes', valor: m.mes.leidos, unidad: 'de 30 días', pct: Math.round(m.mes.leidos / 30 * 100) },
   ]
   return <Cabecera tono="brasa" className="lect-hero" label="Tu racha de lectura" eyebrow={`Lectura${abierto?.abierto ? ` · capítulo ${abierto.numero}` : ''}`} title={titulo} text={frase} datos={datos}
-    aside={<BroteArt mood={r.hoyHecho ? 'orgulloso' : r.actual ? 'animo' : 'feliz'} look="lector" size={104} />} />
+    aside={<BroteArt mood={r.hoyHecho ? 'orgulloso' : r.actual ? 'animo' : 'feliz'} look="lector" size={104} />} frases={frasesDe('Lectura', data)} />
 }
 
 /**

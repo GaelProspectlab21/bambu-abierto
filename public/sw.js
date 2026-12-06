@@ -20,7 +20,8 @@ self.addEventListener('notificationclick', (event) => {
 })
 // Las imágenes de error y sin señal se precargan: justo se ven cuando no hay red.
 // Los dibujos técnicos pesan casi nada: se precargan para que la técnica se vea sin señal desde el primer día.
-const DRAWN = ['pike', 'pike-elevated', 'pike-parallettes', 'curl-towel', 'hollow', 'tuck-lsit', 'copenhagen', 'nordic', 'floor-towel-pull'].flatMap((id) => [`/ejercicios/${id}-0.svg`, `/ejercicios/${id}-1.svg`])
+const DRAWN = ['pike', 'pike-elevated', 'pike-parallettes', 'curl-towel', 'hollow', 'tuck-lsit', 'copenhagen', 'nordic', 'floor-towel-pull',
+  'handstand-wall', 'handstand-chest', 'handstand-off', 'handstand-free', 'crow', 'lsit', 'lsit-one', 'compression'].flatMap((id) => [`/ejercicios/${id}-0.svg`, `/ejercicios/${id}-1.svg`])
 const CORE = ['/', '/manifest.webmanifest', '/icon.svg', '/brote.svg', '/img/error.svg', '/img/sin-senal.svg', '/img/perdido.svg', ...DRAWN]
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {

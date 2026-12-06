@@ -62,7 +62,7 @@ export function broteLine(data: AppData, now = Date.now(), pasos?: { done: numbe
   if (score.total > 0 && score.pct >= 1) return { mood: 'orgulloso', text: `¡Día completo${name ? `, ${name}` : ''}! Tu bambú está en flor.` }
   if (lockActive(data, today, clockOf(now))) return { mood: 'susto', text: '¡Ya pasó tu hora! Entrena y tus redes se desbloquean.' }
   if (streak > 0 && !rachaOn(data, today) && hour >= 18) return { mood: 'susto', text: `¡Cuida tu racha de ${streak} ${streak === 1 ? 'día' : 'días'}! Te falta poco.` }
-  if (hour < 12 && bed && !habitOn(data, bed, today)) return { mood: 'animo', text: '¡Buenos días! Tiende tu cama y toca la etiqueta.' }
+  if (hour < 12 && bed && !habitOn(data, bed, today)) return { mood: 'animo', text: 'Tiende tu cama y toca la etiqueta. Así arranca el día.' }
   if (rt && !trained && plan.lock) return { mood: 'animo', text: `Hoy toca ${rt.title.toLowerCase()}. Antes de las ${plan.deadline}.` }
   if (score.done === 0) return { mood: 'calma', text: 'Empieza por uno. El primero es el que más cuesta.' }
   if (pasos && pasos.total) return { mood: 'feliz', text: `¡Vas ${pasos.done} de ${pasos.total}! Sigue así.` }

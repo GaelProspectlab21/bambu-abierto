@@ -17,11 +17,22 @@ export type Dato = { label: string; valor: ReactNode; unidad?: string; pct?: num
  * unidad y, si miden avance, su barra. Mismas medidas en todas las secciones: lo que cambia es el contenido.
  * Ver docs/SISTEMA.md, "La portada".
  */
-export function Cabecera({ eyebrow, title, text, aside, tono = 'campo', className = '', children, datos, onClick, label }: { eyebrow?: string; title: ReactNode; text?: ReactNode; aside?: ReactNode; tono?: 'campo' | 'brasa' | 'red'; className?: string; children?: ReactNode; datos?: Dato[]; onClick?: () => void; label?: string }) {
+export function Cabecera({ eyebrow, title, text, aside, tono = 'campo', className = '', children, datos, onClick, label, frases }: { eyebrow?: string; title: ReactNode; text?: ReactNode; aside?: ReactNode; tono?: 'campo' | 'brasa' | 'red'; className?: string; children?: ReactNode; datos?: Dato[]; onClick?: () => void; label?: string; frases?: string[] }) {
+  // 6-dic: si la sección le da frases, Brote se toca: brinca y suelta un globo con lo de esa sección (7 s).
+  const [toques, setToques] = useState(0)
+  const [globo, setGlobo] = useState(false)
+  useEffect(() => {
+    if (!globo) return
+    const t = window.setTimeout(() => setGlobo(false), 7000)
+    return () => window.clearTimeout(t)
+  }, [globo, toques])
+  const tocar = frases?.length ? () => { haptic(10); playSound('pop'); setToques(n => n + 1); setGlobo(true) } : undefined
   return <header className={`d-hero ${tono} cabecera ${datos?.length ? 'con-datos' : ''} ${className}`.replace(/\s+/g, ' ').trim()} aria-label={label}>
     <div className="cab-top" {...(onClick ? { role: 'button', tabIndex: 0, onClick, onKeyDown: (e: { key: string; preventDefault: () => void }) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } } } : {})}>
       <div className="d-hero-text">{eyebrow && <p>{eyebrow}</p>}<h1>{title}</h1>{text && <span>{text}</span>}</div>
-      {aside && <div className="cab-arte">{aside}</div>}
+      {aside && (tocar
+        ? <button type="button" key={toques} className={`cab-arte brote-toca ${toques ? 'salta' : ''}`} onClick={tocar} aria-label="Tocar a Brote">{aside}</button>
+        : <div className="cab-arte">{aside}</div>)}
     </div>
     {!!datos?.length && <dl className="cab-datos">{datos.map(d => <div key={d.label} className={d.bien ? 'bien' : ''}>
       <dt>{d.label}</dt>
@@ -29,6 +40,9 @@ export function Cabecera({ eyebrow, title, text, aside, tono = 'campo', classNam
       {d.pct !== undefined ? <span className="cab-pista" role="progressbar" aria-label={d.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(d.pct)}><i style={{ width: `${Math.max(d.pct > 0 ? 4 : 0, Math.min(100, d.pct))}%` }} /></span>
         : <span className="cab-pista vacia" aria-hidden="true" />}
     </div>)}</dl>}
+    {globo && frases && <button type="button" className="d-dice-say cab-dice" aria-live="polite" onClick={() => setGlobo(false)}>
+      <p key={toques}>{frases[(toques - 1) % frases.length]}</p><small>Tócame otra vez y te digo más.</small>
+    </button>}
     {children}
   </header>
 }

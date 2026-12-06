@@ -296,7 +296,9 @@ export const IMAGES: Record<string, { similar?: string; photo?: string }> = {
  * Dibujos técnicos de Bambú: los ejercicios sin foto libre confiable. No son IA: salen de
  * ángulos escritos a mano en scripts/figuras_ejercicios.py, así que la técnica es la de las indicaciones.
  */
-export const DRAWN = ['pike', 'pike-elevated', 'pike-parallettes', 'curl-towel', 'hollow', 'tuck-lsit', 'copenhagen', 'nordic', 'floor-towel-pull']
+export const DRAWN = ['pike', 'pike-elevated', 'pike-parallettes', 'curl-towel', 'hollow', 'tuck-lsit', 'copenhagen', 'nordic', 'floor-towel-pull',
+  // Habilidades (6-dic): pasos que ninguna foto enseña bien.
+  'handstand-wall', 'handstand-chest', 'handstand-off', 'handstand-free', 'crow', 'lsit', 'lsit-one', 'compression']
 export type ExerciseImage = { start: string; end: string; similar?: string; drawn?: boolean }
 /** Escalones previos que usan el dibujo de la pica (misma posición). */
 const COMO_PICA: Record<string, string> = {

@@ -1,4 +1,4 @@
-export type DuoIconName = 'camara' | 'fuego' | 'rayo' | 'pesa' | 'cama' | 'check' | 'estrella' | 'lista' | 'planta' | 'casa' | 'engrane' | 'candado' | 'cofre' | 'mas' | 'reloj' | 'libro' | 'plato' | 'etiqueta' | 'sol' | 'escudo' | 'tenis' | 'bici' | 'espada' | 'caminar' | 'fantasma' | 'trofeo' | 'amigos' | 'luna' | 'cartera' | 'menu'
+export type DuoIconName = 'camara' | 'fuego' | 'rayo' | 'pesa' | 'cama' | 'check' | 'estrella' | 'lista' | 'planta' | 'casa' | 'engrane' | 'candado' | 'cofre' | 'mas' | 'reloj' | 'libro' | 'plato' | 'etiqueta' | 'sol' | 'escudo' | 'tenis' | 'bici' | 'espada' | 'caminar' | 'estirar' | 'fantasma' | 'trofeo' | 'amigos' | 'luna' | 'cartera' | 'menu'
 
 import type { ReactNode } from 'react'
 
@@ -122,6 +122,11 @@ const PATHS: Record<DuoIconName, ReactNode> = {
   caminar: <>
     <circle className="ia" cx="19" cy="5" r="3.2" />
     <path className="sa mid" d="M18 10.5l-2.5 8M15.5 18.5l-2.6 5-3.2 4.6M15.5 18.5l4 4 1 5.6M17.6 11.6l3.4 3.9 3.6 1.1M17.6 11.6l-4 2.5-1.6 4" />
+  </>,
+  // 6-dic: brazos arriba en V, como el estiramiento de la mañana. Mismo trazo que caminar.
+  estirar: <>
+    <circle className="ia" cx="16" cy="8.4" r="3.2" />
+    <path className="sa mid" d="M16 13v8M16 14.2l-5.6-6.6M16 14.2l5.6-6.6M16 21l-4.4 6.6M16 21l4.4 6.6" />
   </>,
   fantasma: <>
     <path className="ia rnd" d="M16 3.5c-5.5 0-9.5 4-9.5 9.5v14.5l3.2-2.4 3.1 2.4 3.2-2.4 3.2 2.4 3.1-2.4 3.2 2.4V13c0-5.5-4-9.5-9.5-9.5Z" />
