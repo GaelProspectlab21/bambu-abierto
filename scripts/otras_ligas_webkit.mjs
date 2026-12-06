@@ -77,17 +77,17 @@ for (const ancho of [390, 320]) {
   }, HOY)
   const foto = async (n, completo = false) => { await page.waitForTimeout(600); await mide(page, `${n} ${ancho}`); await page.screenshot({ path: join(out, `${n}-${ancho}.png`), fullPage: completo }) }
 
-  // El plato nuevo: se dispara el festejo con un plato de verdad (modo crecimiento: la cifra es proteína).
+  // El plato nuevo: se dispara el festejo con un plato de verdad. La cifra son las kcal del día (también en crecimiento).
   await page.goto(`http://127.0.0.1:${A}/?ir=comida`); await page.waitForTimeout(1500)
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('bambu:celebrate', { detail: { kind: 'meta', title: '¡Llegaste a tu energía para crecer!', text: 'Tu cuerpo tiene con qué entrenar, crecer y recuperarse.',
-    cifra: { valor: 62, unidad: 'g de proteína' }, plato: [{ label: 'Proteína', color: 'var(--d-green)', pct: 34 }, { label: 'Granos', color: 'var(--d-gold)', pct: 28 }, { label: 'Fruta y verdura', color: 'var(--d-leaf-2)', pct: 14 }, { label: 'Lácteos', color: 'var(--d-silver)', pct: 10 }, { label: 'Platillos y más', color: 'var(--d-bronze)', pct: 14 }],
-    tiempos: [{ label: 'Desayuno', ok: true }, { label: 'Comida', ok: true }, { label: 'Cena', ok: true }, { label: 'Colación', ok: false }], extra: 'Y también llegaste a tu proteína' } })))
+    cifra: { valor: 2140, unidad: 'kcal hoy' }, plato: [{ label: 'Proteína', color: 'var(--d-green)', pct: 34 }, { label: 'Granos', color: 'var(--d-gold)', pct: 28 }, { label: 'Fruta y verdura', color: 'var(--d-leaf-2)', pct: 14 }, { label: 'Lácteos', color: 'var(--d-silver)', pct: 10 }, { label: 'Platillos y más', color: 'var(--d-bronze)', pct: 14 }],
+    tiempos: [{ label: 'Desayuno', ok: true }, { label: 'Comida', ok: true }, { label: 'Cena', ok: true }, { label: 'Colación', ok: false }], extra: 'Y también tu proteína: 62 g' } })))
   await page.waitForTimeout(450); await page.screenshot({ path: join(out, `plato-medio-${ancho}.png`) })
   await page.waitForTimeout(2400)
-  const plato = await page.evaluate(() => ({ reb: document.querySelectorAll('.mm-rebanada').length, cifra: document.querySelector('.mm-cifra b')?.textContent, tiempos: document.querySelectorAll('.mm-tiempos li.ok').length, kcal: /kcal/.test(document.querySelector('.meta-moment')?.textContent ?? '') }))
+  const plato = await page.evaluate(() => ({ reb: document.querySelectorAll('.mm-rebanada').length, cifra: document.querySelector('.mm-cifra b')?.textContent, tiempos: document.querySelectorAll('.mm-tiempos li.ok').length, kcal: /kcal hoy/.test(document.querySelector('.meta-moment')?.textContent ?? '') }))
   console.log('  plato:', JSON.stringify(plato))
-  if (plato.reb !== 5 || plato.cifra !== '62' || plato.tiempos !== 3) falla(`plato ${ancho}: ${JSON.stringify(plato)}`)
-  if (plato.kcal) falla(`plato ${ancho}: enseña kcal en modo crecimiento`)
+  if (plato.reb !== 5 || plato.cifra !== '2,140' || plato.tiempos !== 3) falla(`plato ${ancho}: ${JSON.stringify(plato)}`)
+  if (!plato.kcal) falla(`plato ${ancho}: no enseña las kcal del día`)
   await foto('plato')
   await page.locator('.meta-moment .sm-go').click()
 
