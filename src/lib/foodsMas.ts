@@ -395,4 +395,18 @@ export const MAS: Fila[] = [
   ['licuado-proteina', 'Licuado de plátano, avena y proteína', 'vaso', 450, 35, 'bebida', 'batido'],
   ['smoothie', 'Smoothie de frutas', 'vaso', 220, 3, 'bebida'],
   ['leche-mantecada', 'Leche con galletas', 'vaso y 4 galletas', 280, 9, 'platillo'],
+  // ── 5-dic-2026: lo que faltaba (estimados, porción casera) ──
+  ['agua-mineral', 'Agua mineral', 'botella (600 ml)', 0, 0, 'bebida', 'topo chico peñafiel'],
+  ['agua-coco', 'Agua de coco', 'vaso (250 ml)', 45, 0.5, 'bebida'],
+  ['kombucha', 'Kombucha', 'botella (355 ml)', 60, 0, 'bebida', 'te fermentado'],
+  ['avena-noche', 'Avena remojada con yogur y fruta', 'frasco', 330, 15, 'platillo', 'overnight oats avena de la noche'],
+  ['poke-salmon', 'Poke de salmón con arroz', 'tazón', 620, 32, 'platillo', 'poke bowl'],
+  ['poke-atun', 'Poke de atún con arroz', 'tazón', 560, 34, 'platillo', 'poke bowl'],
+  ['quesadilla-flor', 'Quesadilla de flor de calabaza', 'pieza', 230, 9, 'platillo', 'flor calabaza'],
+  ['quesadilla-huitlacoche', 'Quesadilla de huitlacoche', 'pieza', 240, 9, 'platillo'],
+  ['tostada-pulpo', 'Tostada de pulpo', 'pieza', 230, 16, 'platillo', 'mariscos'],
+  ['pulpo', 'Pulpo cocido', 'palma (100 g)', 164, 30, 'proteina', 'mariscos'],
+  ['pitaya', 'Pitaya', 'pieza mediana', 100, 2, 'fruta', 'pitahaya fruta del dragon'],
+  ['tempeh', 'Tempeh', 'palma (100 g)', 190, 20, 'proteina', 'vegetariano'],
+  ['leche-proteina', 'Leche alta en proteína', 'botella (330 ml)', 160, 25, 'lacteo', 'protein milk'],
 ]

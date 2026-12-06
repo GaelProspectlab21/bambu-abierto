@@ -8,10 +8,28 @@ import { dateKey } from './lib/model'
 /** 5-dic-2026 · La cabecera de Bambú. Toda sección abre igual: verde noche con borde y labio verdes, Fraunces, una
  *  línea y su personaje a la derecha. El verde sólido queda para LA acción. Tono brasa solo para la racha y red
  *  solo para lo urgente (SISTEMA.md: una sola voz fuerte por pantalla). */
-export function Cabecera({ eyebrow, title, text, aside, tono = 'campo', className = '', children }: { eyebrow?: string; title: ReactNode; text?: ReactNode; aside?: ReactNode; tono?: 'campo' | 'brasa' | 'red'; className?: string; children?: ReactNode }) {
-  return <header className={`d-hero ${tono} cabecera ${className}`.trim()}>
-    <div className="d-hero-text">{eyebrow && <p>{eyebrow}</p>}<h1>{title}</h1>{text && <span>{text}</span>}{children}</div>
-    {aside}
+/** Una cifra de la fila de abajo de la cabecera: etiqueta, número grande, unidad y, si mide avance, su barra. */
+export type Dato = { label: string; valor: ReactNode; unidad?: string; pct?: number; bien?: boolean }
+
+/**
+ * 5-dic (tarde) · La portada de cada sección, un solo molde (sale del banner de Lectura):
+ * arriba eyebrow, título en Fraunces, una línea y el personaje en una caja fija; abajo, tres cifras con su
+ * unidad y, si miden avance, su barra. Mismas medidas en todas las secciones: lo que cambia es el contenido.
+ * Ver docs/SISTEMA.md, "La portada".
+ */
+export function Cabecera({ eyebrow, title, text, aside, tono = 'campo', className = '', children, datos, onClick, label }: { eyebrow?: string; title: ReactNode; text?: ReactNode; aside?: ReactNode; tono?: 'campo' | 'brasa' | 'red'; className?: string; children?: ReactNode; datos?: Dato[]; onClick?: () => void; label?: string }) {
+  return <header className={`d-hero ${tono} cabecera ${datos?.length ? 'con-datos' : ''} ${className}`.replace(/\s+/g, ' ').trim()} aria-label={label}>
+    <div className="cab-top" {...(onClick ? { role: 'button', tabIndex: 0, onClick, onKeyDown: (e: { key: string; preventDefault: () => void }) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } } } : {})}>
+      <div className="d-hero-text">{eyebrow && <p>{eyebrow}</p>}<h1>{title}</h1>{text && <span>{text}</span>}</div>
+      {aside && <div className="cab-arte">{aside}</div>}
+    </div>
+    {!!datos?.length && <dl className="cab-datos">{datos.map(d => <div key={d.label} className={d.bien ? 'bien' : ''}>
+      <dt>{d.label}</dt>
+      <dd><b>{d.valor}</b>{d.unidad && <small>{d.unidad}</small>}</dd>
+      {d.pct !== undefined ? <span className="cab-pista" role="progressbar" aria-label={d.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(d.pct)}><i style={{ width: `${Math.max(d.pct > 0 ? 4 : 0, Math.min(100, d.pct))}%` }} /></span>
+        : <span className="cab-pista vacia" aria-hidden="true" />}
+    </div>)}</dl>}
+    {children}
   </header>
 }
 /** Los tres puntos de "opciones" de una fila (Tareas, Comida). */
@@ -194,7 +212,9 @@ export function MoveImage({ start, end, alt, similar, size = 'big', drawn = fals
   </figure>
 }
 
-export type Celebration = { title: string; text?: string; kind?: 'level' | 'rank' | 'achievement' | 'day' | 'record' | 'streak' | 'meta'; image?: string; count?: number; sound?: SoundKind; extra?: string }
+export type Celebration = { title: string; text?: string; kind?: 'level' | 'rank' | 'achievement' | 'day' | 'record' | 'streak' | 'meta'; image?: string; count?: number; sound?: SoundKind; extra?: string
+  /** Solo el festejo de Comida: las rebanadas del plato, la cifra que cuenta en el centro y los tiempos del día. */
+  plato?: { label: string; color: string; pct: number }[]; cifra?: { valor: number; unidad: string }; tiempos?: { label: string; ok: boolean }[] }
 export { soundsOn, setSounds } from './lib/sounds'
 export function rewardSound(big = false) { playSound(big ? 'achieve' : 'complete') }
 const CELEBRATION_SOUND: Record<NonNullable<Celebration['kind']>, SoundKind> = { level: 'level', rank: 'level', achievement: 'achieve', day: 'day', record: 'record', streak: 'streak', meta: 'feast' }
@@ -237,17 +257,50 @@ export function CelebrationLayer() {
  * revienta en confeti y Brote festeja. Se gana una vez al día, nunca al azar.
  */
 function MetaMoment({ c, onDone }: { c: Celebration; onDone: () => void }) {
-  return <div className="meta-moment" role="status" onClick={onDone}>
-    <div className="confetti" aria-hidden="true">{Array.from({ length: 40 }, (_, i) => <i key={i} style={{ ['--x' as string]: `${(i * 29) % 100}%`, ['--d' as string]: `${800 + (i % 8) * 60}ms`, ['--r' as string]: `${(i * 47) % 360}deg`, background: CONFETTI[i % CONFETTI.length] }} />)}</div>
+  // 5-dic-2026: el plato ya no es un aro verde. Se sirve por rebanadas (lo que de verdad comiste, en orden),
+  // la cifra cuenta en el centro, Brote se asoma por arriba y los cuatro tiempos se sellan uno por uno.
+  const rebanadas = c.plato?.length ? c.plato : [{ label: '', color: 'var(--d-green)', pct: 100 }]
+  const n = useCuenta(c.cifra?.valor ?? 0, 900, 260)
+  const fin = 260 + rebanadas.length * 170
+  let acc = 0
+  return <div className="meta-moment" role="status" onClick={onDone} style={{ ['--fin' as string]: `${fin}ms` }}>
+    <div className="confetti" aria-hidden="true">{Array.from({ length: 40 }, (_, i) => <i key={i} style={{ ['--x' as string]: `${(i * 29) % 100}%`, ['--d' as string]: `${fin + (i % 8) * 60}ms`, ['--r' as string]: `${(i * 47) % 360}deg`, background: CONFETTI[i % CONFETTI.length] }} />)}</div>
     <div className="mm-plato" aria-hidden="true">
-      <svg viewBox="0 0 120 120" width="190" height="190"><circle cx="60" cy="60" r="50" className="mm-pista" /><circle cx="60" cy="60" r="50" className="mm-llena" pathLength="100" /></svg>
-      <img src="brote.svg" alt="" width="104" height="104" />
+      <img className="mm-brote" src="brote.svg" alt="" width="84" height="84" />
+      <svg viewBox="0 0 120 120" width="196" height="196">
+        <circle cx="60" cy="60" r="56" className="mm-borde" />
+        <circle cx="60" cy="60" r="46" className="mm-pista" />
+        {rebanadas.map((r, i) => { const desde = acc; acc += r.pct
+          return <circle key={r.label || i} cx="60" cy="60" r="46" pathLength="100" className="mm-rebanada" style={{ stroke: r.color, strokeDasharray: `${Math.max(0.5, r.pct - (rebanadas.length > 1 ? 1.6 : 0))} 100`, strokeDashoffset: -desde, ['--i' as string]: i }} /> })}
+      </svg>
+      {c.cifra && <span className="mm-cifra"><b>{n.toLocaleString('es-MX')}</b><small>{c.cifra.unidad}</small></span>}
     </div>
     <strong className="mm-title">{c.title}</strong>
     {c.text && <span className="mm-text">{c.text}</span>}
+    {c.plato && c.plato.length > 1 && <ul className="mm-leyenda" aria-label="Tu plato de hoy">{c.plato.map((r, i) => <li key={r.label} style={{ ['--i' as string]: i }}><i style={{ background: r.color }} />{r.label} <b>{r.pct}%</b></li>)}</ul>}
+    {c.tiempos && <ol className="mm-tiempos" aria-label="Tiempos del día">{c.tiempos.map((t, i) => <li key={t.label} className={t.ok ? 'ok' : ''} style={{ ['--i' as string]: i }}>{t.label}</li>)}</ol>}
     {c.extra && <b className="mm-extra">{c.extra}</b>}
-    <button type="button" className="primary-button sm-go" onClick={onDone}>¡Vamos!</button>
+    <button type="button" className="d-btn green sm-go" onClick={onDone}>¡Vamos!</button>
   </div>
+}
+
+/** Una cifra que sube de 0 a su valor (sale con frenado). Con movimiento reducido llega de una. */
+function useCuenta(meta: number, ms: number, espera = 0): number {
+  const calma = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false } }
+  const [v, setV] = useState(() => (calma() ? meta : 0))
+  useEffect(() => {
+    if (calma() || meta <= 0) { setV(meta); return }
+    let raf = 0
+    const t0 = performance.now() + espera
+    const paso = (t: number) => {
+      const p = Math.min(1, Math.max(0, (t - t0) / ms))
+      setV(Math.round(meta * (1 - Math.pow(1 - p, 3))))
+      if (p < 1) raf = requestAnimationFrame(paso)
+    }
+    raf = requestAnimationFrame(paso)
+    return () => cancelAnimationFrame(raf)
+  }, [meta, ms, espera])
+  return v
 }
 
 /** La racha que crece frente a ti: el número viejo se va, entra el nuevo y el tallo suma un nudo. */

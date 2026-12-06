@@ -165,7 +165,13 @@ export function JardinPage({ data }: { data: AppData }) {
   const habits = activeHabits(data.settings)
   const pct = (n: number) => `${Math.round(n * 100)}%`
   return <section className="d-page d-garden-page">
-    <Cabecera eyebrow="Historial" title="Tu jardín" text={`${stats.current} ${stats.current === 1 ? "día" : "días"} de racha · nivel ${lv.level}`} aside={<svg className="cabecera-planta" viewBox="0 0 40 48" width="64" height="77" aria-hidden="true"><PlantShape level={stage(dayScore(data, today).pct)} /></svg>} />
+    <Cabecera eyebrow="Historial" title="Tu jardín" text={stats.week >= .8 ? `Esta semana vas al ${Math.round(stats.week * 100)}%. Así se hace un jardín.` : `Esta semana vas al ${Math.round(stats.week * 100)}%. Cada día bueno planta uno.`}
+      datos={[
+        { label: 'Racha', valor: stats.current, unidad: stats.current === 1 ? 'día' : 'días', bien: stats.current > 0 && stats.current >= stats.best },
+        { label: 'Tu mejor', valor: stats.best, unidad: stats.best === 1 ? 'día' : 'días' },
+        { label: 'Nivel', valor: lv.level, unidad: `faltan ${lv.need - lv.into} XP`, pct: lv.pct * 100 },
+      ]}
+      aside={<svg className="cabecera-planta" viewBox="0 0 40 48" width="64" height="77" aria-hidden="true"><PlantShape level={stage(dayScore(data, today).pct)} /></svg>} />
 
     <div className="d-card d-scene-card">
       <Garden data={data} today={today} started={stats.started} picked={picked} onPick={setPicked} />

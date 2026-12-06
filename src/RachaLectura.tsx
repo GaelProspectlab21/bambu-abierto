@@ -2,27 +2,30 @@ import { useEffect, useMemo } from 'react'
 import type { AppData } from './lib/model'
 import { LIBRERO, diaLectura, esMadrugada, hitoAlcanzado, rachaDe, type RachaLectura } from './lib/rachaLectura'
 import { BroteArt } from './BroteArt'
-import { celebrate } from './ui'
+import { Cabecera, celebrate, type Dato } from './ui'
+import { motivoLectura } from './lib/motivoLectura'
 import { plural } from './lib/text'
 
 const fmt = (day: string) => new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short' }).format(new Date(`${day}T12:00:00`)).replace('.', '')
 
-/** La cabecera de Lectura, con la forma de la de Tareas: la racha grande, una frase y Brote lector. */
-export function LecturaHero({ r }: { r: RachaLectura }) {
+/** La portada de Lectura (el banner modelo de la app): la racha grande, una frase, Brote lector y abajo las tres
+ *  cifras que antes iban en otra tarjeta (semana, récord, mes). Usa el molde Cabecera, tono brasa. */
+export function LecturaHero({ r, data, today }: { r: RachaLectura; data: AppData; today: string }) {
   const abierto = r.capitulos.at(-1)
+  const m = motivoLectura(data, today, r)
   const titulo = r.actual ? plural(r.actual, 'día leyendo', 'días leyendo') : r.capitulos.length ? `Capítulo ${r.capitulos.length + 1}` : 'Tu primer capítulo'
-  const frase = r.hoyHecho ? (r.hito ? `Hoy ya cuenta. ${plural(r.faltan, 'día', 'días')} para llegar a ${r.hito}.` : 'Hoy ya cuenta. Eres leyenda.')
+  // Leíste hoy: la frase de identidad (eres alguien que lee). No has leído: lo que ganas si lees hoy.
+  const frase = r.hoyHecho ? (r.hito && r.faltan <= 3 ? `Hoy ya cuenta. ${plural(r.faltan, 'día', 'días')} para llegar a ${r.hito}.` : m.frase)
     : r.actual ? (esMadrugada() ? `Todavía es tu noche: lee antes de las 4 am y llegas a ${r.actual + 1}.` : `Lee hoy y llegas a ${r.actual + 1}.`)
       : r.recienCerrado ? `El capítulo ${r.recienCerrado.numero} quedó en tu librero con ${plural(r.recienCerrado.dias, 'día', 'días')}. Hoy empieza otro.`
         : 'Cinco minutos hoy y arranca.'
-  return <div className="d-hero brasa lect-hero" aria-label="Tu racha de lectura">
-    <div className="d-hero-text">
-      <p>Lectura{abierto?.abierto ? ` · capítulo ${abierto.numero}` : ''}</p>
-      <h1>{titulo}</h1>
-      <span>{frase}</span>
-    </div>
-    <BroteArt mood={r.hoyHecho ? 'orgulloso' : r.actual ? 'animo' : 'feliz'} look="lector" size={104} />
-  </div>
+  const datos: Dato[] = [
+    { label: 'Esta semana', valor: m.semana.minutos, unidad: `de ${m.semana.meta} min`, pct: m.semana.pct },
+    m.enRecord || !m.record ? { label: 'Tu récord', valor: Math.max(r.mejor, r.actual), unidad: m.enRecord ? 'días, vas en él' : 'días' } : { label: 'Para tu récord', valor: m.record.faltan, unidad: m.record.faltan === 1 ? 'día más' : 'días más' },
+    { label: 'Este mes', valor: m.mes.leidos, unidad: 'de 30 días', pct: Math.round(m.mes.leidos / 30 * 100) },
+  ]
+  return <Cabecera tono="brasa" className="lect-hero" label="Tu racha de lectura" eyebrow={`Lectura${abierto?.abierto ? ` · capítulo ${abierto.numero}` : ''}`} title={titulo} text={frase} datos={datos}
+    aside={<BroteArt mood={r.hoyHecho ? 'orgulloso' : r.actual ? 'animo' : 'feliz'} look="lector" size={104} />} />
 }
 
 /**

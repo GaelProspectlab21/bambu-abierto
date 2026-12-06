@@ -3,9 +3,10 @@
  * y el de tus amistades aceptadas; el perfil nace privado y solo se encuentra por código exacto.
  */
 import { supabase } from './supabase'
-import type { AppData } from './model'
+import { dateKey, type AppData } from './model'
+import { puntosDia } from './oro'
 import { gardenStats } from './jardin'
-import { miSemana, type Publicado } from './tablaSemana'
+import { huellaChoque, miSemana, sumarChoque, type Publicado } from './tablaSemana'
 import { aceptarAmistad, buscarPorApodo, buscarPorCodigo, cancelarSolicitud, directorio, pedirAmistad, solicitudes } from './nubeSocial'
 
 export { aceptarAmistad, buscarPorApodo, buscarPorCodigo, cancelarSolicitud, pedirAmistad }
@@ -31,7 +32,7 @@ export async function publicarMiSemana(data: AppData, uid: string, apodo?: strin
   const s = miSemana(data)
   const { error: e2 } = await db().from('bambu_perfiles').upsert({
     user_id: uid, apodo: nombre, racha: Math.min(100000, gardenStats(data).current),
-    estadisticas: { ...previo, semanaDe: s.semanaDe, puntos: s.puntos, puntosPrev: s.puntosPrev, oros: s.oros },
+    estadisticas: { ...previo, semanaDe: s.semanaDe, puntos: s.puntos, puntosPrev: s.puntosPrev, oros: s.oros, hoy: { dia: dateKey(), puntos: puntosDia(data, dateKey()) } },
   }, { onConflict: 'user_id' })
   if (e2) throw new Error('No se pudo guardar tu semana.')
 }
@@ -44,7 +45,8 @@ export async function semanaDeAmigos(): Promise<Publicado[]> {
     const e = (r.estadisticas ?? {}) as Record<string, unknown>
     const n = (v: unknown) => typeof v === 'number' && Number.isFinite(v) ? v : undefined
     return { uid: r.user_id as string, apodo: r.apodo as string, avatar: (r.avatar as number) ?? 0, racha: (r.racha as number) ?? 0,
-      semanaDe: typeof e.semanaDe === 'string' ? e.semanaDe : undefined, puntos: n(e.puntos), puntosPrev: n(e.puntosPrev), oros: n(e.oros) }
+      semanaDe: typeof e.semanaDe === 'string' ? e.semanaDe : undefined, puntos: n(e.puntos), puntosPrev: n(e.puntosPrev), oros: n(e.oros),
+      hoy: hoyDe(e.hoy), choques: choquesDe(e.choques) }
   })
 }
 
@@ -60,4 +62,27 @@ export async function pendientes(uid: string): Promise<{ entrantes: Pendiente[];
 export async function quitarAmigo(uid: string, otro: string): Promise<void> {
   // El servidor borra la relación en ambos sentidos.
   await cancelarSolicitud(uid, otro)
+}
+
+const hoyDe = (v: unknown) => { const o = v as { dia?: unknown; puntos?: unknown } | null; return o && typeof o.dia === 'string' && typeof o.puntos === 'number' ? { dia: o.dia, puntos: o.puntos } : undefined }
+const choquesDe = (v: unknown) => { const o = v as { dia?: unknown; h?: unknown } | null; return o && typeof o.dia === 'string' && Array.isArray(o.h) ? { dia: o.dia, h: o.h.filter((x): x is string => typeof x === 'string').slice(0, 30) } : undefined }
+
+/**
+ * 5-dic (tarde) · Chocar los cinco: se guarda en TU fila (la que tus amigos ya pueden leer) una huella del día
+ * y de para quién. Tu amigo la reconoce porque sabe su uid y el tuyo; nadie más ve a quién se lo chocaste.
+ */
+export async function chocarCinco(uid: string, amigo: string): Promise<void> {
+  const { data: row, error } = await db().from('bambu_perfiles').select('estadisticas').eq('user_id', uid).maybeSingle()
+  if (error || !row) throw new Error('No se pudo leer tu perfil.')
+  const previo = row.estadisticas && typeof row.estadisticas === 'object' ? row.estadisticas as Record<string, unknown> : {}
+  const dia = dateKey()
+  const choques = sumarChoque(choquesDe(previo.choques), await huellaChoque(uid, amigo, dia), dia)
+  const { error: e2 } = await db().from('bambu_perfiles').update({ estadisticas: { ...previo, choques } }).eq('user_id', uid)
+  if (e2) throw new Error('No se pudo mandar. Revisa tu conexión.')
+}
+
+/** ¿Este amigo te chocó los cinco hoy? */
+export async function teChoco(amigo: Publicado, yo: string): Promise<boolean> {
+  const dia = dateKey()
+  return !!amigo.choques && amigo.choques.dia === dia && amigo.choques.h.includes(await huellaChoque(amigo.uid, yo, dia))
 }

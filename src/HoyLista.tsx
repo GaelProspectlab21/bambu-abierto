@@ -1,5 +1,5 @@
 import { nowIndex } from './lib/pasoAhora'
-import { useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { Sheet } from './Sheet'
 import { activeHabits, dateKey, makeId, modulesOf, type AppData } from './lib/model'
 import type { PersonalTask, Repite } from './lib/personal'
@@ -10,7 +10,7 @@ import { broteLine, xpOn, XP } from './lib/xp'
 import { haptic } from './lib/haptic'
 import { reward } from './juice'
 import { playSound } from './lib/sounds'
-import { celebrate, useNow } from './ui'
+import { Cabecera, celebrate, useNow } from './ui'
 import { readingSeconds } from './lib/readingSession'
 import { BroteArt } from './Brote'
 import { DuoIcon, type DuoIconName } from './DuoIcons'
@@ -22,6 +22,7 @@ import { removeWalkFromRoutine, walkDone, walkLabel, walkProgress, WALK_KM, WALK
 import { CardioSheet } from './Cardio'
 import type { Section } from './TodayPage'
 import { anillosDe, cerrados, detalleAnillos, type Anillos } from './lib/anillos'
+const ANILLO_NOMBRE: [keyof Anillos, string][] = [['cuerpo', 'Cuerpo'], ['mente', 'Mente'], ['alma', 'Hábitos']]
 /** Lo que llevas del día (promedio de anillos activos) aviva el vaivén de Brote, como la energía de Finch. */
 const energiaDe = (a: Anillos) => { const v = [a.cuerpo, a.mente, a.alma].filter((x): x is number => x !== null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : .3 }
 import { AnillosDia, AnillosLeyenda } from './Anillos'
@@ -48,6 +49,8 @@ export function removeTask(commit: Commit, id: string) {
 export { Sheet }
 
 /** Saludo con tu nombre según la hora: la app te habla a ti, no a un usuario. */
+/** "Gael, " para abrir la línea de la portada (sin nombre o "Tú", nada). */
+const primerNombre = (nombre: string) => { const p = (nombre || '').trim().split(/\s+/)[0]; return p && p !== 'Tú' ? `${p}, ` : '' }
 function saludo(nombre: string): string {
   const h = new Date().getHours(), primero = (nombre || '').trim().split(/\s+/)[0]
   const base = h < 5 ? 'Ya es tarde' : h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'
@@ -217,13 +220,22 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
     return <section className={`d-unit2 ${kind}`} key={day}>
       {/* v11.5: la cabecera de hoy era una tarjeta de 200 px con el detalle siempre abierto. Ahora es una
           línea; el detalle de cada anillo se abre al tocarla. */}
-      <header className={`d-unit2-head ${kind === 'today' && verAnillos ? 'abierta' : ''}`} {...(kind === 'today' ? { role: 'button', tabIndex: 0, 'aria-expanded': verAnillos, onClick: () => setVerAnillos(v => !v), onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setVerAnillos(v => !v) } } } : {})}>
-        <div><b>{kind === 'today' ? saludo(data.profile.name) : kind === 'future' && day === shiftDay(today, 1) ? 'Mañana' : dayTitle(day)}</b>
-          <span>{kind === 'today' ? <>{dayTitle(day)} · {cerrados(anillos)} de {[anillos.cuerpo, anillos.mente, anillos.alma].filter(v => v !== null).length} anillos</> : kind === 'future' ? (rt ? rt.title : 'Día de descanso') : `${done} de ${nodes.length} hechos`}</span></div>
-        {kind === 'today' ? <AnillosDia a={anillos} oro={oroDe(data, today, anillos)} />
-          : <DuoIcon name={kind === 'future' ? 'candado' : kind === 'past' && done === nodes.length && nodes.length ? 'check' : 'casa'} size={36} />}
-        {kind === 'today' && verAnillos && <AnillosLeyenda a={anillos} oro={oroDe(data, today, anillos)} detalle={detalleAnillos(data, today)} />}
-      </header>
+      {kind === 'today' ? (() => {
+        // 5-dic (tarde): Hoy abre con la misma portada que todas las secciones. Las tres cifras son tus anillos;
+        // tocar la portada abre qué cuenta en cada uno (antes era una línea y el detalle escondido).
+        const oro = oroDe(data, today, anillos)
+        const vivos = ANILLO_NOMBRE.filter(([k]) => anillos[k] !== null)
+        return <Cabecera className="hoy-cab" eyebrow={dayTitle(day)} title={saludo('')} label="Tus anillos de hoy" onClick={() => setVerAnillos(v => !v)}
+          text={`${primerNombre(data.profile.name)}${cerrados(anillos)} de ${vivos.length} anillos cerrados. ${verAnillos ? 'Toca para cerrar.' : 'Toca para ver qué falta.'}`}
+          datos={vivos.map(([k, label]) => { const v = anillos[k] ?? 0; return { label, valor: `${Math.round(Math.min(1, v) * 100)}%`, unidad: oro[k] ? 'de oro' : v >= 1 ? 'cerrado' : 'abierto', pct: v * 100, bien: v >= 1 } })}
+          aside={<AnillosDia a={anillos} oro={oro} size={92} />}>
+          {verAnillos && <AnillosLeyenda a={anillos} oro={oro} detalle={detalleAnillos(data, today)} />}
+        </Cabecera>
+      })() : <header className="d-unit2-head">
+        <div><b>{kind === 'future' && day === shiftDay(today, 1) ? 'Mañana' : dayTitle(day)}</b>
+          <span>{kind === 'future' ? (rt ? rt.title : 'Día de descanso') : `${done} de ${nodes.length} hechos`}</span></div>
+        <DuoIcon name={kind === 'future' ? 'candado' : kind === 'past' && done === nodes.length && nodes.length ? 'check' : 'casa'} size={36} />
+      </header>}
       {kind === 'today' && ofrecerOro(data, today, anillos) && <OroInvite ring={ofrecerOro(data, today, anillos)!} onOpen={() => setOro(ofrecerOro(data, today, anillos))} />}
       {kind === 'today' && <BroteHabito data={data} commit={commit} onMessage={onMessage} />}
       {kind === 'today' && <StretchCard data={data} mode="hoy" />}

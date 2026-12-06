@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { dateKey, type AppData, type Routine, type RoutineItem, type RoutineKind, type TrainPlan } from './lib/model'
 import { applyBump, bumps, CATALOG, clockOf, doneCount, label, lockActive, logSet, newItem, nextStep, planOf, seedWeek, usesCoach, quietBump, roundsOf, routineFor, routineProgress, setsNeeded, stepsOf, undoLast, weekIndex, WEEK_DAYS, WEEK_SHORT, type Step } from './lib/rutina'
 import { XP } from './lib/xp'
-import { chime, countTick, goSignal, useNow, useWakeLock } from './ui'
+import { Cabecera, chime, countTick, goSignal, useNow, useWakeLock } from './ui'
+import { semanaEntreno } from './lib/portada'
 import { haptic } from './lib/haptic'
 import { BroteArt } from './Brote'
 import { DuoIcon } from './DuoIcons'
@@ -281,6 +282,7 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
   const borrarDeporte = (id: string) => { const a = data.activities.find(x => x.id === id); commit(d => ({ ...d, activities: d.activities.filter(x => x.id !== id) })); if (a) onMessage(`${nombreDeporte(a)} borrado.`, () => commit(d => d.activities.some(x => x.id === a.id) ? d : { ...d, activities: [...d.activities, a] })) }
   const sinCambiar = () => { haptic(8); commit(d => ({ ...d, activities: d.activities.map(x => x.day === today && x.deporte ? { ...x, sinAjuste: true } : x) })); onMessage('Listo: tu rutina de hoy se queda igual.') }
   const prog = rt && isToday ? routineProgress(data, today, rt) : null
+  const sem = semanaEntreno(data, today)
   const next = rt && isToday ? nextStep(data, today, rt) : null
   const locked = lockActive(data, today, clockOf(Date.now()))
   const ideas = bumps(data, today)
@@ -332,14 +334,14 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
     {subBar}
     <div className="d-days" role="tablist" aria-label="Días">{WEEK_SHORT.map((d, i) => <button key={i} type="button" role="tab" aria-selected={view === i} className={`${view === i ? 'on' : ''} ${i === todayIdx ? 'today' : ''} ${plan.week[i] ? '' : 'rest'}`} onClick={() => { setView(i); setEditing(false) }}>{d}</button>)}</div>
 
-    <div className={`d-hero cabecera ${locked && isToday ? 'red' : 'campo'}`}>
-      <div className="d-hero-text">
-        <p>{isToday ? 'Hoy toca' : WEEK_DAYS[view]}</p>
-        <h1>{rt ? rt.title : 'Descanso'}</h1>
-        {rt ? <span>{rt.rounds} rondas · {rt.items.length} ejercicios</span> : isToday && aj && rtBase?.items.length ? <span>{aj.nombres.length ? `Por ${lista(aj.nombres.map(n => n.toLowerCase()))}: ya cumpliste` : `Ayer hiciste ${lista((aj.ayer ?? []).map(n => n.toLowerCase()))}: hoy descansas`}</span> : null}
-      </div>
-      <BroteArt mood={locked && isToday ? 'susto' : rt ? 'animo' : 'calma'} look="coach" size={104} />
-    </div>
+    <Cabecera tono={locked && isToday ? 'red' : 'campo'} eyebrow={isToday ? 'Hoy toca' : WEEK_DAYS[view]} title={rt ? rt.title : 'Descanso'}
+      text={rt ? `${rt.rounds} rondas · ${rt.items.length} ejercicios` : isToday && aj && rtBase?.items.length ? (aj.nombres.length ? `Por ${lista(aj.nombres.map(n => n.toLowerCase()))}: ya cumpliste` : `Ayer hiciste ${lista((aj.ayer ?? []).map(n => n.toLowerCase()))}: hoy descansas`) : 'Descansar también es entrenar.'}
+      datos={[
+        prog ? { label: 'Hoy', valor: prog.done, unidad: `de ${prog.total} series`, pct: prog.total ? prog.done / prog.total * 100 : 0, bien: !!prog.total && prog.done >= prog.total } : { label: 'Hoy', valor: '0', unidad: isToday ? 'descanso' : 'otro día' },
+        { label: 'Esta semana', valor: sem.dias, unidad: `de ${plan.week.filter(Boolean).length} días`, pct: plan.week.filter(Boolean).length ? sem.dias / plan.week.filter(Boolean).length * 100 : 0 },
+        { label: 'Series', valor: sem.series, unidad: 'en la semana' },
+      ]}
+      aside={<BroteArt mood={locked && isToday ? 'susto' : rt ? 'animo' : 'calma'} look="coach" size={104} />} />
 
     {isToday && !editing && <div className="d-deporte-hoy">
       {hoyDeportes.length > 0 && <div className="d-card">

@@ -35,6 +35,8 @@ export function TareasSimple({ data, commit, onFocus }: { data: AppData; commit:
   const [vista, setVista] = useState<Vista>('hoy')
   const [eligiendo, setEligiendo] = useState(false)
   const [nota, setNota] = useState('')
+  // 5-dic-2026: el texto de una tarea ya se puede corregir (antes había que borrarla y escribirla otra vez).
+  const [borrador, setBorrador] = useState('')
   const live = data.tasks.filter(t => t.status !== 'archived')
   const pending = live.filter(t => t.status !== 'done').sort((a, b) => Number(b.sapo === today) - Number(a.sapo === today) || (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999') || b.updatedAt - a.updatedAt)
   const deHoy = pending.filter(t => esDeHoy(t, today))
@@ -46,6 +48,9 @@ export function TareasSimple({ data, commit, onFocus }: { data: AppData; commit:
   const hechas = live.filter(t => t.status === 'done' && (vista !== 'hoy' || t.completedOn === today))
   const done = hechas.sort((a, b) => (b.completedOn ?? '').localeCompare(a.completedOn ?? '') || b.updatedAt - a.updatedAt).slice(0, 30)
   const doneToday = live.filter(t => t.status === 'done' && t.completedOn === today).length
+  const lunes = (() => { const d = new Date(`${today}T12:00:00`); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return dateKey(d) })()
+  const atrasadas = pending.filter(t => !!t.dueDate && t.dueDate < today).length
+  const hechasSemana = live.filter(t => t.status === 'done' && !!t.completedOn && t.completedOn >= lunes && t.completedOn <= today).length
 
   function add() {
     if (!text.trim()) return
@@ -80,8 +85,12 @@ export function TareasSimple({ data, commit, onFocus }: { data: AppData; commit:
         {eligiendo ? <span className="d-box sapo-pick"><SapoArt size={22} /></span> : t.sapo === today ? <span className="d-box sapo-box"><SapoArt size={24} /></span> : <span className="d-box" />}
         <span className="d-task-text"><b>{t.text}</b>{meta && <small>{meta}</small>}</span>
       </button>
-      {!eligiendo && <button type="button" className={`d-x small tarea-mas ${open ? 'on' : ''}`} aria-label={`Opciones de ${t.text}`} aria-expanded={open} onClick={() => setAbierta(open ? null : t.id)}><Puntos /></button>}
+      {!eligiendo && <button type="button" className={`d-x small tarea-mas ${open ? 'on' : ''}`} aria-label={`Opciones de ${t.text}`} aria-expanded={open} onClick={() => { setAbierta(open ? null : t.id); setBorrador(t.text) }}><Puntos /></button>}
       {open && !eligiendo && <div className="dia-mover-panel tarea-panel">
+        <form className="tarea-renombrar" onSubmit={e => { e.preventDefault(); const nuevo = borrador.trim(); if (nuevo && nuevo !== t.text) { commit(d => ({ ...d, tasks: d.tasks.map(x => x.id === t.id ? { ...x, text: nuevo.slice(0, 200), updatedAt: Date.now() } : x) })); haptic(8) } setAbierta(null) }}>
+          <input className="d-input" value={borrador} maxLength={200} onChange={e => setBorrador(e.target.value)} aria-label="Texto de la tarea" enterKeyHint="done" />
+          <button type="submit" className="d-btn white small" disabled={!borrador.trim() || borrador.trim() === t.text}>Guardar</button>
+        </form>
         <DiaPicker today={today} value={t.dueDate} sinFecha={!t.repite} onPick={day => commit(d => moverTarea(d, t.id, day))}>
           <RepetirPicker value={t.repite} onPick={cada => commit(d => repetirTarea(d, t.id, cada, today))} />
         </DiaPicker>
@@ -95,7 +104,12 @@ export function TareasSimple({ data, commit, onFocus }: { data: AppData; commit:
 
   return <section className="d-page">
     <Cabecera eyebrow="Tareas" title={deHoy.length ? `${deHoy.length} para hoy` : pending.length ? 'Hoy está libre' : '¡Todo listo!'}
-      text={doneToday ? `${doneToday} hecha${doneToday === 1 ? '' : 's'} hoy · +${doneToday * XP.task} XP` : `Cada una vale +${XP.task} XP`}
+      text={atrasadas ? (atrasadas === 1 ? 'Tienes 1 atrasada. Muévela de día o hazla primero.' : `Tienes ${atrasadas} atrasadas. Muévelas de día o hazlas primero.`) : doneToday ? `Ya ganaste +${doneToday * XP.task} XP hoy. Cada una vale +${XP.task}.` : deHoy.length ? `Cada una vale +${XP.task} XP. La difícil primero.` : `Cada una vale +${XP.task} XP`}
+      datos={[
+        { label: 'Para hoy', valor: deHoy.length, unidad: deHoy.length === 1 ? 'pendiente' : 'pendientes' },
+        { label: 'Hechas hoy', valor: doneToday, unidad: `de ${doneToday + deHoy.length}`, pct: doneToday + deHoy.length ? doneToday / (doneToday + deHoy.length) * 100 : 0, bien: doneToday > 0 && !deHoy.length },
+        { label: 'Esta semana', valor: hechasSemana, unidad: hechasSemana === 1 ? 'hecha' : 'hechas' },
+      ]}
       aside={<BroteArt mood={!pending.length ? 'orgulloso' : doneToday ? 'animo' : 'feliz'} look="tareas" size={104} />} />
 
     <button type="button" className="d-btn green wide focus-cta" onClick={() => { haptic(12); onFocus() }}>Bloque de enfoque</button>

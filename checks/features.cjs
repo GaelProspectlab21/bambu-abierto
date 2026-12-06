@@ -2684,7 +2684,7 @@ ok('csp unica: la meta y la cabecera de Vercel coinciden, con WebAssembly, Supab
 }
 ok('identidad v10: paleta propia (sin hex de Duolingo), capa Bambú solo con tokens y ningún dato sale a otro dominio')
 
-require('./social-edge.cjs')(moduleOf).then(() => ok('v9 Edge real: 404 uniforme, lectura mínima, sin caché y errores privados')).then(() => require('./share-auth.cjs')()).then(() => audioChecks()).then(() => syncChecks()).then(() => versionChecks()).then(() => finPrivadoChecks()).then(() => console.log(`PASS ${passed.length} grupos:\n - ${passed.join('\n - ')}`)).catch(error => { console.error(error); process.exit(1) })
+require('./social-edge.cjs')(moduleOf).then(() => ok('v9 Edge real: 404 uniforme, lectura mínima, sin caché y errores privados')).then(() => require('./share-auth.cjs')()).then(() => audioChecks()).then(() => syncChecks()).then(() => versionChecks()).then(() => finPrivadoChecks()).then(() => otrasLigasChecks()).then(() => console.log(`PASS ${passed.length} grupos:\n - ${passed.join('\n - ')}`)).catch(error => { console.error(error); process.exit(1) })
 
 // NFC preserves elapsed time immediately, and a repeated finish cannot duplicate it.
 {
@@ -3621,4 +3621,109 @@ async function finPrivadoChecks() {
   assert.match(am, /if \(auto && perfil && perfil !== 'cargando'\) \{ setAuto\(false\); void buscar\(\) \}/, 'el link de un amigo lo busca solo')
   assert.match(am, /Mandar mi link/)
   ok('ideas y bugs con RLS de solo lo tuyo y tope diario; Amigos agrega por apodo o link, sin pedir código')
+}
+
+// 5-dic-2026 (tarde) · Otras ligas: portadas iguales, Amigos que compite, Comida a tu medida y el diagnóstico.
+async function otrasLigasChecks() {
+  const T = moduleOf('tablaSemana')
+  const hoy = '2026-12-03'
+  const lunes = moduleOf('libre').mondayOf(hoy)
+  const pasado = moduleOf('jardin').shiftDay(lunes, -7)
+  const fila = (uid, puntos, yo = false) => ({ uid, apodo: uid, avatar: 0, racha: 0, puntos, oros: 0, mejora: 0, yo, lugar: 0 })
+  // Rival directo: al de arriba le faltan sus puntos menos los tuyos más uno (empatar no es pasar).
+  assert.deepEqual(T.rivalDe([fila('kiki', 15), fila('ana', 12), fila('yo', 9, true)]), { tipo: 'alcanzar', apodo: 'ana', faltan: 4 }, 'el rival es el que tienes justo arriba')
+  assert.deepEqual(T.rivalDe([fila('yo', 20, true), fila('kiki', 14)]), { tipo: 'ganando', apodo: 'kiki', ventaja: 6 })
+  assert.deepEqual(T.rivalDe([fila('kiki', 10), fila('yo', 10, true)]), { tipo: 'empate', apodo: 'kiki' })
+  assert.equal(T.rivalDe([fila('yo', 3, true)]), null, 'solo no hay rival')
+  // Campeón de la semana pasada, con lo que cada quien publicó; empate arriba = nadie.
+  const pub = (uid, semanaDe, puntos, puntosPrev) => ({ uid, apodo: uid, avatar: 0, racha: 0, semanaDe, puntos, puntosPrev })
+  assert.equal(T.campeonPasado([pub('yo', lunes, 5, 30), pub('kiki', lunes, 9, 22)], hoy).uid, 'yo')
+  assert.equal(T.campeonPasado([pub('yo', lunes, 5, 18), pub('kiki', pasado, 25)], hoy).uid, 'kiki', 'quien no ha publicado esta semana cuenta con su semana guardada')
+  assert.equal(T.campeonPasado([pub('yo', lunes, 5, 20), pub('kiki', lunes, 9, 20)], hoy), null, 'empate arriba no corona a nadie')
+  assert.equal(T.campeonPasado([pub('yo', lunes, 5, 60), pub('kiki', lunes, 0, 1)], hoy).puntos, 42, 'tope de 42')
+  // Puntos de hoy: solo si lo publicado es de hoy, tope 6.
+  assert.equal(T.puntosHoy({ hoy: { dia: hoy, puntos: 4 } }, hoy), 4)
+  assert.equal(T.puntosHoy({ hoy: { dia: '2026-12-02', puntos: 4 } }, hoy), 0, 'lo de ayer no cuenta hoy')
+  assert.equal(T.puntosHoy({ hoy: { dia: hoy, puntos: 99 } }, hoy), 6)
+  // Chocar los cinco: huella corta sin uid, una por amigo al día, se vacía al cambiar de día, máximo 30.
+  const h = await T.huellaChoque('uid-yo', 'uid-kiki', hoy)
+  assert.match(h, /^[0-9a-f]{12}$/); assert.doesNotMatch(h, /uid/)
+  assert.notEqual(h, await T.huellaChoque('uid-kiki', 'uid-yo', hoy), 'de mí para ti no es lo mismo que de ti para mí')
+  let c = T.sumarChoque(undefined, h, hoy)
+  assert.deepEqual(c, { dia: hoy, h: [h] })
+  assert.equal(T.sumarChoque(c, h, hoy).h.length, 1, 'el mismo choque no se cuenta dos veces')
+  assert.deepEqual(T.sumarChoque(c, 'otro', '2026-12-04'), { dia: '2026-12-04', h: ['otro'] }, 'día nuevo, lista nueva')
+  for (let i = 0; i < 40; i++) c = T.sumarChoque(c, `h${i}`, hoy)
+  assert.equal(c.h.length, 30)
+
+  // Comida a tu medida: lo que más comes primero, lo tuyo se busca y va al plato sin ficha del catálogo.
+  const U = moduleOf('tuyos')
+  let d = normalizeData({ ...EMPTY_DATA, profile: { name: 'G', onboardingComplete: true } })
+  const meal = (id, day, slot, items, at = 1) => ({ id, day, at, slot, items })
+  d = { ...d, meals: [
+    meal('m1', hoy, 'desayuno', [{ name: 'Huevo', qty: 2, unit: 'pieza', kcal: 144, protein: 12.6, group: 'proteina', foodId: 'huevo' }, { name: 'Tortilla', qty: 2, unit: 'pieza', kcal: 140, protein: 4, group: 'cereal', foodId: 'tortilla' }], 1),
+    meal('m2', hoy, 'comida', [{ name: 'Huevo', qty: 1, unit: 'pieza', kcal: 72, protein: 6.3, group: 'proteina', foodId: 'huevo' }, { name: 'Torta de la esquina', qty: 2, unit: 'porción', kcal: 900, protein: 40, group: 'platillo' }], 2),
+    meal('m3', '2026-12-02', 'cena', [{ name: 'torta de la ESQUINA ', qty: 1, unit: 'porción', kcal: 450, protein: 20, group: 'platillo' }, { name: 'Plátano', qty: 1, unit: 'pieza', kcal: 105, protein: 1.3, group: 'fruta', foodId: 'platano' }], 3),
+  ] }
+  const mios = U.misAlimentos(d)
+  assert.deepEqual(mios.slice(0, 2).map(x => x.name), ['Torta de la esquina', 'Huevo'], 'ordenado por veces (la torta 2, el huevo 2: gana la más reciente)')
+  const torta = mios.find(x => x.tuyo)
+  assert.equal(torta.kcal, 450, 'la porción tuya sale de dividir entre la cantidad')
+  assert.equal(torta.veces, 2, 'mayúsculas y espacios no la duplican')
+  assert.equal(mios.find(x => x.id === 'huevo').tuyo, false, 'lo del catálogo conserva su ficha')
+  assert.deepEqual(U.buscarTuyos(mios, 'ésquina').map(x => x.name), ['Torta de la esquina'], 'se busca sin acentos')
+  assert.equal(U.buscarTuyos(mios, 'huevo').length, 0, 'buscar tuyos no repite el catálogo')
+  const it = U.itemTuyo(torta, 1.5)
+  assert.equal(it.foodId, undefined); assert.equal(it.kcal, 675); assert.equal(it.protein, 30)
+  const plato = U.platoDelDia(d, hoy)
+  assert.equal(plato.rebanadas.reduce((s, r) => s + r.pct, 0), 100, 'las rebanadas suman 100')
+  assert.equal(plato.rebanadas[0].clave, 'proteina', 'el plato se sirve en orden fijo: proteína primero')
+  assert.ok(plato.rebanadas.find(r => r.clave === 'otros').pct > 50, 'la torta es más de la mitad del día')
+  assert.deepEqual(plato.tiempos.map(t => t.ok), [true, true, false, false])
+  assert.deepEqual(U.platoDelDia(d, '2026-11-01').rebanadas, [], 'día sin comida, plato vacío')
+  const tercios = { ...d, meals: [meal('t', '2026-11-02', 'comida', [{ name: 'a', qty: 1, unit: 'x', kcal: 100, protein: 0, group: 'proteina' }, { name: 'b', qty: 1, unit: 'x', kcal: 100, protein: 0, group: 'cereal' }, { name: 'c', qty: 1, unit: 'x', kcal: 100, protein: 0, group: 'fruta' }])] }
+  assert.equal(U.platoDelDia(tercios, '2026-11-02').rebanadas.reduce((s, r) => s + r.pct, 0), 100, 'tres tercios redondeados (33+33+33) se completan a 100')
+  for (const r of plato.rebanadas) assert.match(r.color, /^var\(--d-[a-z0-9-]+\)$/, 'colores del plato solo con tokens')
+
+  // Portadas: la semana de entreno cuenta días distintos y series de lunes a hoy.
+  const Po = moduleOf('portada')
+  const sets = [{ day: lunes }, { day: lunes }, { day: hoy }, { day: pasado }, { day: '2026-12-09' }]
+  assert.deepEqual(Po.semanaEntreno({ ...d, sets }, hoy), { dias: 2, series: 3 })
+
+  // Diagnóstico: errores locales (lo nuevo primero, sin repetir en 10 s, máximo 12) y revisión de datos.
+  const mem = () => { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) } }
+  const viejoLs = globalThis.localStorage
+  globalThis.localStorage = mem()
+  try {
+    const E = moduleOf('errores')
+    E.anotarError('Lectura', new TypeError('x is undefined'), 1000)
+    E.anotarError('Lectura', new TypeError('x is undefined'), 5000)
+    assert.equal(E.erroresRecientes().length, 1, 'el mismo error en menos de 10 s cuenta una vez')
+    E.anotarError('Lectura', new TypeError('x is undefined'), 20000)
+    for (let i = 0; i < 20; i++) E.anotarError('Hoy', `fallo ${i}`, 30000 + i)
+    const lista = E.erroresRecientes()
+    assert.equal(lista.length, 12); assert.equal(lista[0].texto, 'fallo 19', 'lo más nuevo primero')
+    assert.equal(E.textoDeError(new RangeError('a\n  b')), 'RangeError: a b')
+    E.borrarErrores(); assert.equal(E.erroresRecientes().length, 0)
+    globalThis.localStorage.setItem(E.ERRORES_KEY, '{roto'); assert.deepEqual(E.erroresRecientes(), [], 'basura en el almacenamiento no truena')
+  } finally { globalThis.localStorage = viejoLs }
+  const R = moduleOf('revisarDatos')
+  const limpio = R.revisarDatos(normalizeData({ ...EMPTY_DATA, profile: { name: 'G', onboardingComplete: true } }), hoy)
+  assert.equal(limpio.filter(x => x.nivel === 'ojo').length, 0, 'datos vacíos no dan alarmas')
+  const sucio = { ...d, reading: [{ id: 'r', day: hoy, minutes: 10, note: '', title: 'L' }, { id: 'r', day: hoy, minutes: 5, note: '', title: 'L' }, { id: 'f', day: '2027-01-01', minutes: 5, note: '', title: 'L' }], meals: [...d.meals, meal('vacia', hoy, 'cena', [])] }
+  const textos = R.revisarDatos(sucio, hoy).map(x => x.texto).join(' | ')
+  assert.match(textos, /1 registro repetido/); assert.match(textos, /después de hoy/); assert.match(textos, /Comidas: 1 sin alimentos/)
+  assert.ok(R.totalRegistros(sucio) >= 7)
+
+  // El código: una portada en todas las secciones, Comida sin "Lo de siempre" y sin calorías a un menor.
+  const src = f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')
+  for (const f of ['FoodPage.tsx', 'FinanzasPage.tsx', 'TareasSimple.tsx', 'Jardin.tsx', 'AmigosSimple.tsx', 'AjustesSimple.tsx', 'HoyLista.tsx', 'MiRutina.tsx', 'RachaLectura.tsx']) assert.match(src(f), /datos=\{/, `${f} usa la portada con sus tres datos`)
+  assert.doesNotMatch(src('FoodPage.tsx'), /Lo de siempre, en un toque/, 'el bloque repetido de Comida se fue (vive en Repetir)')
+  const mc = src('MetaComida.tsx')
+  assert.match(mc, /metas\.crecer \? \{ valor: prot, unidad: 'g de proteína' \}/, 'en crecimiento la cifra es proteína')
+  assert.doesNotMatch(mc, /text: `\$\{t\.kcal\} kcal/, 'el texto ya no enseña kcal a un menor')
+  assert.match(src('ui.tsx'), /className="mm-rebanada"/, 'el plato se sirve por rebanadas')
+  assert.match(src('AmigosSimple.tsx'), /chocarCinco\(uid, otro\)/); assert.match(src('App.tsx'), /onRetar=\{\(\) => \{ try \{ localStorage\.setItem\('bambu\.entreno\.modo', 'duelos'\)/)
+  assert.match(src('App.tsx'), /anotarError\(/, 'App guarda los errores para el diagnóstico')
+  ok('otras ligas: rival y campeón, chocar los cinco, tus alimentos y el plato, semana de entreno, errores y revisión de datos, portada en todas las secciones')
 }

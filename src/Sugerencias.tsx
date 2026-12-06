@@ -4,6 +4,7 @@ import { fmtDay } from './ui'
 import { haptic } from './lib/haptic'
 import { dateKey } from './lib/model'
 import { Plegable } from './Plegable'
+import { erroresRecientes } from './lib/errores'
 
 /**
  * 5-dic-2026 · Ideas y bugs. Lo mandan Gael, Ricardo o cualquiera con cuenta; Claudio los lee después con
@@ -31,7 +32,10 @@ export function Sugerencias({ onMessage, seccion = 'Ajustes' }: { onMessage: (t:
     const t = texto.trim().replace(/\s+/g, ' ')
     if (!supabase || t.length < 3 || busy) return
     setBusy(true)
-    const { error } = await supabase.from('bambu_sugerencias').insert({ tipo, texto: t.slice(0, 1000), seccion: seccion.slice(0, 40), version: VERSION || null })
+    // Un bug llega con el último error de este teléfono (si fue en las últimas 48 h): Claudio ve qué tronó sin preguntar.
+    const ultimo = tipo === 'bug' ? erroresRecientes().find(e => Date.now() - e.at < 48 * 3600000) : undefined
+    const conError = ultimo ? `${t} [último error: ${ultimo.donde}: ${ultimo.texto}]` : t
+    const { error } = await supabase.from('bambu_sugerencias').insert({ tipo, texto: conError.slice(0, 1000), seccion: seccion.slice(0, 40), version: VERSION || null })
     setBusy(false)
     if (error) { onMessage(error.code === '23514' && /20/.test(error.message) ? 'Ya mandaste 20 hoy. Gracias, mañana sigues.' : 'No se pudo mandar. Revisa tu conexión.'); return }
     haptic([10, 30, 10]); setTexto('')
@@ -47,7 +51,7 @@ export function Sugerencias({ onMessage, seccion = 'Ajustes' }: { onMessage: (t:
       <textarea className="d-input sug-texto" rows={4} maxLength={1000} value={texto} onChange={e => setTexto(e.target.value)}
         placeholder={tipo === 'bug' ? 'Qué hiciste, qué esperabas y qué pasó. Por ejemplo: toqué Guardar en Comida y no se guardó.' : 'Qué te gustaría que hiciera Bambú.'} aria-label={tipo === 'bug' ? 'Describe el bug' : 'Describe tu idea'} />
       <button type="button" className="d-btn white wide" disabled={busy || texto.trim().length < 3} onClick={() => void mandar()}>{busy ? 'Mandando' : 'Mandar'}</button>
-      <p className="d-hint left">Lo lee el equipo de Bambú. Nadie más ve lo que mandas.</p>
+      <p className="d-hint left">Lo lee el equipo de Bambú. Nadie más ve lo que mandas.{tipo === 'bug' ? ' Con el bug va el último error de este teléfono, sin datos tuyos.' : ''}</p>
       {mias.length > 0 && <ul className="d-tasks sug-mias" aria-label="Lo que has mandado">{mias.map(m => <li key={m.id} className={m.estado === 'hecha' ? 'sug-hecha' : ''}>
         <span className="d-task-text"><b>{m.texto}</b><small>{m.tipo === 'bug' ? 'Bug' : 'Idea'} · {fmtDay(dateKey(new Date(m.created_at)))} · {ESTADO[m.estado]}{m.respuesta ? `. ${m.respuesta}` : ''}</small></span>
       </li>)}</ul>}

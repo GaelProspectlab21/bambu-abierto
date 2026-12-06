@@ -15,6 +15,7 @@ import { TalloArt } from './TalloArt'
 import { HabilidadesCard } from './Habilidades'
 import { PhotoLab } from './PhotoLab'
 import { ADAPTATIONS, PRINCIPLES, SOURCES } from './lib/juanma'
+import { semanaEntreno } from './lib/portada'
 import { Card, Chips, Empty, Heading, Sparkline, Stepper, Tabs, mmss, useNow, useWakeLock } from './ui'
 import { plural } from './lib/text'
 import { DiagnosticoCard, DiagnosticoSheet } from './Diagnostico'
@@ -84,15 +85,19 @@ function TodayTab({ data, commit, onMessage }: Props) {
   const ya = plan.title.startsWith('Hoy ya')
   const nombreDia = plan.title.includes('sin jalones') ? 'Torso sin jalones' : DIA[plan.kind]
   const hechas = fitted.items.reduce((s, i) => s + Math.min(i.doneToday, i.sets), 0), total = fitted.items.reduce((s, i) => s + i.sets, 0)
+  const sem = semanaEntreno(data, dateKey())
   const linea = plan.urgent || !plan.items.length ? plan.summary : ya ? `${hechas} de ${plural(total, 'serie', 'series')}` : `${plural(fitted.items.length, 'ejercicio', 'ejercicios')} · unos ${fitted.minutes} min`
   return <>
     {diag && <DiagnosticoSheet data={data} commit={commit} onClose={() => setDiag(false)} onMessage={t => onMessage(t)} />}
     {guided ? <SessionRunner data={data} commit={commit} onMessage={onMessage} grouped={fitted.grouped} express={fitted.express} now={now} onList={() => setList(true)} onEnd={endWorkout} onSwap={swap} />
       : <>
-        <div className={`d-hero ${plan.urgent ? 'red' : 'campo'}`}>
-          <div className="d-hero-text"><p>Tu plan de hoy</p><h1>{ya ? plan.title.replace(/\.$/, '') : nombreDia}</h1><span>{linea}</span></div>
-          <TalloArt pose={plan.urgent ? 'rest' : ya ? 'cheer' : plan.kind === 'descanso' ? 'rest' : 'coach'} size={136} />
-        </div>
+        <Heading tono={plan.urgent ? 'red' : 'campo'} eyebrow="Tu plan de hoy" title={ya ? plan.title.replace(/\.$/, '') : nombreDia} text={linea}
+          datos={[
+            { label: 'Hoy', valor: hechas, unidad: `de ${plural(total, 'serie', 'series')}`, pct: total ? hechas / total * 100 : 0, bien: !!total && hechas >= total },
+            { label: 'Esta semana', valor: sem.dias, unidad: sem.dias === 1 ? 'día entrenado' : 'días entrenados' },
+            { label: 'Series', valor: sem.series, unidad: 'en la semana' },
+          ]}
+          aside={<TalloArt pose={plan.urgent ? 'rest' : ya ? 'cheer' : plan.kind === 'descanso' ? 'rest' : 'coach'} size={112} />} />
         {/* Va antes del botón: lo que marques cambia el plan de hoy. */}
         {!workout && <AgujetasAsk data={data} commit={commit} onMessage={onMessage} />}
         {!plan.urgent && <div className="pagina-cta">
