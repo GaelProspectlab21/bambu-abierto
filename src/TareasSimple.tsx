@@ -13,6 +13,7 @@ import { cuandoToca, enGrupos, esDeHoy, marcarSapo, moverTarea, repetirTarea } f
 import { DiaPicker, RepetirPicker } from './DiaPicker'
 import { SapoArt, SapoCard } from './Sapo'
 import { TareasSemana } from './TareasSemana'
+import { frasesDe } from './lib/companion'
 
 type Commit = (update: (d: AppData) => AppData) => void
 type Vista = 'hoy' | 'todas' | 'semana'
@@ -110,7 +111,7 @@ export function TareasSimple({ data, commit, onFocus }: { data: AppData; commit:
         { label: 'Hechas hoy', valor: doneToday, unidad: `de ${doneToday + deHoy.length}`, pct: doneToday + deHoy.length ? doneToday / (doneToday + deHoy.length) * 100 : 0, bien: doneToday > 0 && !deHoy.length },
         { label: 'Esta semana', valor: hechasSemana, unidad: hechasSemana === 1 ? 'hecha' : 'hechas' },
       ]}
-      aside={<BroteArt mood={!pending.length ? 'orgulloso' : doneToday ? 'animo' : 'feliz'} look="tareas" size={104} />} />
+      aside={<BroteArt mood={!pending.length ? 'orgulloso' : doneToday ? 'animo' : 'feliz'} look="tareas" size={104} />} frases={frasesDe('Tareas', data)} />
 
     <button type="button" className="d-btn green wide focus-cta" onClick={() => { haptic(12); onFocus() }}>Bloque de enfoque</button>
 

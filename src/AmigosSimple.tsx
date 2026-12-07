@@ -10,6 +10,7 @@ import { haptic } from './lib/haptic'
 import { DuoIcon } from './DuoIcons'
 import { BroteArt } from './BroteArt'
 import { Cabecera } from './ui'
+import { frasesDe } from './lib/companion'
 
 type Props = { data: AppData; onMessage: (t: string) => void; onRetar?: () => void }
 const CHOCADOS_KEY = 'bambu.amigos.chocados'
@@ -138,7 +139,7 @@ export function AmigosSimple({ data, onMessage, onRetar }: Props) {
         { label: 'Puntos', valor: yo.puntos, unidad: yo.puntosPrev ? `antes ${yo.puntosPrev}` : 'esta semana', pct: Math.min(100, yo.puntos / 42 * 100) },
         { label: 'Hoy', valor: misHoy, unidad: `de 6 posibles`, pct: misHoy / 6 * 100, bien: misHoy >= 3 },
       ]}
-      aside={<BroteArt mood={mia?.lugar === 1 && !solo ? 'orgulloso' : 'feliz'} size={104} />} />
+      aside={<BroteArt mood={mia?.lugar === 1 && !solo ? 'orgulloso' : 'feliz'} size={104} />} frases={frasesDe(null, data)} />
 
     {choques.length > 0 && <div className="d-card am-choque crece">
       <span className="am-choque-mano" aria-hidden="true"><DuoIcon name="amigos" size={34} /></span>

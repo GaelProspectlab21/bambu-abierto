@@ -23,7 +23,7 @@ const POS_KEY = 'bambu.biblia.pos'
 const SIZE_KEY = 'bambu.biblia.letra'
 const memo = new Map<number, BookText>()
 
-async function loadBook(id: number): Promise<BookText> {
+export async function loadBook(id: number): Promise<BookText> {
   const hit = memo.get(id)
   if (hit) return hit
   let res: Response | undefined

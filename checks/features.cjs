@@ -1499,7 +1499,8 @@ ok('comida: totales, nube, modo crecimiento sin calorías, fase por cintura, gas
   const set = R.logSet(one, wed, R.routineFor(one, wed).items[1], 5)
   assert.equal(X.xpOn(set, wed), 12)
   assert.equal(X.totalXp(set, wed), 12)
-  assert.equal(X.broteLine(base, at(wed, 8)).text, '¡Buenos días! Tiende tu cama y toca la etiqueta.')
+  // 6-dic: sin "¡Buenos días!": la portada y el paso ya lo dicen; tres veces en una pantalla se amontonaba.
+  assert.equal(X.broteLine(base, at(wed, 8)).text, 'Tiende tu cama y toca la etiqueta. Así arranca el día.')
   assert.equal(X.broteLine(base, at(wed, 20)).mood, 'susto')
   assert.equal(X.broteLine(base, at(wed, 14)).text, 'Hoy toca espalda, bíceps y antebrazo. Antes de las 19:00.')
   ok('kiki: XP por objetivo y serie, niveles que crecen y Brote según cómo vas')
@@ -2890,6 +2891,13 @@ async function audioChecks() {
   d = markBible(d, day, [{ book: 43, chapter: 1 }], '5')
   assert.ok(!d.bible.find(m => m.id === '43:1').verses, 'versículos no degradan un capítulo ya completo')
   assert.equal(markBible(d, day, []), d)
+  // 6-dic: versículos subrayados (números) se SUMAN al capítulo y, con el total, lo completan.
+  d = markBible(d, day, [{ book: 43, chapter: 4 }], '1-10', 54)
+  d = markBible(d, '2026-11-27', [{ book: 43, chapter: 4 }], '11-20', 54)
+  assert.equal(d.bible.find(m => m.id === '43:4').verses, '1-20', 'versículos de dos días se juntan')
+  assert.equal(d.bible.find(m => m.id === '43:4').day, day, 'conserva el día en que empezó el capítulo')
+  d = markBible(d, '2026-11-28', [{ book: 43, chapter: 4 }], '21-54', 54)
+  assert.equal(d.bible.find(m => m.id === '43:4').verses, undefined, 'al subrayar el último tramo, el capítulo queda completo')
   console.log(' - biblia en el registro rápido: capítulos, versículos y sin pisar')
 }
 
@@ -3564,7 +3572,9 @@ async function audioChecks() {
   assert.equal(E.imageOf('pistol-box').start, 'ejercicios/pistol-0.jpg')
   assert.match(E.imageOf('pistol-assisted').similar, /puerta/, 'la foto con pesa explica la versión de casa')
   const src = f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')
-  assert.match(src('HoyLista.tsx'), /<StretchCard data=\{data\} mode="hoy" \/>/, 'Hoy ofrece estirar a su hora')
+  // 6-dic: en Hoy estirar es un paso del camino (la tarjeta de arriba tapaba el camino), y abre el estiramiento.
+  assert.match(src('HoyLista.tsx'), /stretchNode\(data, today, 'manana'\)[\s\S]*stretchNode\(data, today, 'noche'\)/, 'Hoy ofrece estirar a su hora')
+  assert.match(src('HoyLista.tsx'), /n\.kind === 'stretch'\) openStretch\(/, 'el paso de estirar abre el estiramiento')
   assert.match(src('TrainingPage.tsx'), /<EstirarAhora data=\{data\} despues=/, 'Entrenar pone el estiramiento debajo de la sesión')
   ok('progresiones y estiramiento: la pierna llega a la pistol con foto real y estirar está en Hoy y en Entrenar')
 }
@@ -3726,4 +3736,28 @@ async function otrasLigasChecks() {
   assert.match(src('AmigosSimple.tsx'), /chocarCinco\(uid, otro\)/); assert.match(src('App.tsx'), /onRetar=\{\(\) => \{ try \{ localStorage\.setItem\('bambu\.entreno\.modo', 'duelos'\)/)
   assert.match(src('App.tsx'), /anotarError\(/, 'App guarda los errores para el diagnóstico')
   ok('otras ligas: rival y campeón, chocar los cinco, tus alimentos y el plato, semana de entreno, errores y revisión de datos, portada en todas las secciones')
+}
+
+// 6-dic: Habilidades. Cada paso trae una imagen que existe, su meta se practica con reloj, se puede brincar de paso
+// y el historial sale de las prácticas guardadas como actividad (sin tocar el modelo).
+{
+  const H = moduleOf('habilidades'), E = moduleOf('exercises')
+  for (const h of H.HABILIDADES) for (const p of h.pasos) {
+    const ref = E.imageOf(p.img)
+    assert.ok(ref, `${h.nombre}, ${p.nombre}: la imagen ${p.img} no existe`)
+    for (const f of [ref.start, ref.end]) assert.ok(fs.existsSync(path.join(__dirname, '../public', f)), `${h.nombre}, ${p.nombre}: falta ${f}`)
+    const plan = H.planDe(p.meta)
+    assert.ok(plan.veces >= 1 && plan.cuanto >= 1, `${p.nombre}: la meta "${p.meta}" no se lee`)
+  }
+  assert.deepEqual(H.planDe('3 series de 20 s'), { veces: 3, cuanto: 20, segundos: true, lado: '' })
+  assert.deepEqual(H.planDe('3 series de 8 por pierna'), { veces: 3, cuanto: 8, segundos: false, lado: 'pierna' })
+  assert.deepEqual(H.planDe('5 intentos'), { veces: 5, cuanto: 30, segundos: true, lado: '' })
+  const pino = H.habilidad('pino')
+  assert.deepEqual(H.ponerPaso({ lagartija: 2 }, pino, 9), { lagartija: 2, pino: 5 }, 'brincar de paso nunca se sale de la escalera')
+  const acts = [{ day: '2026-12-01', note: H.notaPractica(pino, pino.pasos[0]) }, { day: '2026-12-05', note: H.notaPractica(pino, pino.pasos[1]) }, { day: '2026-12-06', note: 'Habilidad: Lagartija, Completa' }]
+  assert.deepEqual(H.practicasDe(acts, pino), { veces: 2, ultima: '2026-12-05' })
+  const hs = fs.readFileSync(path.join(__dirname, '../src/Habilidades.tsx'), 'utf8')
+  assert.match(hs, /<MoveImage start=\{ref\.start\}/, 'la tarjeta del paso enseña su imagen')
+  assert.match(hs, /plan\.segundos[\s\S]*<Practica iv=[\s\S]*<Series plan=/, 'aguantar va con reloj; repeticiones, por series')
+  ok('habilidades: imagen en cada paso, práctica según la meta, brincar de paso e historial')
 }

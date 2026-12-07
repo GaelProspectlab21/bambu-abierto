@@ -53,13 +53,29 @@ export function bandOf(capacity: number): Band { return capacity <= 40 ? 'bajo' 
 
 /** Lo que de verdad hiciste ese día, con tus registros. */
 export function outputOf(data: AppData, day: string): Output {
+  const s = sumasDe(data).get(day)
   return {
-    readMin: Math.round(data.reading.filter(r => r.day === day && !r.estimated).reduce((s, r) => s + (r.seconds ?? r.minutes * 60), 0) / 60),
-    focusMin: Math.round(data.focus.filter(f => f.day === day).reduce((s, f) => s + f.minutes, 0)),
+    readMin: Math.round((s?.read ?? 0) / 60),
+    focusMin: Math.round(s?.focus ?? 0),
     sets: seriesDel(data, day).length,
     habits: (data.habits[day] ?? []).length,
-    tasks: data.tasks.filter(t => t.status === 'done' && t.completedOn === day).length,
+    tasks: s?.tasks ?? 0,
   }
+}
+// 6-dic: compareDay pide outputOf para cada día medido (un año = 365 vueltas a lecturas, enfoque y tareas). Una sola
+// pasada por objeto de datos (la app nunca muta data en su lugar). Suma en el mismo orden que el filter de antes.
+type Suma = { read: number; focus: number; tasks: number }
+const sumas = new WeakMap<AppData, Map<string, Suma>>()
+function sumasDe(data: AppData): Map<string, Suma> {
+  const hay = sumas.get(data)
+  if (hay) return hay
+  const m = new Map<string, Suma>()
+  const de = (d: string) => { let s = m.get(d); if (!s) { s = { read: 0, focus: 0, tasks: 0 }; m.set(d, s) } return s }
+  for (const r of data.reading) if (!r.estimated) de(r.day).read += r.seconds ?? r.minutes * 60
+  for (const f of data.focus) de(f.day).focus += f.minutes
+  for (const t of data.tasks) if (t.status === 'done' && t.completedOn) de(t.completedOn).tasks++
+  sumas.set(data, m)
+  return m
 }
 
 export type BandRow = { band: Band; label: string; days: number; avg: Output | null; sleep: number | null }

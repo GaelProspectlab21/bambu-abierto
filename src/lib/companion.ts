@@ -137,3 +137,10 @@ export function suggestionsFor(section: SectionId, data: AppData, now = Date.now
   }
   return out.slice(0, 3)
 }
+
+/** 6-dic-2026 · Lo que dice Brote cuando lo tocas en la portada: primero lo de esa sección (de tus datos),
+ *  luego sus consejos del día. Entrenar y Amigos no tienen sugerencias propias: dicen los consejos. */
+export function frasesDe(section: SectionId | null, data: AppData, now = Date.now()): string[] {
+  const propias = section ? suggestionsFor(section, data, now).map(s => s.text) : []
+  return [...new Set([...propias, ...broteSays(data, now).lines.slice(1)])].slice(0, 6)
+}

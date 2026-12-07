@@ -11,6 +11,8 @@ import { freshReading } from './lib/sesionLectura'
 import { plural } from './lib/text'
 import { LecturaHero, Librero, useRacha } from './RachaLectura'
 import type { RachaLectura } from './lib/rachaLectura'
+import { addVerseMark, verseLabel } from './lib/verses'
+import { VersosRapidos } from './VersosRapidos'
 
 type Commit = (update: (d: AppData) => AppData) => void
 type Props = { data: AppData; commit: Commit; onMessage: (text: string, undo?: () => void) => void }
@@ -55,6 +57,9 @@ function Session({ data, commit, onMessage, manual, setManual, r }: Props & { ma
   const [chapters, setChapters] = useState<string[]>([])
   const [workId, setWorkId] = useState('')
   const [pageTo, setPageTo] = useState(0)
+  // 6-dic: con UN capítulo puedes decir que fueron unos versículos (los subrayas en VersosRapidos).
+  const [soloVersos, setSoloVersos] = useState(false)
+  const [versos, setVersos] = useState<{ v: number[]; total: number }>({ v: [], total: 0 })
   const order = data.settings.bibleOrder
   const suggestions = nextChapters(data, order, 4)
   const reading = data.works.filter(w => w.status === 'reading')
@@ -68,14 +73,17 @@ function Session({ data, commit, onMessage, manual, setManual, r }: Props & { ma
     if (!title) { onMessage('Escribe qué leíste.'); return }
     if (!session.takeaway?.trim()) { onMessage('Escribe una idea que te llevas.'); return }
     const ranges = toRanges(marks)
+    // Unos versículos (no todos): el capítulo queda a medias y se suma a lo que ya llevabas de él.
+    const parcial = marks.length === 1 && soloVersos && versos.v.length > 0 && !(versos.total && versos.v.length >= versos.total)
+    const donde = parcial ? verseLabel(book(marks[0].book).name, marks[0].chapter, versos.v) : ranges.length ? describeRanges(ranges) : ''
     const row: Reading = { id: session.id, day: session.day, minutes: Math.floor(seconds / 60), seconds, title, note: session.note?.trim() ?? '',
-      location: session.location || (ranges.length ? describeRanges(ranges) : ''), takeaway: session.takeaway.trim(), application: session.application, captureMode: 'timer', source: 'bambu',
+      location: session.location || donde, takeaway: session.takeaway.trim(), application: session.application, captureMode: 'timer', source: 'bambu',
       ...(ranges.length ? { bible: ranges } : {}), ...(work ? { workId: work.id, ...(pageTo ? { pageTo } : {}) } : {}) }
     commit(d => ({ ...d, activeReading: null, reading: d.reading.some(r => r.id === row.id) ? d.reading.map(r => r.id === row.id ? row : r) : [...d.reading, row],
-      bible: addChapterMarks(d.bible, marks, session.day),
+      bible: parcial ? addVerseMark(d.bible, marks[0].book, marks[0].chapter, versos.v, versos.total, session.day) : addChapterMarks(d.bible, marks, session.day),
       works: work && pageTo ? d.works.map(w => w.id === work.id ? { ...w, currentPage: pageTo, ...(w.totalPages && pageTo >= w.totalPages ? { status: 'done' as const, finishedOn: session.day } : {}) } : w) : d.works }))
-    setChapters([])
-    onMessage(`Lectura guardada${marks.length ? `: ${describeRanges(ranges)}` : ''}.`)
+    setChapters([]); setSoloVersos(false)
+    onMessage(`Lectura guardada${donde ? `: ${donde}` : ''}.`)
   }
   if (!session) return <div className="focus-grid">
     {manual && <ManualReading key={manual} data={data} commit={commit} day={manual} onSaved={msg => { setManual(null); onMessage(msg) }} />}
@@ -97,7 +105,11 @@ function Session({ data, commit, onMessage, manual, setManual, r }: Props & { ma
       <Chips multiple label="Capítulos" value={chapters} onChange={id => setChapters(c => c.includes(id) ? c.filter(x => x !== id) : [...c, id])} options={suggestions.map(s => [`${s.book}:${s.chapter}`, `${book(s.book).name} ${s.chapter}`] as [string, string])} />
       <ChapterPicker onAdd={id => setChapters(c => c.includes(id) ? c : [...c, id])} />
       </>}
-      {chapters.length > 0 && <p className="hint">Vas a marcar: {describeRanges(toRanges(chapters.map(id => { const [b, c] = id.split(':').map(Number); return { book: b, chapter: c } })))}</p>}
+      {chapters.length === 1 && (() => { const [b, c] = chapters[0].split(':').map(Number); return <>
+        <div className="d-seg vr-modo" role="group" aria-label="Cuánto leíste"><button type="button" className={!soloVersos ? 'on' : ''} aria-pressed={!soloVersos} onClick={() => setSoloVersos(false)}>Todo el capítulo</button><button type="button" className={soloVersos ? 'on' : ''} aria-pressed={soloVersos} onClick={() => setSoloVersos(true)}>Unos versículos</button></div>
+        {soloVersos && <VersosRapidos key={chapters[0]} book={b} chapter={c} ya={data.bible.find(m => m.id === chapters[0])?.verses} onChange={(v, total) => setVersos({ v, total })} />}
+      </> })()}
+      {chapters.length > 0 && !(chapters.length === 1 && soloVersos) && <p className="hint">Vas a marcar: {describeRanges(toRanges(chapters.map(id => { const [b, c] = id.split(':').map(Number); return { book: b, chapter: c } })))}</p>}
       {reading.length > 0 && <><label className="field-label">¿O un libro?</label><Chips label="Libro" value={workId} onChange={v => setWorkId(workId === v ? '' : v)} options={reading.map(w => [w.id, w.title] as [string, string])} />
         {workId && <><label className="field-label">¿En qué página quedaste?</label><Stepper label="página" value={pageTo || (data.works.find(w => w.id === workId)?.currentPage ?? 1)} onChange={setPageTo} min={1} max={20000} /></>}</>}
       <label className="field-label">Título <span>opcional si marcaste capítulos o libro</span><input className="text-input" value={session.title} maxLength={300} onChange={e => patch({ title: e.target.value })} /></label>

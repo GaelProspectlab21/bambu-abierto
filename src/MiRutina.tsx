@@ -20,6 +20,7 @@ import { BotonCamara, CamaraValor } from './Candado'
 import { conCamara } from './lib/minutos'
 import { DeporteSheet } from './DeporteSheet'
 import { ajusteDe, decision, deportesOn, INTENSIDADES, lista, nombreDeporte } from './lib/deportes'
+import { frasesDe } from './lib/companion'
 
 type Commit = (update: (d: AppData) => AppData) => void
 type Msg = (t: string, undo?: () => void) => void
@@ -341,7 +342,7 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
         { label: 'Esta semana', valor: sem.dias, unidad: `de ${plan.week.filter(Boolean).length} días`, pct: plan.week.filter(Boolean).length ? sem.dias / plan.week.filter(Boolean).length * 100 : 0 },
         { label: 'Series', valor: sem.series, unidad: 'en la semana' },
       ]}
-      aside={<BroteArt mood={locked && isToday ? 'susto' : rt ? 'animo' : 'calma'} look="coach" size={104} />} />
+      aside={<BroteArt mood={locked && isToday ? 'susto' : rt ? 'animo' : 'calma'} look="coach" size={104} />} frases={frasesDe('Entrenar', data)} />
 
     {isToday && !editing && <div className="d-deporte-hoy">
       {hoyDeportes.length > 0 && <div className="d-card">

@@ -59,7 +59,8 @@ const revisa = () => {
     if (r.right > vw + 2 && !recortado(el) && res.desborde.length < 6) res.desborde.push(nombre(el) + ` termina en ${Math.round(r.right)}px`)
   }
   for (const el of document.querySelectorAll('button, [role=button], a[href], [role=tab], [role=switch]')) {
-    if (!visible(el) || el.closest('[aria-hidden=true]')) continue
+    // Lo de adentro de un Plegable cerrado no se ve ni se toca: su innerText sale vacío y daba "sin nombre" falso.
+    if (!visible(el) || el.closest('[aria-hidden=true]') || el.closest('details:not([open]) > :not(summary)')) continue
     if (!etiqueta(el)) res.sinNombre.push(el.outerHTML.slice(0, 110))
     const r = el.getBoundingClientRect()
     if ((r.width < 32 || r.height < 32) && !el.closest('p, li span') && res.chicos.length < 10) res.chicos.push(nombre(el) + ` ${Math.round(r.width)}x${Math.round(r.height)}`)

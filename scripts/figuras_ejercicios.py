@@ -117,6 +117,7 @@ def figure(p: Pose, name: str) -> str:
     ):
         knee_pt, ankle = ik(hip, foot, THIGH, SHIN, knee)
         toe = polar(ankle, FOOT, p.toe)
+        SEEN.append(toe)  # la punta también encuadra: en el handstand es lo más alto
         parts.append(limb([hip, knee_pt, ankle, toe], color, width))
         if color == FAR:
             elbow, wrist = ik(shoulder, hand, UPPER_ARM, FOREARM, p.elbow_bend)
@@ -192,9 +193,37 @@ def towel(x: float, width: float) -> str:
     return f'<rect x="{x}" y="{FLOOR - 6}" width="{width}" height="9" rx="4" fill="#d9a066"/>'
 
 
+def wall(x: float) -> str:
+    """Pared de lado, de piso a techo del marco: solo su base cuenta para encuadrar."""
+    SEEN.extend([(x, FLOOR), (x + 22, FLOOR)])
+    return f'<rect x="{x}" y="-400" width="22" height="{FLOOR + 400}" fill="{PROP}"/>'
+
+
 def poses() -> dict[str, Callable[[], tuple[Pose, Pose]]]:
     """Cada ejercicio se arma al pedirlo, así SEEN guarda solo sus puntos y sus muebles."""
     g = FLOOR - 10  # muñecas y tobillos apoyados
+    # Handstand: brazos rectos, hombro casi encima de la mano, cadera encima del hombro.
+    hs_hand = (290, g)
+    hs_sh = along(hs_hand, 113, -89)
+    hs_hip = along(hs_sh, 104, -95)
+    kick_sh = along(hs_hand, 113, -72)
+    kick_floor = (436, g)
+    kick_hip = hip_from(kick_sh, kick_floor)
+    ch_hand = (486, g)
+    ch_sh = along(ch_hand, 113, -88)
+    ch_hip = along(ch_sh, 104, -86)
+    plank_sh = along(hs_hand, 113, -86)
+    plank_foot = (514, FLOOR - 16)
+    free_sh = along((300, g), 113, -90)
+    # Ranita: brazos doblados, codos hacia atrás, rodillas sobre los brazos y la cara al frente.
+    crow_hand = (300, g)
+    crow_sh = along(crow_hand, 95, -115)
+    crow_hip = along(crow_sh, 104, -40)
+    squat_hip = (395, 268)
+    # L sit entre paralelas: mismo apoyo que tuck-lsit.
+    ls = dict(shoulder=(306, 186), hip=(300, 290), hand=(312, FLOOR - 40), head=-90)
+    sit = (300, FLOOR - 16)
+    comp_sh = along(sit, 104, -65)
     pike_hand, pike_foot = (200, g), (349, g)
     el_hand, el_foot = (220, g), (430, 220)
     par_hand = (222, FLOOR - 42)
@@ -264,6 +293,59 @@ def poses() -> dict[str, Callable[[], tuple[Pose, Pose]]]:
             Pose(shoulder=along(along((300, FLOOR - 22), 84, -42), 104, -42), hip=along((300, FLOOR - 22), 84, -42),
                  hand=(470, 268), foot=(222, FLOOR - 14), knee_bend=-1, elbow_bend=1, head=-40, toe=180,
                  props=[knee_pad, strap], arrows=[arrow(420, 96, 500, 176)]),
+        ),
+        # Espalda a la pared: manos a un palmo, patea con una pierna y los talones llegan a la pared.
+        "handstand-wall": lambda: (
+            Pose(shoulder=kick_sh, hip=kick_hip, hand=hs_hand, foot=along(kick_hip, 160, -128), far_foot=kick_floor,
+                 knee_bend=1, far_knee_bend=-1, head=100, toe=-120, props=[wall(228)], arrows=[arrow(392, 40, 330, -10)]),
+            Pose(shoulder=hs_sh, hip=hs_hip, hand=hs_hand, foot=(262, -46), head=92, toe=-80, knee_bend=1,
+                 props=[wall(228)]),
+        ),
+        # Pecho a la pared: de lagartija con los pies en la pared, caminas hacia arriba y acercas las manos.
+        "handstand-chest": lambda: (
+            Pose(shoulder=plank_sh, hand=hs_hand, foot=plank_foot, head=150, toe=-10, props=[wall(530)],
+                 arrows=[arrow(470, 280, 470, 150)]),
+            Pose(shoulder=ch_sh, hip=ch_hip, hand=ch_hand, foot=(514, -48), head=92, toe=-80, knee_bend=1,
+                 props=[wall(530)]),
+        ),
+        # Despegar los pies: del pecho a la pared, las puntas se separan y aguantas solo con las manos.
+        "handstand-off": lambda: (
+            Pose(shoulder=ch_sh, hip=ch_hip, hand=ch_hand, foot=(514, -48), head=92, toe=-80, knee_bend=1,
+                 props=[wall(530)]),
+            Pose(shoulder=ch_sh, hip=along(ch_sh, 104, -90), hand=ch_hand, foot=(488, -48), head=92, toe=-90, knee_bend=1,
+                 props=[wall(530)], arrows=[arrow(470, -100, 430, -100)]),
+        ),
+        # Libre con patada: piernas abiertas al subir, luego juntas y rectas sobre las manos.
+        "handstand-free": lambda: (
+            Pose(shoulder=free_sh, hip=along(free_sh, 104, -80), hand=(300, g), foot=along(along(free_sh, 104, -80), 160, -104),
+                 far_foot=along(along(free_sh, 104, -80), 160, 24), far_knee_bend=1, knee_bend=1, head=92, toe=-104,
+                 arrows=[arrow(470, 180, 430, 110)]),
+            Pose(shoulder=free_sh, hip=along(free_sh, 104, -90), hand=(300, g), foot=along(along(free_sh, 104, -90), 162, -90),
+                 head=90, toe=-90, knee_bend=1),
+        ),
+        # Ranita: de cuclillas con las manos al piso a las rodillas sobre los brazos y los pies arriba.
+        "crow": lambda: (
+            Pose(shoulder=along(squat_hip, 104, 205), hip=squat_hip, hand=crow_hand, foot=(365, g), knee_bend=1,
+                 elbow_bend=-1, head=185, toe=180),
+            Pose(shoulder=crow_sh, hip=crow_hip, hand=crow_hand, foot=(394, 240), knee_bend=1, elbow_bend=-1,
+                 head=165, toe=-10, arrows=[arrow(450, 320, 450, 250)]),
+        ),
+        # L sit: de rodillas al pecho a las dos piernas rectas al frente, a la altura de la cadera.
+        "lsit": lambda: (
+            Pose(**ls, foot=(360, 296), knee_bend=-1, toe=-30, props=[parallette(312, 34)]),
+            Pose(**ls, foot=(463, 290), knee_bend=-1, toe=0, props=[parallette(312, 34)],
+                 arrows=[arrow(372, 236, 452, 236)]),
+        ),
+        "lsit-one": lambda: (
+            Pose(**ls, foot=(360, 296), knee_bend=-1, toe=-30, props=[parallette(312, 34)]),
+            Pose(**ls, foot=(463, 290), far_foot=(360, 296), knee_bend=-1, far_knee_bend=-1, toe=0,
+                 props=[parallette(312, 34)], arrows=[arrow(372, 236, 452, 236)]),
+        ),
+        # Compresión: sentado con piernas rectas y manos junto a las rodillas; subes las piernas sin las manos.
+        "compression": lambda: (
+            Pose(shoulder=comp_sh, hip=sit, hand=(398, g), foot=(462, g), head=-50, toe=-60),
+            Pose(shoulder=comp_sh, hip=sit, hand=(398, g), foot=along(sit, 162, -16), head=-50, toe=-76,
+                 arrows=[arrow(510, 320, 510, 262)]),
         ),
     }
 

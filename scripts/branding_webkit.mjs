@@ -83,8 +83,10 @@ async function inventario(page) {
 }
 
 const SECCIONES = ['hoy', 'entrenar', 'tareas', 'lectura', 'comida', 'finanzas', 'noche', 'jardin', 'ajustes']
+// 6-dic: Gael quiere que las portadas midan igual también en laptop. ANCHOS=390,320,1280 por defecto.
+const ANCHOS = (process.env.ANCHOS || '390,320,1280').split(',').map(Number)
 const informe = {}
-for (const ancho of [390, 320]) {
+for (const ancho of ANCHOS) {
   const ctx = await browser.newContext({ viewport: { width: ancho, height: 844 }, deviceScaleFactor: 2, reducedMotion: 'reduce' })
   await ctx.route('**/*', r => new URL(r.request().url()).hostname === '127.0.0.1' ? r.continue() : r.abort())
   const page = await ctx.newPage()
@@ -101,7 +103,7 @@ for (const ancho of [390, 320]) {
     for (const x of await page.locator('.d-scrim .d-x, .d-scrim [aria-label="Cerrar"]').all()) await x.click().catch(() => undefined)
     await page.waitForTimeout(300)
     const inv = await inventario(page)
-    if (!/Gael|Hoy|Entrenar|Tareas|Lectura|Comida|Finanzas|Noche|Jardín|Historial|Ajustes|racha|plan|Tienes/i.test(await page.locator('.page').innerText())) fallas.push(`${s} ${ancho}: no cargó la sección`)
+    if (!/Gael|Hoy|Entrenar|Tareas|Lectura|Comida|Finanzas|Noche|Jardín|Historial|Ajustes|racha|plan|Tienes|anillos/i.test(await page.locator('.page').innerText())) fallas.push(`${s} ${ancho}: no cargó la sección`)
     if (inv.desborde.length) fallas.push(`${s} ${ancho}: se sale ${inv.desborde.join(', ')}`)
     ;(informe[s] ??= {})[ancho] = inv
     await page.screenshot({ path: join(out, `${s}-${ancho}.png`), fullPage: true })
@@ -118,7 +120,7 @@ for (const [s, por] of Object.entries(informe)) {
   if (i.blur.length) console.log(`   blur: ${i.blur.join(', ')}`)
   if (i.borde1.length) console.log(`   borde1: ${i.borde1.join(', ')}`)
 }
-for (const ancho of [390, 320]) {
+for (const ancho of ANCHOS) {
   const p = Object.entries(informe).map(([s, por]) => [s, por[ancho]?.portada]).filter(([, x]) => x)
   if (!p.length) continue
   console.log(`-- portadas a ${ancho}: ${p.map(([s, x]) => `${s} ${x.arriba}+${x.alto - x.arriba}px ${x.renglones}r ${x.datos}d`).join(' | ')}`)

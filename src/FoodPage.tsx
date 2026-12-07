@@ -10,6 +10,7 @@ import { BroteArt } from './BroteArt'
 import { Cabecera, Puntos } from './ui'
 import { borrarFotoComida, fotoComida, prepararFoto } from './lib/fotosComida'
 import { GRUPO_NOMBRE, gruposComida, serieComida, statsComida } from './lib/comidaStats'
+import { frasesDe } from './lib/companion'
 
 type Commit = (update: (d: AppData) => AppData) => void
 type Props = { data: AppData; commit: Commit; onMessage: (t: string, undo?: () => void) => void }
@@ -227,7 +228,7 @@ export function FoodPage({ data, commit, onMessage }: Props) {
         { label: 'Comidas', valor: slotsHoy, unidad: 'de 4 tiempos', pct: slotsHoy / 4 * 100, bien: slotsHoy >= 4 },
         { label: 'Fruta y verdura', valor: t.produce, unidad: 'de 5 porciones', pct: t.produce / 5 * 100, bien: t.produce >= 5 },
       ]}
-      aside={<BroteArt mood={t.meals ? 'feliz' : 'animo'} size={104} />} />
+      aside={<BroteArt mood={t.meals ? 'feliz' : 'animo'} size={104} />} frases={frasesDe('Comida', data)} />
 
     <div className="d-comida-acciones focus-cta">
       <button type="button" className="d-btn white d-comida-foto" aria-label="Con foto" onClick={() => archivo.current?.click()}><DuoIcon name="camara" size={26} /></button>

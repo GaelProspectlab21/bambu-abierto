@@ -15,6 +15,7 @@ import { varaOf, type Anchors } from './lib/vara'
 import { plural } from './lib/text'
 import { votesOn } from './lib/identity'
 import { proteinMealsOn } from './lib/nutrition'
+import { frasesDe } from './lib/companion'
 
 type Commit = (update: (d: AppData) => AppData) => void
 
@@ -123,7 +124,7 @@ export function NightPage({ data, commit, onMessage, go }: { data: AppData; comm
         { label: 'Diste', valor: vara.given === null ? 'falta' : `${given}%`, unidad: vara.given === null ? 'contesta abajo' : given >= capacity ? 'lo que había' : 'de lo que había', bien: vara.given !== null && given >= capacity },
         { label: 'Noches', valor: noches, unidad: noches === 1 ? 'seguida' : 'seguidas', bien: noches >= 3 },
       ]}
-      aside={<BroteArt mood="sueno" size={104} />} />
+      aside={<BroteArt mood="sueno" size={104} />} frases={frasesDe('Noche', data)} />
     {/* v14: la Noche es una reflexión de 3 minutos (voto de Gael). Arriba solo lo que se contesta hoy;
         el cuerpo, los hábitos y los números quedan plegados con su resumen. Nada se quitó. */}
     {row?.capacity === undefined && <>

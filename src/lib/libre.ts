@@ -1,7 +1,7 @@
 import type { AppData, RoutineKind, TrainingSet } from './model'
 import { CATALOG, planOf } from './rutina'
 import { esCamara } from './conteo'
-import { porDatos } from './memo'
+import { porDatos, seriesDeEjercicio, seriesDel } from './memo'
 
 export type Exercise = { name: string; kind: RoutineKind; group: string; target: number }
 export type ExRecord = { name: string; kind: 'reps' | 'seconds'; best: number; bestDay: string; total: number; sets: number; days: number; last: string }
@@ -33,9 +33,12 @@ const listaEjercicios = porDatos((data: AppData): Exercise[] => {
 })
 
 export function records(data: AppData, before?: string, soloCamara = false): Map<string, ExRecord> {
+  return juntar(data.sets, before, soloCamara)
+}
+function juntar(sets: readonly TrainingSet[], before?: string, soloCamara = false): Map<string, ExRecord> {
   const out = new Map<string, ExRecord>()
   const dayset = new Map<string, Set<string>>()
-  for (const s of data.sets) {
+  for (const s of sets) {
     if (!counts(s) || (before && s.day >= before) || (soloCamara && !esNotaCamara(s.note))) continue
     const v = valueOf(s)
     const r = out.get(s.exercise)
@@ -58,25 +61,42 @@ export type Challenge = { name: string; kind: 'reps' | 'seconds'; target: number
 export const weeklyChallenge = porDatos(retoDeLaSemana)
 function retoDeLaSemana(data: AppData, today: string): Challenge | null {
   const week = mondayOf(today)
-  const from = shift(week, -28)
+  // 6-dic: por índice (las 4 semanas día por día y luego solo las series de ESE ejercicio), no recorriendo todo el
+  // año tres veces por cada semana del historial. Mismo resultado: checks/xp-equivalencia.cjs.
   const freq = new Map<string, number>()
-  data.sets.filter(s => counts(s) && s.day >= from && s.day < week && esCamara(s.exercise)).forEach(s => freq.set(s.exercise, (freq.get(s.exercise) ?? 0) + 1))
+  for (const d of cuatroSemanasAntes(week)) seriesDel(data, d).forEach(s => { if (counts(s) && esCamara(s.exercise)) freq.set(s.exercise, (freq.get(s.exercise) ?? 0) + 1) })
   const name = [...freq.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0]
   if (!name) return null
-  const prev = records(data, week).get(name)
+  const mias = seriesDeEjercicio(data, name)
+  const prev = juntar(mias, week).get(name)
   if (!prev) return null
-  const cam = records(data, week, true).get(name)
+  const cam = juntar(mias, week, true).get(name)
   const base = CATALOG.find(c => c[0] === name)?.[2] || (prev.kind === 'seconds' ? 30 : 10)
   const target = !cam ? base : cam.kind === 'seconds' ? cam.best + 5 : cam.best + (cam.best >= 20 ? 2 : 1)
-  const thisWeek = data.sets.filter(s => conCamaraSet(s) && s.exercise === name && s.day >= week && s.day <= today).sort((a, b) => a.day.localeCompare(b.day) || a.at - b.at)
+  const thisWeek = mias.filter(s => conCamaraSet(s) && s.day >= week && s.day <= today).sort((a, b) => a.day.localeCompare(b.day) || a.at - b.at)
   const hit = thisWeek.find(s => valueOf(s) >= target)
   return { name, kind: prev.kind, target, week, best: thisWeek.reduce((m, s) => Math.max(m, valueOf(s)), 0), doneDay: hit ? hit.day : null }
 }
 
 // El reto (ejercicio, meta y primer día que se cumplió) es el mismo toda la semana: se calcula una vez con la
 // semana completa. doneDay es el PRIMER día que se cumplió, así que coincide con calcularlo hasta `day`.
+// El domingo de cada día y los 28 días antes de cada lunes dependen solo de la fecha: se calculan una vez (el XP los
+// pide para cada día del historial y cada cálculo arma un Date).
+const domingos = new Map<string, string>()
+function domingoDe(day: string): string {
+  let d = domingos.get(day)
+  if (d === undefined) { d = shift(mondayOf(day), 6); domingos.set(day, d) }
+  return d
+}
+const ventanas = new Map<string, string[]>()
+function cuatroSemanasAntes(week: string): string[] {
+  let dias = ventanas.get(week)
+  if (!dias) { dias = []; for (let d = shift(week, -28); d < week; d = shift(d, 1)) dias.push(d); ventanas.set(week, dias) }
+  return dias
+}
+
 export function challengeXpOn(data: AppData, day: string): number {
-  const c = weeklyChallenge(data, shift(mondayOf(day), 6))
+  const c = weeklyChallenge(data, domingoDe(day))
   return c && c.doneDay === day ? CHALLENGE_XP : 0
 }
 

@@ -35,3 +35,18 @@ export function seriesDel(data: { sets: readonly TrainingSet[] }, day: string): 
   }
   return porDia.get(day) ?? NINGUNA
 }
+
+const porEjercicio = new WeakMap<readonly TrainingSet[], Map<string, TrainingSet[]>>()
+/**
+ * Las series de un ejercicio (6-dic). El reto de la semana se calcula para cada semana del historial (lo pide el
+ * XP) y miraba récords de TODOS los ejercicios para quedarse con uno. Mismo orden que data.sets. Solo lectura.
+ */
+export function seriesDeEjercicio(data: { sets: readonly TrainingSet[] }, name: string): readonly TrainingSet[] {
+  let porNombre = porEjercicio.get(data.sets)
+  if (!porNombre) {
+    porNombre = new Map()
+    for (const s of data.sets) { const l = porNombre.get(s.exercise); if (l) l.push(s); else porNombre.set(s.exercise, [s]) }
+    porEjercicio.set(data.sets, porNombre)
+  }
+  return porNombre.get(name) ?? NINGUNA
+}

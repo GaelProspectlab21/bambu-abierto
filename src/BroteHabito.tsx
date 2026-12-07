@@ -15,17 +15,20 @@ type Commit = (update: (d: AppData) => AppData) => void
  * función existía y nadie la veía. En Hoy es una línea, como la invitación de Oro; el detalle se
  * abre en una hoja para no cargar la pantalla principal.
  */
-export function BroteHabito({ data, commit, onMessage }: { data: AppData; commit: Commit; onMessage: (text: string, undo?: () => void) => void }) {
+export function BroteHabito({ data, commit, onMessage, globo = false }: { data: AppData; commit: Commit; onMessage: (text: string, undo?: () => void) => void; globo?: boolean }) {
   const [open, setOpen] = useState(false)
   const advice = habitAdvice(data, (h, day) => habitOn(data, h, day))
   if (!advice) return null
   const pct = Math.round(advice.adherence * 100)
+  // 6-dic: en Hoy lo dice Brote dentro de su globo (una línea con su botón), no una tarjeta que tapa el camino.
   return <>
-    <button type="button" className="d-brote-invite" onClick={() => { haptic(10); setOpen(true) }}>
+    {globo ? <button type="button" className="d-dice-extra" onClick={() => { haptic(10); setOpen(true) }}>
+      <span>{advice.kind === 'add' ? 'Tengo un hábito para ti.' : 'Antes de sumar, afianza uno.'}</span><b>Ver</b>
+    </button> : <button type="button" className="d-brote-invite" onClick={() => { haptic(10); setOpen(true) }}>
       <BroteArt mood={advice.kind === 'add' ? 'orgulloso' : 'animo'} size={44} />
       <span>{advice.kind === 'add' ? <><b>Tengo un hábito para ti.</b> Uno solo, de dos minutos.</> : <><b>Antes de sumar, afianza uno.</b> Te digo cuál.</>}</span>
       <i aria-hidden="true">Ver</i>
-    </button>
+    </button>}
     {open && advice.kind === 'add' && <Sheet title="Un hábito nuevo" onClose={() => setOpen(false)}>
       <div className="brote-habito">
         <p className="d-hint left">Cada dos semanas reviso cómo vas. Cumpliste {pct}% de tus hábitos: ya puedes con uno más.</p>
