@@ -11,6 +11,7 @@ const HOY = '2026-11-28'
 const server = await createServer({ configFile: false, envDir: false, envPrefix: 'BAMBU_AUDIT_UNUSED_', plugins: [react()], server: { host: '127.0.0.1', port: 5191, strictPort: true }, define: { 'import.meta.env.VITE_SUPABASE_URL': 'undefined', 'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': 'undefined' } })
 await server.listen()
 const browser = await webkit.launch()
+let malo = false
 try {
   for (const [caso, pct] of [['sumar', 1], ['afianzar', 0.6]]) for (const [nombre, dev] of [['se-320', { ...devices['iPhone SE'], viewport: { width: 320, height: 568 } }], ['390', devices['iPhone 13']]]) {
     const ctx = await browser.newContext({ ...dev, reducedMotion: 'reduce' })
@@ -35,8 +36,9 @@ try {
       localStorage.setItem('bambu.legacy-owner.v1', 'local')
     }, [HOY, pct])
     await page.goto('http://127.0.0.1:5191/?ir=hoy'); await page.waitForTimeout(1500); await page.keyboard.press('Escape')
-    const inv = page.locator('.d-brote-invite')
-    if (!await inv.count()) { console.log(`== ${caso} ${nombre}: SIN TARJETA`); await ctx.close(); continue }
+    // 6-dic: con un "Te toca" la invitación vive dentro del globo de Brote (.d-dice-extra); si no, es la tarjeta suelta.
+    const inv = page.locator('.d-brote-invite, .d-dice-extra').first()
+    if (!await inv.count()) { console.log(`== ${caso} ${nombre}: SIN TARJETA`); malo = true; await ctx.close(); continue }
     await inv.scrollIntoViewIfNeeded(); await page.waitForTimeout(200)
     const r = await inv.boundingBox()
     console.log(`== ${caso} ${nombre}: tarjeta ${Math.round(r.width)}x${Math.round(r.height)} en x ${Math.round(r.x)}`)
@@ -45,7 +47,10 @@ try {
     const hoja = page.locator('.d-scrim').last()
     const malos = await page.evaluate(() => { const W = innerWidth; return [...document.querySelectorAll('.d-scrim *')].filter(el => { const b = el.getBoundingClientRect(); return b.width && (b.right > W + 1 || b.left < -1) }).map(el => el.className).slice(0, 5) })
     console.log('   hoja:', (await hoja.innerText()).replace(/\n+/g, ' | ').slice(0, 300), malos.length ? `FUERA ${malos}` : 'nada fuera')
+    if (malos.length) malo = true
     await page.screenshot({ path: `${out}/brote-${caso}-${nombre}-hoja.png` })
     await ctx.close()
   }
 } finally { await browser.close(); await server.close() }
+if (malo) { console.log('FALLA: falta la invitación de Brote o algo se sale de la hoja.'); process.exit(1) }
+console.log('Invitación de hábito de Brote limpia.')

@@ -887,6 +887,29 @@ button.fin-fila:not(.fin-cuenta) { grid-template-columns: minmax(0, 1fr) auto; }
 /* Las cifras que no miden avance dejan su lugar vacío: así todas las portadas miden lo mismo. */
 .cab-pista.vacia { visibility: hidden; }
 
+/* 6-dic-2026 · PORTADA TEÑIDA: cada sección se reconoce por su color sin dejar la noche. El fondo es su color al 16 %
+   sobre el fondo de la página, el borde, el labio, la raya y las barras van en su labio, y el letrero en su color.
+   Lectura no entra (es brasa: la racha) ni el rojo urgente; las dos son tono propio, no sección. */
+.page[data-seccion="Hoy"] { --sec: var(--d-t1); --sec-lip: var(--d-t1-lip); }
+.page[data-seccion="Entrenar"] { --sec: var(--d-t3); --sec-lip: var(--d-t3-lip); }
+.page[data-seccion="Tareas"] { --sec: var(--d-t5); --sec-lip: var(--d-t5-lip); }
+.page[data-seccion="Comida"] { --sec: var(--d-t7); --sec-lip: var(--d-t7-lip); }
+.page[data-seccion="Finanzas"] { --sec: var(--d-t2); --sec-lip: var(--d-t2-lip); }
+.page[data-seccion="Noche"] { --sec: var(--d-m4); --sec-lip: var(--d-m7); }
+.page[data-seccion="Historial"] { --sec: var(--d-t8); --sec-lip: var(--d-t8-lip); }
+.page[data-seccion="Amigos"] { --sec: var(--d-t9); --sec-lip: var(--d-t9-lip); }
+.page[data-seccion="Ajustes"] { --sec: var(--d-t4); --sec-lip: var(--d-t4-lip); }
+.page[data-seccion] .d-hero.cabecera.campo { background: color-mix(in srgb, var(--sec, var(--d-green)) 16%, var(--d-page)); border-color: var(--sec-lip, var(--d-green-lip)); box-shadow: 0 6px 0 var(--sec-lip, var(--d-green-lip)); }
+.page[data-seccion] .d-hero.cabecera.campo .d-hero-text p { color: var(--sec, var(--d-green-ink)); }
+.page[data-seccion] .d-hero.cabecera.campo .cab-datos,
+.page[data-seccion] .d-hero.cabecera.campo .d-anillos-ley.detalle { border-top-color: var(--sec-lip, var(--d-green-lip)); }
+.page[data-seccion] .d-hero.cabecera.campo .cab-pista > i { background: var(--sec, var(--d-green)); }
+.page[data-seccion] .d-hero.cabecera.campo .cab-datos > .bien dd b { color: var(--sec, var(--d-green-ink)); }
+/* Caña viva no usa bordes de 1 px: lo que quedaba de las capas viejas (días de Lectura, plan, lecturas y tablas). */
+.plan-row, .band-day { border-width: 2px; }
+.reading-row { border-bottom: 2px solid var(--d-line); }
+.wc-table th, .wc-table td, .d-chart-table th, .d-chart-table td, .d-rec-table td { border-bottom: 2px solid var(--d-line); }
+
 /* ── AMIGOS que compiten (5-dic-2026 tarde) ─────────────────────────────────────────
    Podio de tres escalones, puntos de hoy, chocar los cinco y reto. Todo en los mismos átomos:
    el dorado es del primer lugar (se gana), el verde es lo tuyo. */
