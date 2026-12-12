@@ -110,12 +110,12 @@
 .fb-title { margin: 0; font-size: 22px; font-weight: 900; color: var(--d-ink); }
 .fb-label { font-size: 14px; font-weight: 900; color: var(--d-green-ink); }
 .fb-tasks, .fb-check { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.fb-tasks button, .fb-check button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 10px 14px; border: 2px solid var(--d-line); border-radius: 14px; background: var(--d-soft); color: var(--d-ink); font: inherit; font-weight: 800; text-align: left; cursor: pointer; }
-.fb-tasks button span, .fb-check button span { min-width: 0; overflow-wrap: anywhere; }
-.fb-tasks button i, .fb-check button i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--d-line-2); border-radius: 8px; font-style: normal; font-weight: 900; color: var(--d-page); }
-.fb-tasks button.on, .fb-check button.on { border-color: var(--d-green); background: var(--d-green-light); }
-.fb-tasks button.on i, .fb-check button.on i { background: var(--d-green); border-color: var(--d-green); }
-.fb-check button.on span { color: var(--d-dim); text-decoration: line-through; }
+.fb-pick { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 10px 14px; border: 2px solid var(--d-line); border-radius: 14px; background: var(--d-soft); color: var(--d-ink); font: inherit; font-weight: 800; text-align: left; cursor: pointer; }
+.fb-pick span { min-width: 0; overflow-wrap: anywhere; }
+.fb-pick i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--d-line-2); border-radius: 8px; font-style: normal; font-weight: 900; color: var(--d-page); }
+.fb-pick.on { border-color: var(--d-green); background: var(--d-green-light); }
+.fb-pick.on i { background: var(--d-green); border-color: var(--d-green); }
+.fb-check .fb-pick.on span { color: var(--d-dim); text-decoration: line-through; }
 .fb-loose { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--d-green-light); font-weight: 800; }
 .fb-add { display: flex; gap: 8px; }
 .fb-add .d-input { flex: 1; min-width: 0; }
@@ -292,10 +292,10 @@
 .d-tasks.eligiendo .d-task { outline: 2px dashed var(--d-gold-lip); outline-offset: -2px; border-radius: 14px; }
 .d-tasks li.sapo .d-task-text b { color: var(--d-gold); }
 .d-box.sapo-box, .d-box.sapo-pick { display: grid; place-items: center; border-color: var(--d-gold-lip); }
-.fb-tasks button span { display: grid; gap: 2px; }
-.fb-tasks button small { color: var(--d-faint); font-size: 12px; font-weight: 800; }
-.fb-tasks button.sapo { border-color: var(--d-gold-lip); }
-.fb-tasks button.sapo small { color: var(--d-gold); }
+.fb-tasks .fb-pick span { display: grid; gap: 2px; }
+.fb-tasks .fb-pick small { color: var(--d-faint); font-size: 12px; font-weight: 800; }
+.fb-tasks .fb-pick.sapo { border-color: var(--d-gold-lip); }
+.fb-tasks .fb-pick.sapo small { color: var(--d-gold); }
 .fb-tasks.later { margin-top: 8px; }
 
 /* v11.2: tablero de la semana. En el iPhone, días uno debajo de otro; en la laptop, cuadrícula. */
@@ -506,8 +506,6 @@
 .dia-extra .d-btn.on { border-color: var(--d-green); color: var(--d-green-ink); }
 .dia-cal, .dia-repite { position: relative; overflow: hidden; }
 .dia-cal input, .dia-repite select { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 16px; }
-.d-tasks li:has(.dia-mover-panel) { flex-wrap: wrap; }
-.dia-mover-panel { flex: 1 0 100%; padding: 6px 2px 2px; min-width: 0; }
 .dia-mover.on { color: var(--d-green-ink); }
 /* v13 Tareas: el texto manda. Se parte por palabras, nunca a media palabra; un solo botón de opciones por fila. */
 .d-task-text { overflow-wrap: break-word; }
@@ -958,8 +956,6 @@ button.fin-fila:not(.fin-cuenta) { grid-template-columns: minmax(0, 1fr) auto; }
 
 /* ── 5-dic-2026 tarde · Comida a tu medida y tareas que se corrigen ── */
 .food-tuyo { display: inline-block; margin-left: 8px; padding: 1px 8px; border: 2px solid var(--d-gold-lip); border-radius: 999px; font-style: normal; font-size: 11px; font-weight: 900; color: var(--d-gold); vertical-align: 2px; }
-.tarea-renombrar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-bottom: 10px; }
-.tarea-renombrar .d-input { min-width: 0; }
 
 /* 5-dic-2026 · La pestaña elegida del registro de comida iba con contorno azul (duo.css): el azul salió de botones y chips en v10.3. */
 .food-sheet .food-tabs button.on { box-shadow: inset 0 0 0 2px var(--d-green); color: var(--d-green-ink); }
@@ -993,3 +989,58 @@ button.fin-fila:not(.fin-cuenta) { grid-template-columns: minmax(0, 1fr) auto; }
 .hab-reloj > span:first-child { text-align: center; text-wrap: balance; }
 .hab-reloj .hab-unidad { margin-top: -4px; color: var(--d-dim); font-weight: 800; }
 .hab-reloj .d-btn { width: 100%; }
+
+/* 11-dic-2026 · Notas, pasos y copiar en las tareas (TareaDetalle.tsx). Nada se mueve ni suena: también vive
+   dentro del bloque de enfoque. La marca va bajo la fila (no al lado): a 320 px otro botón al lado parte el texto. */
+.d-tasks { --nota-sangria: 60px; }
+.d-tasks li:has(> .tarea-nota) { flex-wrap: wrap; }
+.tarea-nota { flex: 1 0 100%; min-width: 0; }
+/* index.css trae "details li { margin: 16px 0 }": dentro del cajón y de los pasos abría huecos de 32 px. */
+.tarea-nota li, .fb-lista li { margin: 0; line-height: inherit; }
+.tarea-nota > summary { display: flex; align-items: center; gap: 6px; width: max-content; max-width: calc(100% - var(--nota-sangria, 0px)); min-height: 36px; margin: -10px 0 2px var(--nota-sangria, 0px); padding: 4px 10px 4px 6px; border-radius: 10px; color: var(--d-dim); font-size: 13px; font-weight: 800; list-style: none; cursor: pointer; }
+.tarea-nota > summary::-webkit-details-marker { display: none; }
+.tarea-nota[open] > summary { color: var(--d-green-ink); }
+.tarea-ico { flex: none; width: 18px; height: 18px; }
+.tarea-flecha { flex: none; width: 14px; height: 14px; }
+.tarea-nota[open] > summary .tarea-flecha, .fb-lista[open] > summary .tarea-flecha, .fb-resto[open] > summary .tarea-flecha { transform: rotate(180deg); }
+.tarea-nota-cuerpo { display: grid; gap: 8px; margin: 0 4px 8px var(--nota-sangria, 0px); padding: 4px 0 4px 12px; border-left: 2px solid var(--d-line-2); }
+.tarea-nota-texto { margin: 0; color: var(--d-ink); font-size: 15px; font-weight: 600; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+.tarea-nota-texto a { color: var(--d-green-ink); font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
+ul.tarea-pasos { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+ul.tarea-pasos > li { display: flex; align-items: center; gap: 4px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.tarea-pasos label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--d-ink); font-size: 15px; font-weight: 700; overflow-wrap: anywhere; cursor: pointer; }
+.tarea-pasos input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--d-green); }
+.tarea-pasos li.on span { color: var(--d-faint); text-decoration: line-through; }
+.tarea-editar { justify-self: start; min-height: 44px; padding: 0; }
+.tarea-copiar { width: 44px; height: 44px; color: var(--d-dim); }
+.tarea-copiar .tarea-ico { width: 22px; height: 22px; }
+.tarea-copiar.on, .tarea-copiar-ancho.on { color: var(--d-green-ink); }
+.tarea-copiar-ancho { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+/* La hoja de la tarea */
+.d-scrim.quieta, .d-scrim.quieta .d-sheet { animation: none; }
+/* minmax(0, 1fr): un link largo en una sola línea ensanchaba toda la hoja más allá de la pantalla. */
+.tarea-detalle { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
+.tarea-detalle .fb-label { margin-top: 6px; }
+.tarea-titulo, .tarea-nota-campo { display: block; padding: 12px 16px; resize: none; overflow: hidden; line-height: 1.4; font-family: inherit; }
+.tarea-titulo { font-size: 18px; font-weight: 800; }
+.tarea-nota-campo { min-height: 104px; font-size: 16px; font-weight: 600; }
+.tarea-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.tarea-links .d-btn { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; text-decoration: none; }
+.tarea-links .d-btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tarea-detalle .tarea-acciones { margin-top: 8px; }
+/* Bloque de enfoque: cada tarea con su botón de copiar al lado y su nota abajo. */
+.fb-tarea { --nota-sangria: 54px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; }
+.fb-tarea > .fb-pick { flex: 1; min-width: 0; }
+.fb-tarea > .tarea-nota > summary { margin-top: 0; }
+/* El cajón "Mi lista" con el reloj corriendo: cerrado por default, sin números que laten. */
+/* details.fb-lista: una regla vieja ([data-theme="dark"] details) le quitaba el fondo de tarjeta. */
+details.fb-lista { display: block; padding: 0; background: var(--d-bg); }
+.fb-lista > summary, .fb-resto > summary { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; }
+.fb-lista > summary::-webkit-details-marker, .fb-resto > summary::-webkit-details-marker { display: none; }
+.fb-lista > summary { min-height: 58px; padding: 0 16px; color: var(--d-ink); font-size: 17px; font-weight: 900; }
+.fb-lista > summary small { margin-left: auto; color: var(--d-faint); font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fb-lista-cuerpo { display: grid; gap: 12px; padding: 0 12px 16px; }
+.fb-tarea > .fb-pick { padding: 10px 12px; gap: 10px; }
+.fb-resto > summary { min-height: 44px; color: var(--d-dim); font-size: 15px; font-weight: 800; }
+.fb-resto > .fb-check { margin-top: 4px; }
+.fb-run .fb-sonido { padding: 0 4px; }

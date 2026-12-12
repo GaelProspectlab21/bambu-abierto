@@ -60,8 +60,9 @@ try {
       ['hoy', async () => {}],
       ['todas', async () => { await page.getByRole('tab', { name: 'Todas' }).click() }],
       ['opciones', async () => { await page.getByRole('button', { name: 'Opciones de Mantenimiento del acuario' }).click() }],
-      ['opciones-atrasada', async () => { await page.getByRole('tab', { name: 'Hoy' }).click(); await page.getByRole('button', { name: 'Opciones de Llamar a mi abuela' }).click() }],
-      ['semana', async () => { await page.getByRole('tab', { name: 'Semana' }).click() }],
+      // 11-dic: los tres puntos abren la hoja de la tarea (antes un panel dentro de la lista): se cierra entre pasos.
+      ['opciones-atrasada', async () => { await page.locator('.d-scrim .d-sheet-head .d-x').click(); await page.getByRole('tab', { name: 'Hoy' }).click(); await page.getByRole('button', { name: 'Opciones de Llamar a mi abuela' }).click() }],
+      ['semana', async () => { await page.locator('.d-scrim .d-sheet-head .d-x').click(); await page.getByRole('tab', { name: 'Semana' }).click() }],
     ]
     for (const [paso, hacer] of pasos) {
       await hacer(); await page.waitForTimeout(400)

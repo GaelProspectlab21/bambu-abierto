@@ -29,6 +29,7 @@ import { ofrecerOro, oroDe, type Ring } from './lib/oro'
 import { OroInvite, OroSheet } from './Oro'
 import { BroteHabito } from './BroteHabito'
 import { BroteGlobo, BroteToca, useBroteHoy } from './BroteHoy'
+import { NotaPlegable, TareaDetalle } from './TareaDetalle'
 import { openStretch, planEstiramiento, stretchedOn, stretchSlot, totalSeconds, type StretchWhen } from './lib/stretch'
 
 type Commit = (update: (d: AppData) => AppData) => void
@@ -154,6 +155,7 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
   const [daily, setDaily] = useState(false)
   const [verAnillos, setVerAnillos] = useState(false)
   const [edit, setEdit] = useState(false)
+  const [editando, setEditando] = useState<string | null>(null)
   const live = !!data.activeReading
   const now = useNow(live, 1000)
   const xpToday = xpOn(data, today)
@@ -298,6 +300,8 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
             <span className="d-task-text"><b>{it.label}</b><small>{it.kind === 'habit' ? 'Diario' : 'Solo hoy'}{it.auto ? ' · se marcó solo' : ''}</small></span>
           </button>
           {edit && <button type="button" className="d-x small" aria-label={`Quitar ${it.label}`} onClick={() => removeItem(it)}>×</button>}
+          {/* 11-dic: la nota que te dejaron se ve el día que toca, aquí mismo. */}
+          {it.kind === 'task' && (() => { const t = data.tasks.find(x => x.id === it.id); return t ? <NotaPlegable tarea={t} commit={commit} onEditar={() => setEditando(t.id)} /> : null })()}
         </li>)}
         {!items.length && <li className="d-empty">Tu lista está vacía. Agrega algo abajo.</li>}
       </ul>
@@ -310,6 +314,7 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
         <button type="submit" className="d-btn green wide" disabled={!text.trim()}>Agregar</button>
       </form>
     </Sheet>}
+    {editando && <TareaDetalle id={editando} data={data} commit={commit} today={today} onClose={() => setEditando(null)} />}
     {sheet === 'walk' && <CardioSheet data={data} commit={commit} onClose={() => setSheet(null)} onMessage={onMessage} />}
     {sheet === 'manana' && <MorningSheet data={data} commit={commit} onClose={() => setSheet(null)} />}
     {(sheet === 'read' || sheet === 'bible') && <ReadSheet data={data} commit={commit} biblia={sheet === 'bible'} onClose={() => setSheet(null)} onMessage={onMessage} />}

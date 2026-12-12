@@ -3761,3 +3761,47 @@ async function otrasLigasChecks() {
   assert.match(hs, /plan\.segundos[\s\S]*<Practica iv=[\s\S]*<Series plan=/, 'aguantar va con reloj; repeticiones, por series')
   ok('habilidades: imagen en cada paso, práctica según la meta, brincar de paso e historial')
 }
+
+// 11-dic: notas, pasos y copiar. Una sesión de Claudio le dejó a Gael una tarea con nota que nunca vio: Bambú la
+// guardaba y no la enseñaba. Toda pantalla con tareas enseña la nota, se edita sin romper la sincronización y se copia.
+{
+  const N = moduleOf('notaTarea'), R = moduleOf('records')
+  const base = { id: 'a', text: 'Revisar doc', status: 'pending', minutes: 25, level: null, updatedAt: 1, notes: '', project: '', subtasks: [] }
+  const d0 = { ...EMPTY_DATA, tasks: [base, { ...base, id: 'b' }] }
+  const d1 = N.editarTarea(d0, 'a', { notes: 'Abre el doc  \n' }, 50)
+  assert.equal(d1.tasks[0].notes, 'Abre el doc')
+  assert.equal(d1.tasks[0].updatedAt, 50, 'updatedAt nuevo: gana en la otra compu')
+  assert.notEqual(d1.tasks[0], d0.tasks[0], 'objeto nuevo: diffRecords lo sube')
+  assert.equal(d1.tasks[1], d0.tasks[1], 'las demás tareas no se tocan')
+  assert.equal(N.editarTarea(d1, 'a', { notes: 'Abre el doc' }, 60), d1, 'sin cambio no se escribe nada')
+  assert.equal(N.editarTarea(d1, 'a', { text: '   ' }, 70), d1, 'un título vacío no se guarda')
+  // Ida y vuelta: lo que sube un teléfono (diffRecords) es lo que aplica la compu (applyRecords).
+  const filas = R.diffRecords(d0, d1, 50)
+  assert.deepEqual(filas.map(f => `${f.collection}/${f.id}`), ['task/a'])
+  assert.equal(R.applyRecords(d0, filas).tasks.find(t => t.id === 'a').notes, 'Abre el doc', 'la nota llega a la otra compu')
+  let p = N.agregarPaso(d1, 'a', 'Leer sección 2', 80, 'p1')
+  p = N.agregarPaso(p, 'a', 'Mandar dudas', 81, 'p2')
+  p = N.alternarPaso(p, 'a', 'p1', 82)
+  assert.equal(N.agregarPaso(p, 'a', '   ', 83), p, 'un paso vacío no se agrega')
+  assert.equal(N.marcaDe(p.tasks[0]), 'Nota · 1 de 2 pasos')
+  assert.equal(N.marcaDe(base), null, 'sin nota ni pasos no hay marca')
+  assert.equal(N.marcaDe({ notes: '  ', subtasks: [{ id: 'x', text: 'y', done: false }] }), '0 de 1 paso')
+  assert.equal(R.applyRecords(d0, R.diffRecords(d0, p, 90)).tasks[0].subtasks.length, 2, 'los pasos también viajan')
+  assert.equal(N.quitarPaso(p, 'a', 'p2', 84).tasks[0].subtasks.length, 1)
+  assert.equal(N.textoParaCopiar(p.tasks[0]), 'Revisar doc\n\nAbre el doc\n\n- [x] Leer sección 2\n- [ ] Mandar dudas')
+  assert.equal(N.textoParaCopiar(base), 'Revisar doc')
+  assert.equal(N.archivarTarea(d0, 'a', 5).tasks[0].status, 'archived', 'borrar archiva: el borrado también viaja')
+  const nota = 'Link: https://example.com/doc?tab=2. Y www.bambu.mx, nunca javascript:alert(1) (ver https://es.wikipedia.org/wiki/Bambú_(planta)).'
+  const tz = N.trozosDeNota(nota)
+  assert.deepEqual(tz.filter(t => t.url).map(t => t.url), ['https://example.com/doc?tab=2', 'https://www.bambu.mx', 'https://es.wikipedia.org/wiki/Bambú_(planta)'])
+  assert.equal(tz.map(t => t.texto).join(''), nota, 'partir en links no pierde ni una letra')
+  const src = f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')
+  for (const f of ['TareasSimple.tsx', 'HoyLista.tsx', 'FocusSimple.tsx']) assert.match(src(f), /<NotaPlegable /, `${f} enseña la nota`)
+  assert.match(src('TareaDetalle.tsx'), /<details className="tarea-nota">/, 'la nota viene cerrada')
+  const run = src('FocusSimple.tsx').split('function Running')[1].split('function Closing')[0]
+  assert.match(run, /<details className="d-card fb-card fb-lista">/, 'con el reloj corriendo, tu lista va en un cajón cerrado')
+  assert.match(run, /<BotonCopiar /, 'copiar con el reloj corriendo')
+  assert.match(src('FocusSimple.tsx').split('function Running')[0], /<BotonCopiar /, 'copiar al elegir')
+  assert.doesNotMatch(run, /reward\(|playSound\(/, 'con el reloj corriendo, palomear no festeja ni suena')
+  ok('tareas: nota y pasos se editan, viajan a la otra compu, se copian con links tocables y el foco tiene su cajón quieto')
+}

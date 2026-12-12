@@ -137,8 +137,9 @@ for (const ancho of [390, 320]) {
   const sub = await page.locator('.cabecera .d-hero-text span').first().textContent()
   if (!/atrasada/.test(sub ?? '')) falla(`tareas ${ancho}: la portada no avisa la atrasada (${sub})`)
   await page.getByRole('button', { name: 'Opciones de Exposicion de ciencias' }).click(); await page.waitForTimeout(300)
-  await page.locator('.tarea-renombrar input').fill('Exposición de ciencias: el sistema solar')
-  await page.locator('.tarea-renombrar button').click(); await page.waitForTimeout(300)
+  // 11-dic: se renombra en el título de la hoja de la tarea y se guarda al cerrarla.
+  await page.locator('.tarea-titulo').fill('Exposición de ciencias: el sistema solar')
+  await page.locator('.d-scrim .d-sheet-head .d-x').click(); await page.waitForTimeout(300)
   if (!(await page.getByText('Exposición de ciencias: el sistema solar').count())) falla(`tareas ${ancho}: no se renombró`)
   await foto('tareas-renombrada')
   await ctx.close()
