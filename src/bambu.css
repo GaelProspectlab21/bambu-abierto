@@ -110,12 +110,12 @@
 .fb-title { margin: 0; font-size: 22px; font-weight: 900; color: var(--d-ink); }
 .fb-label { font-size: 14px; font-weight: 900; color: var(--d-green-ink); }
 .fb-tasks, .fb-check { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.fb-tasks button, .fb-check button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 10px 14px; border: 2px solid var(--d-line); border-radius: 14px; background: var(--d-soft); color: var(--d-ink); font: inherit; font-weight: 800; text-align: left; cursor: pointer; }
-.fb-tasks button span, .fb-check button span { min-width: 0; overflow-wrap: anywhere; }
-.fb-tasks button i, .fb-check button i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--d-line-2); border-radius: 8px; font-style: normal; font-weight: 900; color: var(--d-page); }
-.fb-tasks button.on, .fb-check button.on { border-color: var(--d-green); background: var(--d-green-light); }
-.fb-tasks button.on i, .fb-check button.on i { background: var(--d-green); border-color: var(--d-green); }
-.fb-check button.on span { color: var(--d-dim); text-decoration: line-through; }
+.fb-pick { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 10px 14px; border: 2px solid var(--d-line); border-radius: 14px; background: var(--d-soft); color: var(--d-ink); font: inherit; font-weight: 800; text-align: left; cursor: pointer; }
+.fb-pick span { min-width: 0; overflow-wrap: anywhere; }
+.fb-pick i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--d-line-2); border-radius: 8px; font-style: normal; font-weight: 900; color: var(--d-page); }
+.fb-pick.on { border-color: var(--d-green); background: var(--d-green-light); }
+.fb-pick.on i { background: var(--d-green); border-color: var(--d-green); }
+.fb-check .fb-pick.on span { color: var(--d-dim); text-decoration: line-through; }
 .fb-loose { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--d-green-light); font-weight: 800; }
 .fb-add { display: flex; gap: 8px; }
 .fb-add .d-input { flex: 1; min-width: 0; }
@@ -292,10 +292,10 @@
 .d-tasks.eligiendo .d-task { outline: 2px dashed var(--d-gold-lip); outline-offset: -2px; border-radius: 14px; }
 .d-tasks li.sapo .d-task-text b { color: var(--d-gold); }
 .d-box.sapo-box, .d-box.sapo-pick { display: grid; place-items: center; border-color: var(--d-gold-lip); }
-.fb-tasks button span { display: grid; gap: 2px; }
-.fb-tasks button small { color: var(--d-faint); font-size: 12px; font-weight: 800; }
-.fb-tasks button.sapo { border-color: var(--d-gold-lip); }
-.fb-tasks button.sapo small { color: var(--d-gold); }
+.fb-tasks .fb-pick span { display: grid; gap: 2px; }
+.fb-tasks .fb-pick small { color: var(--d-faint); font-size: 12px; font-weight: 800; }
+.fb-tasks .fb-pick.sapo { border-color: var(--d-gold-lip); }
+.fb-tasks .fb-pick.sapo small { color: var(--d-gold); }
 .fb-tasks.later { margin-top: 8px; }
 
 /* v11.2: tablero de la semana. En el iPhone, días uno debajo de otro; en la laptop, cuadrícula. */
@@ -1028,3 +1028,19 @@ ul.tarea-pasos > li { display: flex; align-items: center; gap: 4px; padding: 0; 
 .tarea-links .d-btn { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; text-decoration: none; }
 .tarea-links .d-btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tarea-detalle .tarea-acciones { margin-top: 8px; }
+/* Bloque de enfoque: cada tarea con su botón de copiar al lado y su nota abajo. */
+.fb-tarea { --nota-sangria: 54px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; }
+.fb-tarea > .fb-pick { flex: 1; min-width: 0; }
+.fb-tarea > .tarea-nota > summary { margin-top: 0; }
+/* El cajón "Mi lista" con el reloj corriendo: cerrado por default, sin números que laten. */
+/* details.fb-lista: una regla vieja ([data-theme="dark"] details) le quitaba el fondo de tarjeta. */
+details.fb-lista { display: block; padding: 0; background: var(--d-bg); }
+.fb-lista > summary, .fb-resto > summary { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; }
+.fb-lista > summary::-webkit-details-marker, .fb-resto > summary::-webkit-details-marker { display: none; }
+.fb-lista > summary { min-height: 58px; padding: 0 16px; color: var(--d-ink); font-size: 17px; font-weight: 900; }
+.fb-lista > summary small { margin-left: auto; color: var(--d-faint); font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fb-lista-cuerpo { display: grid; gap: 12px; padding: 0 12px 16px; }
+.fb-tarea > .fb-pick { padding: 10px 12px; gap: 10px; }
+.fb-resto > summary { min-height: 44px; color: var(--d-dim); font-size: 15px; font-weight: 800; }
+.fb-resto > .fb-check { margin-top: 4px; }
+.fb-run .fb-sonido { padding: 0 4px; }

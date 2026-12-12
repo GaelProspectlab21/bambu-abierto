@@ -3796,7 +3796,12 @@ async function otrasLigasChecks() {
   assert.deepEqual(tz.filter(t => t.url).map(t => t.url), ['https://example.com/doc?tab=2', 'https://www.bambu.mx', 'https://es.wikipedia.org/wiki/Bambú_(planta)'])
   assert.equal(tz.map(t => t.texto).join(''), nota, 'partir en links no pierde ni una letra')
   const src = f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')
-  for (const f of ['TareasSimple.tsx', 'HoyLista.tsx']) assert.match(src(f), /<NotaPlegable /, `${f} enseña la nota`)
+  for (const f of ['TareasSimple.tsx', 'HoyLista.tsx', 'FocusSimple.tsx']) assert.match(src(f), /<NotaPlegable /, `${f} enseña la nota`)
   assert.match(src('TareaDetalle.tsx'), /<details className="tarea-nota">/, 'la nota viene cerrada')
-  ok('tareas: nota y pasos se editan, viajan a la otra compu, se copian y los links se tocan')
+  const run = src('FocusSimple.tsx').split('function Running')[1].split('function Closing')[0]
+  assert.match(run, /<details className="d-card fb-card fb-lista">/, 'con el reloj corriendo, tu lista va en un cajón cerrado')
+  assert.match(run, /<BotonCopiar /, 'copiar con el reloj corriendo')
+  assert.match(src('FocusSimple.tsx').split('function Running')[0], /<BotonCopiar /, 'copiar al elegir')
+  assert.doesNotMatch(run, /reward\(|playSound\(/, 'con el reloj corriendo, palomear no festeja ni suena')
+  ok('tareas: nota y pasos se editan, viajan a la otra compu, se copian con links tocables y el foco tiene su cajón quieto')
 }

@@ -1,16 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
-import type { AppData } from './lib/model'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { AppData, Micro } from './lib/model'
 import { dateKey } from './lib/model'
+import type { PersonalTask } from './lib/personal'
 import { PAUSE_REASONS, activeSeconds, counts, hm } from './lib/focusStats'
-import { addItem, closeBlock, startBlock, toggleItem, type Pick } from './lib/bloque'
+import { TASK_ID, addItem, closeBlock, startBlock, toggleItem, type Pick } from './lib/bloque'
 import { BinauralAudio } from './BinauralAudio'
 import { chime, mmss, useNow, useWakeLock } from './ui'
 import { haptic } from './lib/haptic'
 import { reward } from './juice'
 import { playSound } from './lib/sounds'
 import type { Preset } from './FocusPage'
-import { paraBloque } from './lib/tareas'
+import { alternarTarea, esDeHoy, paraBloque } from './lib/tareas'
 import { fmtDay } from './ui'
+import { BotonCopiar, Flecha, NotaPlegable, TareaDetalle } from './TareaDetalle'
 
 type Commit = (update: (d: AppData) => AppData) => void
 type Props = { data: AppData; commit: Commit; onMessage: (text: string, undo?: () => void) => void; preset?: Preset | null; onPresetUsed?: () => void }
@@ -36,12 +38,21 @@ function Setup({ data, commit, preset, onPresetUsed }: Props) {
   const [minutes, setMinutes] = useState(preset?.minutes ?? last?.plannedMinutes ?? 45)
   const [goal, setGoal] = useState('')
   const [level, setLevel] = useState<number | undefined>(undefined)
+  const [editando, setEditando] = useState<string | null>(null)
   useEffect(() => { if (preset) onPresetUsed?.() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const has = (id: string) => picks.some(p => p.id === id)
   const toggle = (id: string, label: string) => setPicks(p => has(id) ? p.filter(x => x.id !== id) : [...p, { id, text: label }])
   function addText() { if (text.trim()) { setPicks(p => [...p, { text: text.trim() }]); setText('') } }
+  // 11-dic: cada tarea con su botón de copiar (en un botón el texto no se selecciona) y su nota abajo, cerrada.
+  const fila = (t: PersonalTask, sub: string) => <div key={t.id} className="fb-tarea">
+    <button type="button" className={`fb-pick ${has(t.id) ? 'on' : ''} ${t.sapo === hoy ? 'sapo' : ''}`} aria-pressed={has(t.id)} onClick={() => toggle(t.id, t.text)}><i aria-hidden="true">{has(t.id) ? '✓' : ''}</i><span>{t.text}<small>{sub}</small></span></button>
+    <BotonCopiar tarea={t} />
+    <NotaPlegable tarea={t} commit={commit} onEditar={() => setEditando(t.id)} />
+  </div>
   function begin() {
-    const all = text.trim() ? [...picks, { text: text.trim() }] : picks
+    // Si la renombraste en la hoja mientras elegías, el bloque lleva el nombre nuevo.
+    const vigentes = picks.map(p => p.id ? { ...p, text: data.tasks.find(t => t.id === p.id)?.text ?? p.text } : p)
+    const all = text.trim() ? [...vigentes, { text: text.trim() }] : vigentes
     if (!all.length) return
     haptic([12, 30, 12])
     playSound('focusStart')
@@ -52,11 +63,11 @@ function Setup({ data, commit, preset, onPresetUsed }: Props) {
     <section className="d-card fb-card">
       <h2 className="fb-title">¿Qué vas a mover?</h2>
       <p className="d-hint left">Toca una o varias. Las palomeas conforme las termines.</p>
-      {cerca.length > 0 && <div className="fb-tasks">{cerca.map(t => <button key={t.id} type="button" className={`${has(t.id) ? 'on' : ''} ${t.sapo === hoy ? 'sapo' : ''}`} aria-pressed={has(t.id)} onClick={() => toggle(t.id, t.text)}><i aria-hidden="true">{has(t.id) ? '✓' : ''}</i><span>{t.text}<small>{t.sapo === hoy ? 'Tu sapo' : t.dueDate && t.dueDate < hoy ? `Atrasada, ${fmtDay(t.dueDate)}` : t.dueDate === hoy ? 'Hoy' : 'Mañana'}</small></span></button>)}</div>}
+      {cerca.length > 0 && <div className="fb-tasks">{cerca.map(t => fila(t, t.sapo === hoy ? 'Tu sapo' : t.dueDate && t.dueDate < hoy ? `Atrasada, ${fmtDay(t.dueDate)}` : t.dueDate === hoy ? 'Hoy' : 'Mañana'))}</div>}
       {!cerca.length && despues.length > 0 && <p className="d-hint left">Nada para hoy ni mañana. Elige de lo que viene o escribe otra cosa.</p>}
       {despues.length > 0 && (cerca.length > 0 && !verDespues
         ? <button type="button" className="d-btn white wide" onClick={() => setVerDespues(true)}>Más adelante ({despues.length})</button>
-        : <div className="fb-tasks later">{despues.map(t => <button key={t.id} type="button" className={has(t.id) ? 'on' : ''} aria-pressed={has(t.id)} onClick={() => toggle(t.id, t.text)}><i aria-hidden="true">{has(t.id) ? '✓' : ''}</i><span>{t.text}<small>{t.dueDate ? fmtDay(t.dueDate) : 'Sin fecha'}</small></span></button>)}</div>)}
+        : <div className="fb-tasks later">{despues.map(t => fila(t, t.dueDate ? fmtDay(t.dueDate) : 'Sin fecha'))}</div>)}
       {picks.filter(p => !p.id).map((p, i) => <div key={i} className="fb-loose"><span>{p.text}</span><button type="button" className="d-x small" aria-label={`Quitar ${p.text}`} onClick={() => setPicks(x => x.filter(y => y !== p))}>×</button></div>)}
       <form className="fb-add" onSubmit={e => { e.preventDefault(); addText() }}>
         <input className="d-input" aria-label="En qué te vas a enfocar" value={text} maxLength={200} onChange={e => setText(e.target.value)} placeholder={open.length ? 'U otra cosa' : 'Ej. grabar la intro del video'} />
@@ -74,6 +85,7 @@ function Setup({ data, commit, preset, onPresetUsed }: Props) {
     </section>
     {today.length > 0 && <section className="d-card fb-card"><div className="fb-label">Hoy llevas {hm(today.reduce((s, r) => s + r.minutes, 0))} en foco</div>
       <ul className="fb-today">{today.map(r => <li key={r.id}><span>{r.task}</span><b>{r.minutes} min</b></li>)}</ul></section>}
+    {editando && <TareaDetalle id={editando} data={data} commit={commit} today={hoy} onClose={() => setEditando(null)} quieta />}
   </div>
 }
 
@@ -83,7 +95,9 @@ function Running({ data, commit, onMessage }: Props) {
   useWakeLock(!a.pausedAt)
   const [text, setText] = useState('')
   const [full, setFull] = useState(false)
+  const [editando, setEditando] = useState<string | null>(null)
   const box = useRef<HTMLDivElement>(null)
+  const hoy = dateKey()
   const seconds = activeSeconds(a, now)
   const planned = (a.plannedMinutes ?? 45) * 60
   const remaining = planned - seconds
@@ -100,7 +114,7 @@ function Running({ data, commit, onMessage }: Props) {
   // Laptop: espacio pausa o sigue, F pantalla completa. Solo si no estás escribiendo.
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if (e.target instanceof Element && e.target.closest('input, textarea, select, button')) return
+      if (e.target instanceof Element && e.target.closest('input, textarea, select, button, summary, a, .d-scrim')) return
       if (e.key === ' ') { e.preventDefault(); if (a.pausedAt) resume(); else pause('otra') }
       if (e.key === 'f' || e.key === 'F') toggleFull()
     }
@@ -115,6 +129,14 @@ function Running({ data, commit, onMessage }: Props) {
   }
   const items = a.micro ?? []
   const done = items.filter(m => m.done).length
+  // El reloj pinta cada segundo: lo de la lista se calcula solo cuando cambian tus tareas o el bloque.
+  const { tareaDe, resto } = useMemo(() => {
+    const porId = new Map(data.tasks.map(t => [t.id, t]))
+    const enBloque = new Set(items.filter(m => m.id.startsWith(TASK_ID)).map(m => m.id.slice(TASK_ID.length)))
+    const resto = data.tasks.filter(t => !enBloque.has(t.id) && t.status !== 'archived' && (t.status === 'done' ? t.completedOn === hoy : esDeHoy(t, hoy)))
+      .sort((x, y) => Number(x.status === 'done') - Number(y.status === 'done') || (x.dueDate ?? '').localeCompare(y.dueDate ?? ''))
+    return { tareaDe: (m: Micro) => m.id.startsWith(TASK_ID) ? porId.get(m.id.slice(TASK_ID.length)) : undefined, resto }
+  }, [data.tasks, a.micro, hoy]) // eslint-disable-line react-hooks/exhaustive-deps
   return <div ref={box} className={`fb fb-run ${full ? 'full' : ''} ${a.pausedAt ? 'paused' : ''}`}>
     <section className="d-card fb-card fb-clock-card">
       <div className="fb-label">{a.pausedAt ? `En pausa: ${a.pauseReason}` : remaining > 0 ? 'En el bloque' : 'Se acabó el tiempo'}</div>
@@ -128,16 +150,33 @@ function Running({ data, commit, onMessage }: Props) {
       </div>
       <button type="button" className="d-link fb-full" onClick={toggleFull}>{full ? 'Salir de pantalla completa' : 'Pantalla completa'}</button>
     </section>
-    <section className="d-card fb-card">
-      <div className="fb-label">Tareas del bloque · {done} de {items.length}</div>
-      <ul className="fb-check">{items.map(m => <li key={m.id}><button type="button" className={m.done ? 'on' : ''} aria-pressed={m.done} onClick={e => { if (!m.done) reward(e.currentTarget); haptic(12); commit(d => toggleItem(d, m.id)) }}><i aria-hidden="true">{m.done ? '✓' : ''}</i><span>{m.text}</span></button></li>)}</ul>
-      <form className="fb-add" onSubmit={e => { e.preventDefault(); if (text.trim()) { commit(d => addItem(d, text)); setText(''); onMessage('Agregada al bloque.') } }}>
-        <input className="d-input" value={text} maxLength={200} onChange={e => setText(e.target.value)} placeholder="Agregar otra al bloque" />
-      </form>
-      <details className="d-more fb-sonido"><summary>Sonido para concentrarte</summary>
-        <BinauralAudio enabled={!a.pausedAt} />
-      </details>
-    </section>
+    {/* 11-dic: tu lista en un cajón cerrado. Abierto: lo del bloque (palomear, nota, copiar) y el resto de hoy
+        plegado abajo. Sin festejo ni sonido al palomear: el bloque es para no distraerte. */}
+    <details className="d-card fb-card fb-lista">
+      <summary><span>Mi lista</span><small>{done} de {items.length}</small><Flecha /></summary>
+      <div className="fb-lista-cuerpo">
+        <ul className="fb-check">{items.map(m => { const t = tareaDe(m); return <li key={m.id} className="fb-tarea">
+          <button type="button" className={`fb-pick ${m.done ? 'on' : ''}`} aria-pressed={m.done} onClick={() => { haptic(10); commit(d => toggleItem(d, m.id)) }}><i aria-hidden="true">{m.done ? '✓' : ''}</i><span>{t?.text ?? m.text}</span></button>
+          <BotonCopiar tarea={t ?? { text: m.text }} />
+          {t && <NotaPlegable tarea={t} commit={commit} onEditar={() => setEditando(t.id)} />}
+        </li> })}</ul>
+        <form className="fb-add" onSubmit={e => { e.preventDefault(); if (text.trim()) { commit(d => addItem(d, text)); setText(''); onMessage('Agregada al bloque.') } }}>
+          <input className="d-input" value={text} maxLength={200} onChange={e => setText(e.target.value)} placeholder="Agregar otra al bloque" aria-label="Agregar otra al bloque" />
+        </form>
+        {resto.length > 0 && <details className="fb-resto">
+          <summary><span>Resto de hoy ({resto.length})</span><Flecha /></summary>
+          <ul className="fb-check">{resto.map(t => <li key={t.id} className="fb-tarea">
+            <button type="button" className={`fb-pick ${t.status === 'done' ? 'on' : ''}`} aria-pressed={t.status === 'done'} onClick={() => { haptic(10); commit(d => alternarTarea(d, t.id, hoy)) }}><i aria-hidden="true">{t.status === 'done' ? '✓' : ''}</i><span>{t.text}</span></button>
+            <BotonCopiar tarea={t} />
+            <NotaPlegable tarea={t} commit={commit} onEditar={() => setEditando(t.id)} />
+          </li>)}</ul>
+        </details>}
+      </div>
+    </details>
+    <details className="d-more fb-sonido"><summary>Sonido para concentrarte</summary>
+      <BinauralAudio enabled={!a.pausedAt} />
+    </details>
+    {editando && <TareaDetalle id={editando} data={data} commit={commit} today={hoy} onClose={() => setEditando(null)} quieta />}
   </div>
 }
 
@@ -156,7 +195,7 @@ function Closing({ data, commit, onMessage }: Props) {
   return <section className="d-card fb-card fb-close">
     <div className="fb-label">Cierre</div>
     <h2 className="fb-title">{real} min de {a.plannedMinutes ?? 45} · {items.filter(m => m.done).length} de {items.length} hechas</h2>
-    <ul className="fb-check">{items.map(m => <li key={m.id}><button type="button" className={m.done ? 'on' : ''} aria-pressed={m.done} onClick={e => { if (m.done) playSound('undo'); else reward(e.currentTarget); commit(d => toggleItem(d, m.id)) }}><i aria-hidden="true">{m.done ? '✓' : ''}</i><span>{m.text}</span></button></li>)}</ul>
+    <ul className="fb-check">{items.map(m => <li key={m.id}><button type="button" className={`fb-pick ${m.done ? 'on' : ''}`} aria-pressed={m.done} onClick={e => { if (m.done) playSound('undo'); else reward(e.currentTarget); commit(d => toggleItem(d, m.id)) }}><i aria-hidden="true">{m.done ? '✓' : ''}</i><span>{m.text}</span></button></li>)}</ul>
     <div className="fb-label">¿Qué tan enfocado estuviste?</div>
     <div className="d-seg">{[1, 2, 3, 4, 5].map(n => <button key={n} type="button" className={score === n ? 'on' : ''} aria-pressed={score === n} onClick={() => setScore(n)}>{n}</button>)}</div>
     <input className="d-input" value={result} maxLength={1000} onChange={e => setResult(e.target.value)} placeholder="Qué lograste (opcional)" />
