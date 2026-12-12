@@ -109,10 +109,13 @@ export function TareasSimple({ data, commit, onFocus }: { data: AppData; commit:
 
     <form className="d-card d-form" onSubmit={e => { e.preventDefault(); add() }}>
       <input className="d-input" aria-label="Nueva tarea" value={text} onChange={e => { setText(e.target.value); setNota('') }} maxLength={200} placeholder="Escribe una tarea" />
-      <DiaPicker today={today} value={due} onPick={setDue} sinFecha={!repite}>
-        <RepetirPicker value={repite} onPick={pickRepite} />
-      </DiaPicker>
-      <button type="submit" className="d-btn green wide" disabled={!text.trim()}>{due === today ? 'Agregar para hoy' : due ? `Agregar para ${fmtDay(due)}` : 'Agregar sin fecha'}</button>
+      {/* 11-dic: el día y repetir salen al escribir; antes ocupaban media pantalla encima de tu lista. */}
+      {text.trim() && <>
+        <DiaPicker today={today} value={due} onPick={setDue} sinFecha={!repite}>
+          <RepetirPicker value={repite} onPick={pickRepite} />
+        </DiaPicker>
+        <button type="submit" className="d-btn green wide">{due === today ? 'Agregar para hoy' : due ? `Agregar para ${fmtDay(due)}` : 'Agregar sin fecha'}</button>
+      </>}
       {nota && <p className="tareas-nota" role="status">{nota}</p>}
     </form>
 
