@@ -6,11 +6,12 @@ import { reward } from './juice'
 import { playSound } from './lib/sounds'
 import { haptic } from './lib/haptic'
 import { Cabecera, fmtDay, Puntos } from './ui'
-import { newTask, removeTask, toggleTask } from './HoyLista'
+import { newTask, toggleTask } from './HoyLista'
 import { DuoIcon } from './DuoIcons'
 import { BroteArt } from './BroteArt'
-import { cuandoToca, enGrupos, esDeHoy, marcarSapo, moverTarea, repetirTarea } from './lib/tareas'
+import { cuandoToca, enGrupos, esDeHoy, marcarSapo } from './lib/tareas'
 import { DiaPicker, RepetirPicker } from './DiaPicker'
+import { NotaPlegable, TareaDetalle } from './TareaDetalle'
 import { SapoArt, SapoCard } from './Sapo'
 import { TareasSemana } from './TareasSemana'
 import { frasesDe } from './lib/companion'
@@ -19,12 +20,12 @@ type Commit = (update: (d: AppData) => AppData) => void
 type Vista = 'hoy' | 'todas' | 'semana'
 const VISTAS: [Vista, string][] = [['hoy', 'Hoy'], ['todas', 'Todas'], ['semana', 'Semana']]
 
-/** Tres puntos: abre las opciones de una tarea (día, repetir, enfoque, borrar). */
-
 /**
  * v13: Tareas abre en HOY (el sapo, lo atrasado y lo que vence hoy) para no abrumar. "Todas" junta lo
  * demás con separadores por día. Cada fila tiene un solo botón de opciones: a 320 px el texto se leía
  * partido letra por letra con tres botones al lado.
+ * 11-dic: los tres puntos abren la hoja de la tarea (texto, nota, pasos, fecha, todo editable) y la nota se
+ * asoma bajo la fila con una marca chica. El panel que se abría dentro de la lista se fue.
  */
 export function TareasSimple({ data, commit, onFocus }: { data: AppData; commit: Commit; onFocus: (task?: { id: string; text: string }) => void }) {
   const today = dateKey()
@@ -36,8 +37,6 @@ export function TareasSimple({ data, commit, onFocus }: { data: AppData; commit:
   const [vista, setVista] = useState<Vista>('hoy')
   const [eligiendo, setEligiendo] = useState(false)
   const [nota, setNota] = useState('')
-  // 5-dic-2026: el texto de una tarea ya se puede corregir (antes había que borrarla y escribirla otra vez).
-  const [borrador, setBorrador] = useState('')
   const live = data.tasks.filter(t => t.status !== 'archived')
   const pending = live.filter(t => t.status !== 'done').sort((a, b) => Number(b.sapo === today) - Number(a.sapo === today) || (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999') || b.updatedAt - a.updatedAt)
   const deHoy = pending.filter(t => esDeHoy(t, today))
@@ -86,20 +85,8 @@ export function TareasSimple({ data, commit, onFocus }: { data: AppData; commit:
         {eligiendo ? <span className="d-box sapo-pick"><SapoArt size={22} /></span> : t.sapo === today ? <span className="d-box sapo-box"><SapoArt size={24} /></span> : <span className="d-box" />}
         <span className="d-task-text"><b>{t.text}</b>{meta && <small>{meta}</small>}</span>
       </button>
-      {!eligiendo && <button type="button" className={`d-x small tarea-mas ${open ? 'on' : ''}`} aria-label={`Opciones de ${t.text}`} aria-expanded={open} onClick={() => { setAbierta(open ? null : t.id); setBorrador(t.text) }}><Puntos /></button>}
-      {open && !eligiendo && <div className="dia-mover-panel tarea-panel">
-        <form className="tarea-renombrar" onSubmit={e => { e.preventDefault(); const nuevo = borrador.trim(); if (nuevo && nuevo !== t.text) { commit(d => ({ ...d, tasks: d.tasks.map(x => x.id === t.id ? { ...x, text: nuevo.slice(0, 200), updatedAt: Date.now() } : x) })); haptic(8) } setAbierta(null) }}>
-          <input className="d-input" value={borrador} maxLength={200} onChange={e => setBorrador(e.target.value)} aria-label="Texto de la tarea" enterKeyHint="done" />
-          <button type="submit" className="d-btn white small" disabled={!borrador.trim() || borrador.trim() === t.text}>Guardar</button>
-        </form>
-        <DiaPicker today={today} value={t.dueDate} sinFecha={!t.repite} onPick={day => commit(d => moverTarea(d, t.id, day))}>
-          <RepetirPicker value={t.repite} onPick={cada => commit(d => repetirTarea(d, t.id, cada, today))} />
-        </DiaPicker>
-        <div className="tarea-acciones">
-          <button type="button" className="d-btn white small" onClick={() => { setAbierta(null); onFocus({ id: t.id, text: t.text }) }}>Enfocarme en esta</button>
-          <button type="button" className="d-btn white small tarea-borrar" onClick={() => { setAbierta(null); removeTask(commit, t.id) }}>Borrar</button>
-        </div>
-      </div>}
+      {!eligiendo && <button type="button" className={`d-x small tarea-mas ${open ? 'on' : ''}`} aria-label={`Opciones de ${t.text}`} aria-haspopup="dialog" onClick={() => setAbierta(t.id)}><Puntos /></button>}
+      {!eligiendo && <NotaPlegable tarea={t} commit={commit} onEditar={() => setAbierta(t.id)} />}
     </li>
   }
 
@@ -144,8 +131,10 @@ export function TareasSimple({ data, commit, onFocus }: { data: AppData; commit:
           <span className="d-box on"><DuoIcon name="check" size={22} /></span>
           <span className="d-task-text"><b>{t.text}</b>{t.completedOn && <small>{fmtDay(t.completedOn)}</small>}</span>
         </button>
+        <NotaPlegable tarea={t} commit={commit} />
       </li>)}</ul>}
     </>}
     </>}
+    {abierta && <TareaDetalle id={abierta} data={data} commit={commit} today={today} onClose={() => setAbierta(null)} onFocus={onFocus} />}
   </section>
 }
