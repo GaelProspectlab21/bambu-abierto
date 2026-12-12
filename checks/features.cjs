@@ -3796,7 +3796,7 @@ async function otrasLigasChecks() {
   assert.deepEqual(tz.filter(t => t.url).map(t => t.url), ['https://example.com/doc?tab=2', 'https://www.bambu.mx', 'https://es.wikipedia.org/wiki/Bambú_(planta)'])
   assert.equal(tz.map(t => t.texto).join(''), nota, 'partir en links no pierde ni una letra')
   const src = f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')
-  for (const f of ['TareasSimple.tsx']) assert.match(src(f), /<NotaPlegable /, `${f} enseña la nota`)
+  for (const f of ['TareasSimple.tsx', 'HoyLista.tsx']) assert.match(src(f), /<NotaPlegable /, `${f} enseña la nota`)
   assert.match(src('TareaDetalle.tsx'), /<details className="tarea-nota">/, 'la nota viene cerrada')
   ok('tareas: nota y pasos se editan, viajan a la otra compu, se copian y los links se tocan')
 }
