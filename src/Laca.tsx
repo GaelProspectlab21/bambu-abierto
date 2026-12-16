@@ -12,7 +12,7 @@ import { useId } from 'react'
  * desenfoque. La interfaz se queda plana con su labio; la laca es solo para lo dibujado.
  */
 export const LACA = {
-  noche: '#0e1411', verde: '#37cb69', labio: '#1e9348', nudo: '#5fe786', hueco: '#0c2e16',
+  noche: '#090e0b', verde: '#37cb69', labio: '#1e9348', nudo: '#5fe786', hueco: '#0c2e16',
   hoja: '#7fd38f', hojaSombra: '#3f9a57', brasa: '#fa7c20', brasaLabio: '#c25a12', sol: '#f6c443', solLabio: '#c3951c',
 } as const
 

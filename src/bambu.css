@@ -1044,3 +1044,133 @@ details.fb-lista { display: block; padding: 0; background: var(--d-bg); }
 .fb-resto > summary { min-height: 44px; color: var(--d-dim); font-size: 15px; font-weight: 800; }
 .fb-resto > .fb-check { margin-top: 4px; }
 .fb-run .fb-sonido { padding: 0 4px; }
+
+/* ═══ 16-dic-2026 · BAMBÚ NOCHE: la capa premium ══════════════════════════════════════════════════
+   Ingeniería inversa de Opal, Apple Fitness y Things, traducida a Bambú (docs/SISTEMA.md, sección 9):
+   1. Profundidad por capas de superficie y una luz de ambiente del color de la sección, no por bordes gruesos.
+   2. El cromo se aparta: barra de arriba quieta y navegación flotante en cápsula (sólidas: el vidrio translúcido en WebKit dejaba leer el texto de atrás). El contenido es el protagonista.
+   3. Cifras grandes, letra apretada, etiquetas chicas en versalitas. Menos ruido, más aire.
+   4. El labio se queda (es la firma), pero en lo que se toca. Las tarjetas lo llevan en sombra de noche.
+   Va con :root delante para ganarle a laca.css y v14.css, que cargan después. */
+:root .d-shell, :root .d-scrim { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+:root .d-shell { background: var(--d-page); }
+:root .d-shell .main { background: transparent; }
+.page[data-seccion] { --amb: var(--sec, var(--d-green)); }
+.page[data-seccion="Lectura"] { --amb: var(--d-orange); }
+:root .d-shell .page[data-seccion] {
+  background: radial-gradient(80% 340px at 50% -60px, color-mix(in oklab, var(--amb) 17%, transparent), transparent) no-repeat;
+}
+
+/* 1. Barra de arriba: más baja, con la noche de la página y una raya fina de 2 px. */
+:root .d-shell .top {
+  position: sticky; top: 0; z-index: 30; min-height: 60px; padding: max(8px, env(safe-area-inset-top)) 12px 8px;
+  background: var(--d-page) !important; -webkit-backdrop-filter: none; backdrop-filter: none;
+  border-bottom: 2px solid var(--d-line);
+}
+:root .d-shell .top .d-stat { min-height: 44px; padding: 0 8px; font-size: 17px; background: none; box-shadow: none; }
+:root .d-shell .top .d-stat b { letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+:root .d-shell .top .d-stat .duo-icon { width: 24px; height: 24px; }
+:root .d-shell .top .d-lvl { min-width: 28px; height: 28px; border-radius: 9px; font-size: 15px; }
+:root .d-shell .top .top-gear { width: 44px; height: 44px; border-radius: 14px; }
+:root .d-shell .top .top-gear .duo-icon { width: 24px; height: 24px; }
+
+/* 2. Navegación flotante: una cápsula separada del borde; la pestaña activa es una píldora. */
+@media (max-width: 700px) {
+  :root .d-shell { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  :root .d-nav.bottom-nav {
+    left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); gap: 2px; padding: 6px;
+    border: 2px solid var(--d-line); border-radius: 26px; background: var(--d-nav);
+    -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 2px 0 var(--p-hi), var(--p-float);
+  }
+  :root .d-nav.bottom-nav > button { min-height: 54px; margin: 0; border: 0; border-radius: 20px; transition: background var(--d-t-cambio) var(--d-ease-asiento); }
+  :root .d-nav.bottom-nav > button.on { background: var(--d-green-light); box-shadow: inset 0 2px 0 var(--p-hi); }
+  :root .d-nav.bottom-nav > button .duo-icon { width: 26px; height: 26px; }
+  :root .d-shell .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
+
+/* 3. La portada: vidrio teñido con luz en la esquina del personaje; la raya de color se vuelve luz. */
+:root .page[data-seccion] .d-hero.cabecera.campo {
+  border-radius: var(--p-radius-xl); border: 2px solid color-mix(in oklab, var(--amb) 30%, var(--d-line));
+  background:
+    radial-gradient(90% 120% at 100% 0, color-mix(in oklab, var(--amb) 26%, transparent), transparent 62%),
+    linear-gradient(180deg, color-mix(in oklab, var(--amb) 11%, var(--d-bg)), var(--d-bg));
+  box-shadow: inset 0 2px 0 var(--p-hi), 0 4px 0 color-mix(in oklab, var(--amb) 34%, var(--d-page));
+}
+:root .page[data-seccion] .d-hero.cabecera.campo .d-hero-text p { font-size: 12px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: var(--amb); }
+:root .d-hero.cabecera .d-hero-text h1 { font-size: 30px; font-weight: 650; letter-spacing: -.025em; line-height: 1.04; }
+:root .d-hero.cabecera.campo .d-hero-text span { color: var(--d-dim); font-weight: 700; }
+:root .d-hero.cabecera.brasa { border-radius: var(--p-radius-xl); box-shadow: inset 0 2px 0 var(--p-hi-strong), 0 6px 0 var(--brasa-600); }
+:root .d-hero.cabecera.brasa .d-hero-text p { font-size: 12px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: var(--d-on-bright); opacity: .75; }
+:root .d-hero.cabecera.brasa .d-hero-text span { color: var(--d-on-bright); opacity: .82; font-weight: 800; }
+:root .d-hero.cabecera.brasa .cab-datos dt { color: var(--d-on-bright); opacity: .7; }
+:root .page[data-seccion] .d-hero.cabecera.campo .cab-datos { border-top: 2px solid var(--p-hair); padding-top: 14px; gap: 8px; }
+:root .cab-datos dt { font-size: 11px; font-weight: 900; letter-spacing: .09em; text-transform: uppercase; }
+:root .d-hero.campo .cab-datos dt { color: var(--d-faint); }
+:root .cab-datos dd b { font-size: 26px; font-weight: 650; letter-spacing: -.03em; }
+:root .d-hero.campo .cab-datos dd small { color: var(--d-faint); font-weight: 800; }
+:root .cab-pista { height: 4px; border-radius: 99px; background: var(--p-hair); overflow: hidden; }
+:root .cab-pista > i { border-radius: 99px; }
+@media (max-width: 360px) { :root .cab-datos dd b { font-size: 21px; } :root .d-hero.cabecera .d-hero-text h1 { font-size: 26px; } }
+
+/* 4. Tarjetas: una capa de luz arriba (como vidrio) y el labio en sombra de noche, no en raya gris. */
+:root :is(.d-shell, .d-scrim) .d-card {
+  border-radius: 24px; border-color: var(--d-line);
+  background: linear-gradient(180deg, var(--d-surface), var(--d-bg) 70%);
+  box-shadow: inset 0 2px 0 var(--p-hi), 0 4px 0 var(--d-page-2);
+}
+:root :is(.d-shell, .d-scrim) .d-card h2 { font-weight: 850; letter-spacing: -.015em; }
+:root :is(.d-shell, .d-scrim) .d-tasks li { border-color: var(--d-line); background: var(--d-surface); box-shadow: inset 0 2px 0 var(--p-hi), 0 4px 0 var(--d-page-2); }
+:root :is(.d-shell, .d-scrim) .d-tasks li.done { background: var(--d-bg); box-shadow: none; }
+
+/* 5. Botones: más redondos, con brillo de canto arriba; el labio se queda. */
+:root :is(.d-shell, .d-scrim) .d-btn { border-radius: 18px; letter-spacing: -.005em; }
+:root :is(.d-shell, .d-scrim) .d-btn.green, :root :is(.d-shell, .d-scrim) .primary-button { box-shadow: inset 0 2px 0 var(--p-hi-strong), 0 4px 0 var(--d-green-lip); }
+:root :is(.d-shell, .d-scrim) .d-btn.blue, :root :is(.d-shell, .d-scrim) .d-btn.gold { box-shadow: inset 0 2px 0 var(--p-hi-strong), 0 4px 0 var(--d-gold-lip); }
+:root :is(.d-shell, .d-scrim) .d-btn:active:not(:disabled), :root :is(.d-shell, .d-scrim) .primary-button:active:not(:disabled) { transform: translateY(4px); box-shadow: none; }
+:root :is(.d-shell, .d-scrim) .d-btn:focus-visible, :root :is(.d-shell, .d-scrim) button:focus-visible { outline: 3px solid var(--p-ring); outline-offset: 3px; }
+
+/* 6. Control segmentado de iPhone: un riel hundido y la opción elegida sube. Sin verde (el verde es la acción). */
+:root :is(.d-shell, .d-scrim) .d-seg { gap: 4px; padding: 4px; border: 2px solid var(--d-line); border-radius: 20px; background: var(--d-page-2); }
+:root :is(.d-shell, .d-scrim) .d-seg button { min-height: 44px; border: 0; border-radius: 15px; background: transparent; box-shadow: none; color: var(--d-faint); font-size: 15px; font-weight: 850; }
+:root :is(.d-shell, .d-scrim) .d-seg button.on { background: var(--d-surface-hi); color: var(--d-ink); box-shadow: inset 0 2px 0 var(--p-hi), 0 3px 0 var(--d-page); }
+:root :is(.d-shell, .d-scrim) .d-seg button:active { transform: none; }
+
+/* 7. Chips: la elegida es una píldora de tinta (blanca), como Opal. Las demás, contorno callado. */
+:root :is(.d-shell, .d-scrim) .d-chips button, :root :is(.d-shell, .d-scrim) .tabs .tab, :root :is(.d-shell, .d-scrim) .tabs button { border-color: var(--d-line-2); background: transparent; color: var(--d-dim); box-shadow: none; }
+:root :is(.d-shell, .d-scrim) .d-chips button.on, :root :is(.d-shell, .d-scrim) .tabs .tab.on, :root :is(.d-shell, .d-scrim) .tabs [aria-selected='true'] { background: var(--d-ink); border-color: var(--d-ink); color: var(--d-page); }
+:root :is(.d-shell, .d-scrim) .d-chips button.on .duo-icon { --ia: var(--d-page); }
+
+/* 8. Campos: el foco es un halo verde y lo mal escrito se pinta rojo al salir del campo (no mientras escribes). */
+:root :is(.d-shell, .d-scrim) :is(.d-input, .text-input) { border-radius: 16px; background: var(--d-page-2); border-color: var(--d-line-2); }
+:root :is(.d-shell, .d-scrim) :is(.d-input, .text-input):focus { border-color: var(--d-green-lip); background: var(--d-bg); box-shadow: 0 0 0 4px var(--p-ring); }
+:root :is(.d-shell, .d-scrim) :is(.d-input, .text-input):user-invalid { border-color: var(--d-red); box-shadow: 0 0 0 4px var(--d-red-light); }
+
+/* 9. Hojas: más redondas, con asa, y el fondo se desenfoca detrás (la app sigue ahí). */
+:root .d-scrim { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+:root .d-sheet { position: relative; border-radius: 30px 30px 0 0; padding-top: 28px; background: linear-gradient(180deg, var(--d-surface), var(--d-bg) 220px); box-shadow: inset 0 2px 0 var(--p-hi); }
+:root .d-sheet::before { content: ''; position: absolute; top: 10px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 99px; background: var(--d-line-2); }
+:root .d-sheet-head h2 { letter-spacing: -.02em; }
+
+/* 10. Avisos: tarjeta flotante con su capa de luz. */
+:root .d-shell .toast { border: 2px solid var(--d-line-2); border-radius: 20px; background: var(--d-surface); box-shadow: inset 0 2px 0 var(--p-hi), var(--p-float); }
+:root .d-shell .toast-error { background: color-mix(in oklab, var(--d-red-light) 88%, transparent); border-color: color-mix(in oklab, var(--d-red) 40%, transparent); }
+
+/* 11. Movimiento: lo que entra a la página sube 8 px y aparece con el resorte de la caña. */
+@media (prefers-reduced-motion: no-preference) {
+  :root .d-shell .page > * { animation: noche-entra var(--d-resorte-cana-t) var(--d-resorte-cana) backwards; }
+  :root .d-shell .page > *:nth-child(2) { animation-delay: 40ms; }
+  :root .d-shell .page > *:nth-child(3) { animation-delay: 80ms; }
+  :root .d-shell .page > *:nth-child(n+4) { animation-delay: 120ms; }
+}
+@keyframes noche-entra { from { opacity: 0; transform: translateY(8px); } }
+/* La regla vieja .lvl de brote.css (anillo cónico) se colaba en el botón de nivel: el escudo basta. */
+:root .d-shell .top .d-stat.lvl::before { display: none; }
+@media (max-width: 700px) { :root .d-shell .top .d-stat.lvl .d-rank-name { display: none; } }
+:root .d-shell .top .d-stat.lvl b { background: none; }
+
+/* El selector de modo (Rutina, Libre, Redes) es el mismo riel que .d-seg. */
+:root :is(.d-shell, .d-scrim) .d-mode { padding: 4px; border-radius: 20px; background: var(--d-page-2); border-color: var(--d-line); }
+:root :is(.d-shell, .d-scrim) .d-mode button { border-radius: 15px; color: var(--d-faint); }
+:root :is(.d-shell, .d-scrim) .d-mode button.on { background: var(--d-surface-hi); color: var(--d-ink); box-shadow: inset 0 2px 0 var(--p-hi), 0 3px 0 var(--d-page); }
+/* A 360 px o menos las versalitas no caben en tres columnas: vuelven a minúscula sin espaciado. */
+@media (max-width: 360px) { :root .cab-datos dt { font-size: 12px; letter-spacing: 0; text-transform: none; } }

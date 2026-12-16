@@ -155,7 +155,7 @@ export function TablasSheet({ data, commit, onClose, onMessage }: { data: AppDat
 
   async function leave() {
     if (!uid || !window.confirm('Dejas de salir en las tablas y se borra tu perfil público. Tus datos siguen en tu cuenta.')) return
-    try { await borrarPerfil(uid) } catch { window.alert('No se pudo. Revisa tu señal.'); return }
+    try { await borrarPerfil(uid) } catch { if (onMessage) onMessage('Sigues en las tablas: sin señal no pude borrar tu perfil. Vuelve a tocar con red.'); else window.alert('Sigues en las tablas: sin señal no pude borrar tu perfil.'); return }
     try { localStorage.removeItem(LAST_KEY(uid)) } catch { return }
     commit(d => ({ ...d, settings: { ...d.settings, tablas: undefined } }))
     setEdit(false)
@@ -176,7 +176,7 @@ export function TablasSheet({ data, commit, onClose, onMessage }: { data: AppDat
     const p = openDir.uid === uid ? me : social?.perfiles.find(x => x.uid === openDir.uid) ?? null
     const rel = relDe(uid, amigos, openDir, social, data.settings.tablas?.privada ? data.settings.aprobados ?? [] : null)
     return <Sheet title={openDir.uid === uid ? 'Mi perfil' : 'Perfil'} tall onClose={onClose}>
-      <PerfilView p={p} dir={openDir} me={me} rel={rel} onBack={() => setOpen(null)} onToggle={() => { alternar(commit, uid, amigos, openDir, social).then(t => { onMessage?.(t); reload() }).catch(() => onMessage?.('No se pudo. Revisa tu señal.')) }} />
+      <PerfilView p={p} dir={openDir} me={me} rel={rel} onBack={() => setOpen(null)} onToggle={() => { alternar(commit, uid, amigos, openDir, social).then(t => { onMessage?.(t); reload() }).catch(() => onMessage?.('No cambió: sin señal no pude avisarle a la nube. Vuelve a tocar con red.')) }} />
     </Sheet>
   }
 
