@@ -128,10 +128,10 @@ function StretchQuick({ search, onSignIn }: { search: string; onSignIn: () => vo
         if (b?.title) { setResult(b); return }
         // Con status de error, supabase-js no da el cuerpo en `data`: se lee de la respuesta.
         const ctx = (error as { context?: Response } | null)?.context
-        if (ctx?.json) ctx.json().then((x: Result) => setResult(x)).catch(() => setResult({ ok: false, title: 'No se pudo guardar', text: 'Revisa tu señal.' }))
-        else setResult({ ok: false, title: 'No se pudo guardar', text: 'Revisa tu señal.' })
+        if (ctx?.json) ctx.json().then((x: Result) => setResult(x)).catch(() => setResult({ ok: false, title: 'Se quedó sin guardar', text: 'Tu toque no llegó por falta de señal. Acerca el teléfono otra vez cuando tengas red.' }))
+        else setResult({ ok: false, title: 'Se quedó sin guardar', text: 'Tu toque no llegó por falta de señal. Acerca el teléfono otra vez cuando tengas red.' })
       })
-      .catch(() => setResult({ ok: false, title: 'No se pudo guardar', text: 'Revisa tu señal. El estiramiento sí lo hiciste.' }))
+      .catch(() => setResult({ ok: false, title: 'Se quedó sin guardar', text: 'El estiramiento sí lo hiciste; solo faltó la señal. Acerca el teléfono otra vez cuando tengas red.' }))
   }
   return <main className="nfc-quick">
     {open && <StretchPlayer when={when} onMessage={() => undefined} streak={0} onSaved={saved} onClose={() => setOpen(false)} />}

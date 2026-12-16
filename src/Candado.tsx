@@ -159,7 +159,7 @@ export function CandadoPage({ data, commit, app, onSalir }: { data: AppData; com
   async function devolver() {
     if (!llave) return
     haptic(10)
-    try { await guardarPase(llave, hastaTexto(0)) } catch { setNota('No se pudo. Revisa tu señal.'); return }
+    try { await guardarPase(llave, hastaTexto(0)) } catch { setNota('No pude abrir tu pase sin señal. Conéctate y vuelve a tocar.'); return }
     commit(devolverPase)
     setNota('Te devolví los minutos. Revisa el atajo en Ajustes → Bloqueo de redes.')
     setPaso('inicio')
@@ -248,7 +248,7 @@ export function CandadoSetup({ data, commit, onMessage, cloud }: { data: AppData
       if (!llave) commit(d => ({ ...d, settings: { ...d.settings, candado: { llave: nueva } } }))
       setVer(true)
       onMessage('Candado listo. Ahora arma el atajo en tu iPhone.')
-    } catch { onMessage('No se pudo activar. Revisa tu señal.') }
+    } catch { onMessage('No se activó: falta señal. Conéctate y vuelve a tocar.') }
     setBusy(false)
   }
   async function probar() {
@@ -257,12 +257,12 @@ export function CandadoSetup({ data, commit, onMessage, cloud }: { data: AppData
     try {
       await guardarPase(llave, hastaTexto(Date.now() + 60000))
       onMessage('Abre Instagram ahora. Si entras, tu atajo funciona. En 1 minuto se vuelve a cerrar.')
-    } catch { onMessage('No se pudo. Revisa tu señal.') }
+    } catch { onMessage('No pude probar tu atajo sin señal. Conéctate y vuelve a tocar.') }
     setBusy(false)
   }
   async function quitar() {
     if (!llave || !window.confirm('¿Quitar el candado? Después borra también la automatización en Atajos.')) return
-    try { await borrarPase(llave) } catch { onMessage('No se pudo quitar. Revisa tu señal.'); return }
+    try { await borrarPase(llave) } catch { onMessage('Sigue activo: sin señal no pude quitarlo. Vuelve a tocar con red.'); return }
     commit(d => ({ ...d, settings: { ...d.settings, candado: undefined } }))
     onMessage('Candado quitado.')
   }

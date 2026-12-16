@@ -27,7 +27,7 @@ export function PaseAbierto({ data, commit, onMessage, boton = false }: { data: 
       await guardarPase(c.llave, hastaTexto(ahora))
     } catch {
       setBusy(false)
-      onMessage('No se pudo cerrar. Revisa tu señal.')
+      onMessage('Tu pase sigue abierto: sin señal no pude cerrarlo. Vuelve a tocar con red.')
       return
     }
     commit(d => terminarPase(d, ahora))

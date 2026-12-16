@@ -26,7 +26,7 @@ function SemanaCard({ data, today }: { data: AppData; today: string }) {
       const blob = await semanaCard(s, apodo, m && m.ganados + m.perdidos + m.empates > 0 ? m : undefined)
       const r = await shareBlob(blob, `bambu-semana-${s.desde}.png`, 'Mi semana en Bambú, contada con la cámara.')
       setEstado(r === 'downloaded' ? 'Imagen guardada en tu teléfono.' : '')
-    } catch { setEstado('No se pudo hacer la imagen.') }
+    } catch { setEstado('No pude armar la imagen. Vuelve a tocar; tu jardín no cambió.') }
   }
   return <div className="d-card d-semana">
     <div className="d-card-head"><h2>Tu semana</h2><DuoIcon name="rayo" size={32} /></div>

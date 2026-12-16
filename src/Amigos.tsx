@@ -72,7 +72,7 @@ export function AmigosPage({ data, commit, onMessage }: { data: AppData; commit:
   async function act(d: Dir, fn: () => Promise<string>) {
     if (busy) return
     setBusy(d.uid)
-    try { onMessage(await fn()) } catch { onMessage('No se pudo. Revisa tu señal.') } finally { setBusy(''); reload() }
+    try { onMessage(await fn()) } catch { onMessage('No llegó: sin señal no puedo hablar con tus amigos. Vuelve a tocar cuando tengas red.') } finally { setBusy(''); reload() }
   }
   const toggle = (d: Dir) => act(d, () => alternar(commit, uid, amigos, d, social))
   const contestar = (d: Dir, si: boolean) => act(d, async () => { const m = await responder(commit, uid, d, si); if (si) setAceptadosAhora(x => [...new Set([...x, d.uid])]); return m })

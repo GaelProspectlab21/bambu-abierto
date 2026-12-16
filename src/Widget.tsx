@@ -61,12 +61,12 @@ export function WidgetSetup({ data, commit, onMessage, cloud }: { data: AppData;
       if (!llave) commit(d => ({ ...d, settings: { ...d.settings, widget: { llave: nueva } } }))
       setVer(true)
       onMessage('Widget listo. Ahora pégalo en Scriptable.')
-    } catch { onMessage('No se pudo activar. Revisa tu señal.') }
+    } catch { onMessage('No se activó: falta señal. Conéctate y vuelve a tocar.') }
     setBusy(false)
   }
   async function quitar() {
     if (!llave || !window.confirm('¿Quitar el widget? Después bórralo también de tu pantalla de inicio.')) return
-    try { await borrarWidget(llave) } catch { onMessage('No se pudo quitar. Revisa tu señal.'); return }
+    try { await borrarWidget(llave) } catch { onMessage('Sigue activo: sin señal no pude quitarlo. Vuelve a tocar con red.'); return }
     commit(d => ({ ...d, settings: { ...d.settings, widget: undefined } }))
     onMessage('Widget quitado.')
   }
@@ -119,7 +119,7 @@ export function AvisosSetup({ data, commit, onMessage, cloud }: { data: AppData;
   async function apagarlos() {
     if (!uid) return
     setBusy(true)
-    try { await apagar(uid); commit(d => ({ ...d, settings: { ...d.settings, avisos: undefined } })); setSt('off'); onMessage('Avisos apagados.') } catch { onMessage('No se pudo. Revisa tu señal.') }
+    try { await apagar(uid); commit(d => ({ ...d, settings: { ...d.settings, avisos: undefined } })); setSt('off'); onMessage('Avisos apagados.') } catch { onMessage('Los avisos siguen prendidos: sin señal no pude apagarlos. Vuelve a tocar con red.') }
     setBusy(false)
   }
   const prendidos = st === 'on' && !!data.settings.avisos

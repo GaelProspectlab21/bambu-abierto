@@ -1,0 +1,64 @@
+// 16-dic-2026: capturas de cada sección (pantalla y página completa) para comparar antes y después del rediseño premium.
+// Uso: node scripts/premium_capturas.mjs <carpeta> [ancho]
+import { createServer } from 'vite'
+import react from '@vitejs/plugin-react'
+import { createRequire } from 'node:module'
+import { join, resolve } from 'node:path'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { pathToFileURL } from 'node:url'
+
+const require = createRequire((process.env.BAMBU_TOOLS || 'C:/dev/_tools/playwright') + '/package.json')
+const { webkit } = require('playwright')
+const out = resolve(process.argv[2] || 'capturas')
+const W = Number(process.argv[3] || 390)
+await mkdir(out, { recursive: true })
+const PORT = 5195
+const server = await createServer({ configFile: false, envDir: false, envPrefix: 'BAMBU_AUDIT_UNUSED_', plugins: [react()], server: { host: '127.0.0.1', port: PORT, strictPort: true }, define: { 'import.meta.env.VITE_SUPABASE_URL': 'undefined', 'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': 'undefined' } })
+await server.listen()
+const browser = await webkit.launch()
+const HOY = '2026-12-08'
+const ctx = await browser.newContext({ viewport: { width: W, height: 844 }, deviceScaleFactor: 2, reducedMotion: 'reduce' })
+await ctx.route('**/*', r => new URL(r.request().url()).hostname === '127.0.0.1' ? r.continue() : r.abort())
+const page = await ctx.newPage()
+await page.clock.setFixedTime(new Date(`${HOY}T16:30:00-06:00`))
+await page.goto(`http://127.0.0.1:${PORT}/`)
+await page.evaluate(async hoy => {
+  const { normalizeData, EMPTY_DATA } = await import('/src/lib/model.ts')
+  const { setStorageScope, saveAppData } = await import('/src/lib/storage.ts')
+  const { shiftDay } = await import('/src/lib/jardin.ts')
+  const F = await import('/src/lib/finanzas.ts')
+  setStorageScope('local')
+  const ayer = shiftDay(hoy, -1)
+  let d = normalizeData({ ...EMPTY_DATA, profile: { name: 'Gael', north: 'Servir con lo que hago', onboardingComplete: true },
+    settings: { ...EMPTY_DATA.settings, age: 13, footballDays: [1, 3, 5], legal: { version: '2026-11-26', fecha: '2026-11-30T12:00:00Z', salud: true } },
+    checkins: [{ id: ayer, day: ayer, capacity: 70 }, { id: hoy, day: hoy, capacity: 80 }],
+    tasks: [{ id: 't1', text: 'Exposición de ciencias', status: 'pending', minutes: 25, updatedAt: Date.now(), dueDate: hoy }, { id: 't3', text: 'Matemáticas', status: 'done', minutes: 30, updatedAt: Date.now(), dueDate: hoy, doneAt: Date.now() }],
+    reading: Array.from({ length: 20 }, (_, i) => ({ id: 'r' + i, day: shiftDay(ayer, -i), minutes: 15 + (i % 3) * 5, note: '' })),
+    sets: Array.from({ length: 6 }, (_, i) => ({ id: 's' + i, day: shiftDay(hoy, -2 - (i % 2) * 2), exerciseId: i % 2 ? 'pushup' : 'squat', reps: 12, rir: 2, at: Date.now() - 86400000 * 2 })),
+    meals: [{ id: 'm1', day: hoy, at: Date.now() - 3600000 * 3, slot: 'desayuno', items: [{ name: 'Huevo', qty: 2, unit: 'pieza', kcal: 140, protein: 12, group: 'proteina' }] }],
+    habits: { [ayer]: ['bible', 'food'], [hoy]: ['bible', 'cama', 'agua'] },
+  })
+  d = F.guardarCuenta(d, { nombre: 'Efectivo', tipo: 'efectivo', saldo: 50000 })
+  d = F.guardarMeta(d, { nombre: 'Tenis de fútbol', objetivo: 150000, llevas: 30000 })
+  await saveAppData(d)
+  localStorage.setItem('bambu.legacy-owner.v1', 'local')
+  localStorage.setItem(`bambu.manana.abierta.${hoy}`, '1')
+}, HOY)
+
+const SECCIONES = (process.env.SECS || 'hoy,entrenar,tareas,lectura,comida,finanzas,noche,jardin,ajustes,amigos').split(',')
+const errores = []
+page.on('pageerror', e => errores.push(String(e)))
+for (const s of SECCIONES) {
+  await page.goto(`http://127.0.0.1:${PORT}/?ir=${s}`)
+  await page.waitForSelector('.page', { timeout: 30000 })
+  await page.waitForTimeout(900)
+  for (const x of await page.locator('.d-scrim .d-x, .d-scrim [aria-label="Cerrar"]').all()) await x.click().catch(() => undefined)
+  await page.waitForTimeout(200)
+  await page.screenshot({ path: join(out, `${s}.png`) })
+  await page.screenshot({ path: join(out, `${s}-full.png`), fullPage: true })
+  const ancho = await page.evaluate(() => document.documentElement.scrollWidth)
+  if (ancho > W) console.log('DESBORDE', s, ancho)
+}
+console.log('errores', errores.length, errores.slice(0, 5).join('\n'))
+await browser.close(); await server.close()
+console.log('Capturas en', out)

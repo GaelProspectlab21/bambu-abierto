@@ -96,3 +96,14 @@ Reglas:
 - Si la portada se toca (Hoy abre el detalle de anillos), lleva `onClick` y `label`: es un botón de verdad.
 - Pruébalo con `node scripts/branding_webkit.mjs <carpeta>`: falla si las alturas se separan más de 40 px o si una
   sección no trae sus tres datos.
+
+## 9. Bambú Noche: la capa premium (16-dic-2026)
+
+Ingeniería inversa de Opal, Apple Fitness y Things. Lo que las hace premium no es el color sino cuatro reglas, y así se traducen a Bambú (capa al final de `src/bambu.css`):
+
+1. **Profundidad por luz, no por bordes.** La noche baja un tono (`--d-page`), las tarjetas llevan una capa de luz arriba (`--p-hi`) y el labio en sombra de noche (`--d-page-2`), no en raya gris. Cada sección tiene luz de ambiente de su color detrás de la portada (`--amb`).
+2. **El cromo se aparta.** Barra de arriba baja y quieta; navegación en cápsula flotante. Sólidas: el vidrio translúcido en WebKit deja leer el texto de atrás.
+3. **Cifras grandes, etiquetas chicas.** Etiquetas de la portada en versalitas con espaciado (a 360 px o menos vuelven a minúscula); cifras con letra apretada.
+4. **Un solo verde de verdad.** Pestañas y chips elegidos ya no son verdes: el segmentado sube en gris (`--d-surface-hi`) y el chip elegido es píldora de tinta. El verde queda para la acción.
+
+Campos: el foco es un halo verde y lo mal escrito se marca rojo al salir del campo (`:user-invalid`), no mientras escribes. Errores: siempre dicen qué no pasó, que tus datos están bien y qué tocar después. Capturas de antes y después: `node scripts/premium_capturas.mjs <carpeta> [ancho]`.
