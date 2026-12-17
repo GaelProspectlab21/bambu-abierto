@@ -4,7 +4,7 @@ import { createServer } from 'vite'
 import react from '@vitejs/plugin-react'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 
 const require = createRequire((process.env.BAMBU_TOOLS || 'C:/dev/_tools/playwright') + '/package.json')
@@ -17,7 +17,7 @@ const server = await createServer({ configFile: false, envDir: false, envPrefix:
 await server.listen()
 const browser = await webkit.launch()
 const HOY = '2026-12-08'
-const ctx = await browser.newContext({ viewport: { width: W, height: 844 }, deviceScaleFactor: 2, reducedMotion: 'reduce' })
+const ctx = await browser.newContext({ viewport: { width: W, height: Number(process.env.H || 844) }, deviceScaleFactor: Number(process.env.DPR || 2), reducedMotion: 'reduce' })
 await ctx.route('**/*', r => new URL(r.request().url()).hostname === '127.0.0.1' ? r.continue() : r.abort())
 const page = await ctx.newPage()
 await page.clock.setFixedTime(new Date(`${HOY}T16:30:00-06:00`))
@@ -54,8 +54,10 @@ for (const s of SECCIONES) {
   await page.waitForTimeout(900)
   for (const x of await page.locator('.d-scrim .d-x, .d-scrim [aria-label="Cerrar"]').all()) await x.click().catch(() => undefined)
   await page.waitForTimeout(200)
+  if (process.env.CSS) { await page.addStyleTag({ content: await readFile(process.env.CSS, 'utf8') }); await page.waitForTimeout(150) }
   await page.screenshot({ path: join(out, `${s}.png`) })
   await page.screenshot({ path: join(out, `${s}-full.png`), fullPage: true })
+  if (process.env.SONDA) console.log(s, JSON.stringify(await page.evaluate(await readFile(process.env.SONDA, 'utf8'))))
   const ancho = await page.evaluate(() => document.documentElement.scrollWidth)
   if (ancho > W) console.log('DESBORDE', s, ancho)
 }

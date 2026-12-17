@@ -1174,3 +1174,45 @@ details.fb-lista { display: block; padding: 0; background: var(--d-bg); }
 :root :is(.d-shell, .d-scrim) .d-mode button.on { background: var(--d-surface-hi); color: var(--d-ink); box-shadow: inset 0 2px 0 var(--p-hi), 0 3px 0 var(--d-page); }
 /* A 360 px o menos las versalitas no caben en tres columnas: vuelven a minúscula sin espaciado. */
 @media (max-width: 360px) { :root .cab-datos dt { font-size: 12px; letter-spacing: 0; text-transform: none; } }
+
+/* ==========================================================================
+   16-dic-2026 · ESCRITORIO. Bambú en computadora (Gael eligió "dos columnas" en lámina contra una columna y portada ancha).
+   ========================================================================== */
+
+/* La regla vieja .lvl de app.css (anillo de 54 px redondo) apretaba el botón de nivel y cortaba "Semilla" a 4 px. */
+:root .d-shell .top .d-stat.lvl { width: auto; height: auto; border-radius: 14px; }
+:root .d-shell .top .d-stat.lvl .d-rank-name { width: auto; height: auto; max-width: none; text-transform: none; letter-spacing: 0; font-size: 16px; }
+/* Barra lateral: Bambú habla, no grita. */
+.d-shell .side-item { text-transform: none; letter-spacing: 0; font-size: 17px; }
+
+@media (min-width: 701px) {
+  /* La luz de ambiente vive en todo el fondo. En .page (640 px) se cortaba en los bordes y se veía como franja.
+     .main no hereda --sec de .page, por eso el color va por sección con :has. */
+  :root .d-shell .page[data-seccion] { background: none; }
+  :root .d-shell .main { background: radial-gradient(70% 420px at 50% -80px, color-mix(in oklab, var(--amb, var(--d-green)) 14%, transparent), transparent) no-repeat var(--d-page); }
+  :root .d-shell .main:has(.page[data-seccion="Hoy"]) { --amb: var(--d-t1); }
+  :root .d-shell .main:has(.page[data-seccion="Entrenar"]) { --amb: var(--d-t3); }
+  :root .d-shell .main:has(.page[data-seccion="Tareas"]) { --amb: var(--d-t5); }
+  :root .d-shell .main:has(.page[data-seccion="Comida"]) { --amb: var(--d-t7); }
+  :root .d-shell .main:has(.page[data-seccion="Finanzas"]) { --amb: var(--d-t2); }
+  :root .d-shell .main:has(.page[data-seccion="Noche"]) { --amb: var(--d-m4); }
+  :root .d-shell .main:has(.page[data-seccion="Historial"]) { --amb: var(--d-t8); }
+  :root .d-shell .main:has(.page[data-seccion="Amigos"]) { --amb: var(--d-t9); }
+  :root .d-shell .main:has(.page[data-seccion="Ajustes"]) { --amb: var(--d-t4); }
+  :root .d-shell .main:has(.page[data-seccion="Lectura"]) { --amb: var(--d-orange); }
+}
+
+/* Dos columnas: la portada se queda fija a la izquierda como tablero y el contenido corre a la derecha.
+   La portada abarca 60 renglones de la rejilla; cada renglón vacío sumaría su separación (dejaba hasta 1000 px
+   vacíos al fondo), así que la rejilla va sin row-gap y cada tarjeta lleva su margen abajo. */
+@media (min-width: 1200px) {
+  :root .d-shell .page, :root .d-shell .page:is([data-seccion="Lectura"], [data-seccion="Tareas"]) { max-width: 1120px; padding-inline: 32px; }
+  :root .d-shell .page :has(> .d-hero.cabecera) { grid-template-columns: 320px minmax(0, 1fr); column-gap: 28px; row-gap: 0; align-items: start; }
+  :root .d-shell .page :has(> .d-hero.cabecera) > * { grid-column: 2; }
+  :root .d-shell .page :has(> .d-hero.cabecera) > :not(.d-hero.cabecera) { margin-bottom: 16px; }
+  :root .d-shell .page :has(> .d-hero.cabecera) > .d-hero.cabecera { grid-column: 1; grid-row: 1 / span 60; position: sticky; top: 84px; }
+  /* En la columna angosta los datos de la portada van uno debajo del otro. */
+  :root .d-shell .page .d-hero.cabecera .cab-datos { display: grid; grid-template-columns: 1fr; }
+  [data-seccion="Tareas"] .sem-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1500px) { [data-seccion="Tareas"] .sem-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

@@ -107,3 +107,9 @@ Ingeniería inversa de Opal, Apple Fitness y Things. Lo que las hace premium no 
 4. **Un solo verde de verdad.** Pestañas y chips elegidos ya no son verdes: el segmentado sube en gris (`--d-surface-hi`) y el chip elegido es píldora de tinta. El verde queda para la acción.
 
 Campos: el foco es un halo verde y lo mal escrito se marca rojo al salir del campo (`:user-invalid`), no mientras escribes. Errores: siempre dicen qué no pasó, que tus datos están bien y qué tocar después. Capturas de antes y después: `node scripts/premium_capturas.mjs <carpeta> [ancho]`.
+
+## 10. Computadora (16-dic-2026)
+Gael eligió, en lámina contra "una columna" y "portada ancha", **dos columnas**: desde 1200 px la portada se queda fija a la izquierda (320 px, datos uno debajo del otro) y el contenido corre a la derecha. Abajo de 1200 la columna derecha no cabe (Lectura se aprieta) y todo vuelve a una columna.
+- La portada abarca 60 renglones de la rejilla. Por eso esa rejilla va **sin `row-gap`** y cada tarjeta lleva `margin-bottom`: con separación, cada renglón vacío la sumaba y dejaba hasta 1000 px vacíos al fondo.
+- Desde 701 px la luz de ambiente se pinta en `.main`, no en `.page`: en la columna de 640 px se cortaba y se veía como franja. `.main` no hereda `--sec`, así que el color va por sección con `:has`.
+- Capturas de compu: `H=800 DPR=1 node scripts/premium_capturas.mjs <carpeta> 1280`. `CSS=<archivo>` inyecta un CSS antes de capturar (para prototipar opciones sin tocar el código) y `SONDA=<archivo.js>` imprime lo que ese JS mida en cada sección.
