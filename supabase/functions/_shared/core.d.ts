@@ -13,6 +13,12 @@ export declare const AVISO_RETO_VENTANA_MS: number
 export declare function retoDesdeFila(fila: Record<string, unknown>): Reto
 export declare function avisosReto(lista: Reto[], uid: string, nombre: (id: string) => string, ahora?: number): Note[]
 export declare function testNote(): Note
+type Liga = { semana?: string; detras?: string[] }
+type FilaAvisos = { user_id: string; liga: Liga; [k: string]: unknown }
+type PerfilLiga = { uid: string; xp: number; semanaDe: string }
+export declare const VENTANA_KIKI_MS: number
+export declare function filaAvisos(v: Record<string, unknown>): FilaAvisos
+export declare function avisosKiki(f: FilaAvisos, a: { retos: Reto[]; solicitudes: { de: string; creado: number }[]; yo?: PerfilLiga; amigos: PerfilLiga[]; nombre: (id: string) => string }, now: number, real: number): { notas: Note[]; liga: Liga }
 export declare function diffRecords(prev: Record<string, unknown>, next: Record<string, unknown>, now?: number): Row[]
 export declare function parseNfc(search: string): { tag: string; habit?: string } | null
 type Night = { capacity: number; given: number; reflection?: string }

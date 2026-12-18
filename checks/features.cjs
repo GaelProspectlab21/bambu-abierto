@@ -3805,3 +3805,54 @@ async function otrasLigasChecks() {
   assert.doesNotMatch(run, /reward\(|playSound\(/, 'con el reloj corriendo, palomear no festeja ni suena')
   ok('tareas: nota y pasos se editan, viajan a la otra compu, se copian con links tocables y el foco tiene su cajón quieto')
 }
+{
+  // Avisos de la versión de Ricardo: los arma el cron con la fila de bambu_avisos, no con el historial.
+  const K = moduleOf('avisosKiki')
+  const a = (h, m = 0) => new Date(2026, 11, 18, h, m).getTime()
+  const fila = x => K.filaAvisos({ user_id: 'yo', hora: '19:00', ultimo: '2026-12-17', hecho: false, racha: 5, fijos: [], cobros: [], pagos: [], liga: {}, ...x })
+  const solo = (f, ahora, lado = {}) => K.avisosKiki(f, { retos: [], solicitudes: [], amigos: [], nombre: id => ({ beto: 'Beto', caro: 'Caro' })[id] ?? 'Un amigo', ...lado }, ahora, ahora)
+  const llaves = r => r.notas.map(n => n.key)
+  assert.deepEqual(llaves(solo(fila(), a(18, 59))), [], 'antes de tu hora no suena')
+  assert.deepEqual(llaves(solo(fila(), a(19, 0))), ['rec:2026-12-18'])
+  assert.deepEqual(llaves(solo(fila(), a(19, 45))), [], 'pasados 45 minutos ya no')
+  assert.deepEqual(llaves(solo(fila({ ultimo: '2026-12-18', hecho: true }), a(19, 5))), [], 'con la meta hecha no molesta')
+  assert.match(solo(fila({ ultimo: '2026-12-18' }), a(19, 5)).notas[0].title, /Vas bien/)
+  assert.deepEqual(llaves(solo(fila(), a(21, 10))), ['racha:2026-12-18'])
+  assert.deepEqual(llaves(solo(fila({ ultimo: '2026-12-15' }), a(21, 10))), [], 'si la racha ya se perdió no hay nada en peligro')
+  const dinero = fila({ hora: '12:00', fijos: ['2026-12-18'], cobros: ['2026-12-18'], pagos: ['2026-12-19'] })
+  assert.deepEqual(llaves(solo(dinero, a(8, 59))), [], 'el dinero avisa desde las 9')
+  assert.deepEqual(llaves(solo(dinero, a(9, 0))), ['fijo:2026-12-18', 'cobro:2026-12-18'])
+  for (const h of [22, 23, 0, 3, 6]) assert.deepEqual(llaves(solo(fila({ hora: `${String(h).padStart(2, '0')}:00`, fijos: ['2026-12-18'] }), a(h, 5))), [], `a las ${h} nada suena`)
+  const reto = x => ({ id: 'r1', de: 'beto', participantes: ['beto', 'yo'], tipo: 'reps', ejercicio: 'Lagartijas', marcas: { beto: 34 }, marcado: {}, creado: a(11), movido: a(11), ...x })
+  const tuya = solo(fila(), a(12), { retos: [reto()] })
+  assert.deepEqual([tuya.notas[0].key, tuya.notas[0].title, tuya.notas[0].url], ['reto:r1', '⚔️ Beto te retó', '/kiki/?ir=retos'])
+  assert.match(tuya.notas[0].body, /A vencer: 34/)
+  assert.match(solo(fila(), a(12), { retos: [reto({ marcas: { beto: 34, yo: 40 } })] }).notas[0].title, /ganaste/)
+  assert.match(solo(fila(), a(12), { retos: [reto({ marcas: { beto: 34, yo: 20 } })] }).notas[0].title, /Quedaste 2/)
+  assert.deepEqual(llaves(solo(fila(), a(12), { retos: [reto({ participantes: ['beto', 'caro'] })] })), [], 'un reto ajeno no avisa')
+  assert.deepEqual(llaves(solo(fila(), a(12), { solicitudes: [{ de: 'caro', creado: a(10) }, { de: 'beto', creado: a(10) - 3 * 86400000 }] })), [`amistad:caro:${a(10)}`], 'solo solicitudes recientes')
+  const semana = moduleOf('libre').mondayOf('2026-12-18'), p = (uid, xp, s = semana) => ({ uid, xp, semanaDe: s })
+  const va = solo(fila(), a(12), { yo: p('yo', 300), amigos: [p('beto', 100), p('caro', 400)] })
+  assert.deepEqual([llaves(va), va.liga], [[], { semana, detras: ['beto'] }], 'quien ya iba arriba no avisa')
+  const pasa = solo(fila({ liga: va.liga }), a(13), { yo: p('yo', 300), amigos: [p('beto', 340), p('caro', 400)] })
+  assert.deepEqual(llaves(pasa), ['liga:beto:2026-12-18'])
+  assert.deepEqual(llaves(solo(fila({ liga: pasa.liga }), a(13, 5), { yo: p('yo', 300), amigos: [p('beto', 350)] })), [], 'no repite')
+  assert.deepEqual(llaves(solo(fila({ liga: { semana: '2026-12-07', detras: ['beto'] } }), a(13), { yo: p('yo', 300), amigos: [p('beto', 340)] })), [], 'lo de la semana pasada no cuenta')
+  const rara = K.filaAvisos({ user_id: 1, hora: 'x', racha: 'y', fijos: 'z', liga: [] })
+  assert.deepEqual([rara.hora, rara.racha, rara.fijos, rara.liga.detras], ['19:00', 0, [], []])
+  const idx = fs.readFileSync(path.join(__dirname, '../supabase/functions/bambu-remind/index.ts'), 'utf8')
+  assert.match(idx, /if \(error\) \{ console\.error\('avisos', error\.message\); return new Map\(\) \}/, 'sin la tabla nueva, los avisos de siempre siguen saliendo')
+  ok('avisos de la versión de Ricardo: hora, racha, dinero, retos, amistad y liga, cada uno una vez y nada de noche')
+}
+{
+  // Lo que llega del reloj guarda sus segundos, su nota y si es solo para ti; y lo que es solo para ti no sale en el perfil.
+  const M = moduleOf('model')
+  const corrida = { id: 'reloj-1766066400123', day: '2026-12-18', kind: 'other', minutes: 31, seconds: 1874, sport: 'correr', km: 5.2, deporte: 'correr', nota: 'Con Beto', privada: true, editada: true }
+  assert.deepEqual(M.cleanActivityRow(corrida), corrida)
+  assert.deepEqual(M.cleanActivityRow({ ...corrida, seconds: -4, nota: ' ', privada: 'si', editada: 1 }), { id: corrida.id, day: corrida.day, kind: 'other', minutes: 31, sport: 'correr', km: 5.2, deporte: 'correr' })
+  const con = (actividades, ajustes = {}) => moduleOf('perfil').buildPerfil(M.normalizeData({ ...EMPTY_DATA, settings: { ...EMPTY_DATA.settings, tablas: { apodo: 'Ana', avatar: 1 }, ...ajustes }, activities: actividades }), 'u1', '2026-12-18').kmSemana
+  const publica = { ...corrida, id: 'a2', km: 3, privada: undefined }
+  assert.equal(con([corrida, publica]), 3, 'la que es solo para ti no suma')
+  assert.equal(con([publica], { actividadPrivada: true }), 0, 'con la cuenta en solo para mí no sale ningún km')
+  ok('actividades del reloj: segundos, nota y solo para ti se guardan, y lo privado no sale en el perfil')
+}

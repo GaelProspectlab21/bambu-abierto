@@ -39,7 +39,7 @@ export type TrainingSet = {
   reps?: number; seconds?: number; loadKg?: number; rir?: number; note?: string
 }
 export type Sport = 'caminar' | 'correr' | 'bici'
-export type Activity = { id: string; day: string; kind: 'football' | 'rest' | 'walk' | 'other'; minutes?: number; intensity?: number; note?: string; sport?: Sport; km?: number; deporte?: string; sinAjuste?: boolean }
+export type Activity = { id: string; day: string; kind: 'football' | 'rest' | 'walk' | 'other'; minutes?: number; seconds?: number; intensity?: number; note?: string; sport?: Sport; km?: number; deporte?: string; sinAjuste?: boolean; nota?: string; privada?: boolean; editada?: boolean }
 export type Checkin = {
   id: string; day: string; sleepHours?: number; energy?: number; steps?: number
   soreness?: string[]; pain?: string; painNote?: string; proteinMeals?: number; realFood?: boolean
@@ -105,6 +105,8 @@ export type Settings = {
   despertador?: { on: boolean; reps: number }
   modo?: 'competir'
   sinEdad?: boolean
+  /** Versión de Ricardo: tus km y deportes son solo para ti y no salen en el perfil que ven tus amigos. */
+  actividadPrivada?: boolean
   minLibres?: number
   sinUsoImportante?: boolean
   legal?: { version: string; fecha: string; salud: boolean }
@@ -316,7 +318,7 @@ export function cleanActivityRow(value: Rec): Activity | null {
   if (!id || !kind || !isDay(value.day)) return null
   const sport = (['caminar', 'correr', 'bici'] as const).find(k => k === value.sport)
   const km = num(value.km, 0, 500)
-  return compact({ id, day: value.day, kind, minutes: int(value.minutes, 1, 1440), intensity: int(value.intensity, 1, 3), note: cleanText(value.note, 300) || undefined, sport, km: km !== undefined ? Math.round(km * 100) / 100 : undefined, deporte: typeof value.deporte === 'string' && /^[a-z]{2,20}$/.test(value.deporte) ? value.deporte : undefined, sinAjuste: value.sinAjuste === true ? true : undefined })
+  return compact({ id, day: value.day, kind, minutes: int(value.minutes, 1, 1440), seconds: int(value.seconds, 1, 86400), intensity: int(value.intensity, 1, 3), note: cleanText(value.note, 300) || undefined, sport, km: km !== undefined ? Math.round(km * 100) / 100 : undefined, deporte: typeof value.deporte === 'string' && /^[a-z]{2,20}$/.test(value.deporte) ? value.deporte : undefined, sinAjuste: value.sinAjuste === true ? true : undefined, nota: cleanText(value.nota, 80) || undefined, privada: value.privada === true ? true : undefined, editada: value.editada === true ? true : undefined })
 }
 export function cleanCheckinRow(value: Rec): Checkin | null {
   if (!isDay(value.day)) return null
@@ -595,6 +597,7 @@ export function cleanSettings(value: unknown): Settings {
     despertador: isRecord(v.despertador) ? { on: v.despertador.on === true, reps: [5, 10, 15, 20].includes(Number(v.despertador.reps)) ? Number(v.despertador.reps) : 10 } : undefined,
     modo: v.modo === 'competir' ? 'competir' as const : undefined,
     sinEdad: v.sinEdad === true ? true : undefined,
+    actividadPrivada: v.actividadPrivada === true ? true : undefined,
     minLibres: int(v.minLibres, 0, 240),
     sinUsoImportante: v.sinUsoImportante === true ? true : undefined,
     legal: isRecord(v.legal) && typeof v.legal.version === 'string' && /^\d{4}-\d\d-\d\d$/.test(v.legal.version) && typeof v.legal.fecha === 'string' && v.legal.fecha.length <= 40 ? { version: v.legal.version, fecha: v.legal.fecha, salud: v.legal.salud === true } : undefined,
