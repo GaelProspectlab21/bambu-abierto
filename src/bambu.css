@@ -1216,3 +1216,5 @@ details.fb-lista { display: block; padding: 0; background: var(--d-bg); }
   [data-seccion="Tareas"] .sem-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 1500px) { [data-seccion="Tareas"] .sem-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.am-nombre .sello { margin-top: 4px; }
+.d-deporte-hechos b { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }

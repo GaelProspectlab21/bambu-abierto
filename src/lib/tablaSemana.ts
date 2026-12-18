@@ -36,7 +36,7 @@ export function miSemana(data: AppData, today = dateKey()): MiSemana {
 export type Fila = { uid: string; apodo: string; avatar: number; racha: number; puntos: number; oros: number; mejora: number; yo: boolean; lugar: number }
 
 /** Lo que publicó cada quien. Si su semana guardada no es la de hoy, cuenta como cero (la tabla se reinicia el lunes). */
-export type Publicado = { uid: string; apodo: string; avatar: number; racha: number; semanaDe?: string; puntos?: number; puntosPrev?: number; oros?: number; hoy?: { dia: string; puntos: number }; choques?: { dia: string; h: string[] } }
+export type Publicado = { uid: string; apodo: string; avatar: number; racha: number; semanaDe?: string; puntos?: number; puntosPrev?: number; oros?: number; hoy?: { dia: string; puntos: number }; choques?: { dia: string; h: string[] }; medido?: { semana: string; medidas: number; total: number } }
 
 export function tabla(lista: Publicado[], yo: string, today = dateKey()): { filas: Fila[]; lider: string | null; mejoro: string | null } {
   const monday = mondayOf(today)

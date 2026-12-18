@@ -7,6 +7,9 @@ import { dateKey, type AppData } from './model'
 import { puntosDia } from './oro'
 import { gardenStats } from './jardin'
 import { huellaChoque, miSemana, sumarChoque, type Publicado } from './tablaSemana'
+import { leerMedido, medidoSemana } from './sello'
+import { buildPerfil } from './perfil'
+import { perfilFila } from './nubeSocialFormato'
 import { aceptarAmistad, buscarPorApodo, buscarPorCodigo, cancelarSolicitud, directorio, pedirAmistad, solicitudes } from './nubeSocial'
 
 export { aceptarAmistad, buscarPorApodo, buscarPorCodigo, cancelarSolicitud, pedirAmistad }
@@ -21,7 +24,7 @@ export async function miPerfil(uid: string): Promise<MiPerfil> {
   return data ? { codigo: data.codigo_amigo as string, apodo: data.apodo as string } : null
 }
 
-/** Publica tu semana (y crea tu perfil con código si no existía). Solo puntos, oros y racha. */
+/** Publica tu semana (y crea tu perfil con código si no existía): puntos, oros, racha y cuánto contó la cámara o el reloj. Si ya elegiste salir en las tablas, también lo que enseña la versión de Ricardo (nivel, XP, récords). Lo que es solo para ti no sale. */
 export async function publicarMiSemana(data: AppData, uid: string, apodo?: string, soloSiExiste = false): Promise<void> {
   const { data: row, error } = await db().from('bambu_perfiles').select('apodo, estadisticas').eq('user_id', uid).maybeSingle()
   if (error) throw new Error('No se pudo leer tu perfil.')
@@ -30,9 +33,11 @@ export async function publicarMiSemana(data: AppData, uid: string, apodo?: strin
   const nombre = (apodo ?? (row?.apodo as string | undefined) ?? data.settings.tablas?.apodo ?? data.profile.name ?? 'Yo').trim().slice(0, 24) || 'Yo'
   const previo = row?.estadisticas && typeof row.estadisticas === 'object' ? row.estadisticas as Record<string, unknown> : {}
   const s = miSemana(data)
+  const p = buildPerfil(data, uid), suya = p ? perfilFila(p) : null
   const { error: e2 } = await db().from('bambu_perfiles').upsert({
+    ...(suya ? { avatar: suya.avatar, nivel: suya.nivel, xp_semana: suya.xp_semana, reps_semana: suya.reps_semana, records: suya.records } : {}),
     user_id: uid, apodo: nombre, racha: Math.min(100000, gardenStats(data).current),
-    estadisticas: { ...previo, semanaDe: s.semanaDe, puntos: s.puntos, puntosPrev: s.puntosPrev, oros: s.oros, hoy: { dia: dateKey(), puntos: puntosDia(data, dateKey()) } },
+    estadisticas: { ...previo, ...suya?.estadisticas, medido: medidoSemana(data, dateKey()), semanaDe: s.semanaDe, puntos: s.puntos, puntosPrev: s.puntosPrev, oros: s.oros, hoy: { dia: dateKey(), puntos: puntosDia(data, dateKey()) } },
   }, { onConflict: 'user_id' })
   if (e2) throw new Error('No se pudo guardar tu semana.')
 }
@@ -46,7 +51,7 @@ export async function semanaDeAmigos(): Promise<Publicado[]> {
     const n = (v: unknown) => typeof v === 'number' && Number.isFinite(v) ? v : undefined
     return { uid: r.user_id as string, apodo: r.apodo as string, avatar: (r.avatar as number) ?? 0, racha: (r.racha as number) ?? 0,
       semanaDe: typeof e.semanaDe === 'string' ? e.semanaDe : undefined, puntos: n(e.puntos), puntosPrev: n(e.puntosPrev), oros: n(e.oros),
-      hoy: hoyDe(e.hoy), choques: choquesDe(e.choques) }
+      hoy: hoyDe(e.hoy), choques: choquesDe(e.choques), medido: leerMedido(e.medido) }
   })
 }
 

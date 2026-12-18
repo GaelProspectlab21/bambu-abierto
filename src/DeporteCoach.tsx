@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { DuoIcon } from './DuoIcons'
 import { DeporteSheet } from './DeporteSheet'
+import { Sello } from './Sello'
 import { haptic } from './lib/haptic'
 import { muscleLabel, type Muscle } from './lib/exercises'
 import { agujetasPorPreguntar, INTENSIDADES, lista, nombreDeporte } from './lib/deportes'
 import { shift } from './lib/coach'
+import { selloActividad } from './lib/sello'
 import { dateKey, type Activity, type AppData, type Checkin } from './lib/model'
 import type { Commit } from './TrainingParts'
 
@@ -29,7 +31,7 @@ export function DeporteCoach({ data, commit, onMessage }: { data: AppData; commi
     {hechos.length > 0 && <div className="d-card">
       <div className="d-card-head"><h2>Fuera del plan</h2><DuoIcon name="trofeo" size={34} /></div>
       <ul className="d-deporte-hechos">{hechos.map(a => <li key={a.id}>
-        <span><b>{nombre(a)}</b><small>{a.day === today ? 'Hoy' : 'Ayer'} · {a.minutes ?? 90} min · {INTENSIDADES.find(([v]) => v === (a.intensity ?? 2))?.[1]}</small></span>
+        <span><b>{nombre(a)}<Sello tipo={selloActividad(a)} /></b><small>{a.day === today ? 'Hoy' : 'Ayer'} · {a.km ? `${a.km.toLocaleString('es-MX')} km · ` : ''}{a.minutes ?? 90} min · {INTENSIDADES.find(([v]) => v === (a.intensity ?? 2))?.[1]}</small></span>
         <button type="button" className="d-x" aria-label={`Borrar ${nombre(a)}`} onClick={() => borrar(a)}>×</button>
       </li>)}</ul>
       <p className="d-hint left">Cuenta como series en tu semana y los músculos que cargó descansan antes de volver al plan.</p>

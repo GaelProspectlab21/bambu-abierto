@@ -1,3 +1,5 @@
+import { alCambiarVersion, anotarSeccion } from './lib/cual'
+import { borrarLaOtra } from './lib/otraCopia'
 import { anotarError } from './lib/errores'
 import { quitarCandado } from './lib/finPrivado'
 import { mergeDuplicateReadings } from './lib/lectura'
@@ -22,7 +24,7 @@ import { repartirBarra } from './lib/barra'
 import { activeHabits, dateKey, EMPTY_DATA, modulesOf, type AppData } from './lib/model'
 import { bedAction, nfcServerAction, trainingAction } from './lib/nfcActions'
 import { supabase } from './lib/supabase'
-import { amigosListo, cuenta, cuentaActiva as cloudConfigured, remoto, reportarFallo, type Sesion } from './lib/nube'
+import { ajustesVistos, amigosListo, cuenta, cuentaActiva as cloudConfigured, remoto, reportarFallo, type Sesion } from './lib/nube'
 import { AmigosSimple } from './AmigosSimple'
 import { publicarMiSemana } from './lib/amigosNube'
 import { miSemana } from './lib/tablaSemana'
@@ -194,6 +196,8 @@ export default function App() {
   const channel = useRef<BroadcastChannel | null>(null)
   const [lost, setLost] = useState(lostUrl)
   const [section, setSection] = useState<Section>(sectionFromUrl)
+  useEffect(() => { anotarSeccion(section) }, [section])
+  useEffect(() => { alCambiarVersion(() => engine.current ? engine.current.syncNow() : Promise.resolve()); return () => alCambiarVersion(null) }, [])
   const [candado, setCandado] = useState<string | null>(BOOT_CANDADO)
   const [toast, setToast] = useState<Toast | null>(null)
   // La pausa de Atajos no es una etiqueta de la app: siempre la atiende PauseQuick con la llave.
@@ -248,6 +252,7 @@ export default function App() {
     if (next === dataRef.current) return
     replace(next)
     await saveAppData(next)
+    ajustesVistos(rows, next.settings)
   }, [replace])
 
   /**
@@ -382,6 +387,7 @@ export default function App() {
           if (cancelled) return
           replace(base)
           await saveAppData(base)
+          ajustesVistos(null, base.settings)
           await sync.markBootstrapped(settled.cursor)
         }
         await setLocalOwnerId(userId!)
@@ -592,7 +598,7 @@ export default function App() {
     try { await cuenta.borrar(password) } catch (error) { if (sync && cuenta.guardada()) sync.start(); throw error }
     engine.current = null
     setReady(false)
-    const cleanup = await Promise.allSettled([clearOwnPhotos(), clearAccountStorage(userId)])
+    const cleanup = await Promise.allSettled([clearOwnPhotos(), clearAccountStorage(userId), borrarLaOtra(userId)])
     if (cleanup.some(result => result.status === 'rejected')) {
       window.alert('Tu cuenta ya se borró de la nube. Este navegador no dejó borrar todas sus copias locales. Borra los datos de bambú en los ajustes del navegador para terminar.')
     }

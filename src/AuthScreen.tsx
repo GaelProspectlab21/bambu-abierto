@@ -7,6 +7,7 @@ import { Nombre } from './Cana'
 import { LegalLinks } from './Legal'
 import { DuoIcon } from './DuoIcons'
 import { Cielo } from './Onboarding'
+import { SelectorVersion } from './CambiarVersion'
 
 type View = 'entrar' | 'crear' | 'recuperar'
 type Props = { recovery?: boolean; onRecoveryComplete?: () => void }
@@ -62,6 +63,7 @@ export function AuthScreen({ recovery = false, onRecoveryComplete }: Props) {
     <Cielo />
     <section className="d-auth-card">
       <div className="d-auth-brand"><img src="icon.svg" width="44" height="44" alt="" /><Nombre className="d-auth-nombre" /></div>
+      {!recovery && <div className="cv-auth"><p>¿Qué Bambú quieres usar?</p><SelectorVersion /></div>}
       <h1>{title}</h1>
       <p className="d-auth-copy">{copy}</p>
       {!recovery && view !== 'recuperar' && <>

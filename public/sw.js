@@ -51,8 +51,11 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith('bambu-') && key !== CACHE).map((key) => caches.delete(key)))).then(() => self.clients.claim()))
 })
+// /kiki/ es la versión de Ricardo y tiene su propio service worker: aquí no se guarda ni se contesta nada de ella.
+const AJENO = /^\/kiki(?:\/|$)/
 self.addEventListener('fetch', (event) => {
   const request = event.request
+  if (AJENO.test(new URL(request.url).pathname)) return
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return
   if (request.mode === 'navigate') {
     event.respondWith((async () => {

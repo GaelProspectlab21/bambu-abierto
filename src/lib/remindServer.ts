@@ -9,3 +9,4 @@ export { dueKinds, dueNotes, PASE_VENTANA_MS, testNote, type Note } from './remi
 export { parseNfc } from './nfc'
 export { nfcServerAction } from './nfcActions'
 export { AVISO_RETO_VENTANA_MS, avisosReto, retoDesdeFila } from './retos'
+export { avisosKiki, filaAvisos, VENTANA_KIKI_MS } from './avisosKiki'
