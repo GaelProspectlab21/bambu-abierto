@@ -218,7 +218,7 @@ details[open] summary { margin-bottom: 6px; }
   .dot { width: 16px; height: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
-.toast { width: max-content; right: auto; top: auto; text-align: left; line-height: 1.35; }
+.toast { width: max-content; right: auto; top: auto; text-align: left; line-height: 1.35; overflow-wrap: anywhere; }
 @media (max-width: 700px) { .tab { padding: 0 10px; font-size: 13px; } .toast { width: calc(100vw - 32px); } }
 
 /* Fotos de ejercicios */
