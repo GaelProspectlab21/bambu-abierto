@@ -62,7 +62,7 @@ button, input, select, textarea { font-family: inherit; }
 .d-btn.small { min-height: 44px; padding: 0 16px; font-size: 14px; border-radius: 14px; }
 .d-btn:disabled { background: var(--d-off); color: var(--d-off-ink); box-shadow: none; border-color: var(--d-off); cursor: not-allowed; }
 
-.d-card { background: var(--d-bg); border: 2px solid var(--d-line); box-shadow: 0 4px 0 var(--d-line); border-radius: var(--d-radius-l); padding: 20px; display: grid; gap: 12px; min-width: 0; }
+.d-card { background: var(--d-bg); border: 2px solid var(--d-line); box-shadow: 0 4px 0 var(--d-line); border-radius: var(--d-radius-l); padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 button.d-card { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; box-shadow: 0 4px 0 var(--d-line); transition: transform 80ms ease, box-shadow 80ms ease; }
 button.d-card:active { transform: translateY(4px); box-shadow: none; }
 .d-card h2 { margin: 0; font-size: 22px; font-weight: 900; color: var(--d-ink); }
@@ -173,7 +173,7 @@ select.d-input { appearance: none; cursor: pointer; }
 .d-done-line { display: flex; align-items: center; gap: 10px; margin: 0; padding: 14px; border-radius: 16px; background: var(--d-green-light); color: var(--d-green-ink); font-weight: 900; }
 .d-bumps { border-color: var(--d-gold); background: var(--d-gold-light); }
 .d-bump { display: grid; gap: 10px; padding-top: 12px; border-top: 2px solid var(--d-line); font-size: 18px; }
-.d-ex { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.d-ex { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .d-ex-row { width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 2px solid var(--d-line); border-radius: 18px; background: var(--d-surface); box-shadow: 0 4px 0 var(--d-line); text-align: left; cursor: pointer; color: var(--d-ink); transition: transform 80ms ease, box-shadow 80ms ease; }
 .d-ex-row:active:not(:disabled) { transform: translateY(4px); box-shadow: none; }
 .d-ex-row:disabled { cursor: default; }
@@ -1383,8 +1383,12 @@ button.d-card { box-shadow: 0 4px 0 var(--d-line); }
 .d-comida-dice { margin: 0; font-size: 15px; font-weight: 800; }
 .d-comida-hero .d-btn.white { justify-self: start; }
 .d-comida-slots { margin-bottom: 10px; }
-.d-comida-acciones { display: grid; grid-template-columns: 64px 1fr; gap: 10px; margin-top: 4px; }
+.d-comida-acciones { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; margin-top: 4px; }
 .d-comida-acciones .d-btn { white-space: nowrap; min-height: 56px; }
+@media (max-width: 420px) {
+  .d-comida-acciones .d-btn.wide { padding: 0 8px; font-size: 15px; letter-spacing: .03em; }
+  .d-mod { padding-inline: 2px; font-size: 14px; }
+}
 .d-comida-foto { padding: 0; display: grid; place-items: center; color: var(--d-blue); }
 .d-comida-slots button.on { background: var(--d-green-light); border-color: var(--d-green-lip); color: var(--d-green-ink); box-shadow: 0 3px 0 var(--d-green-lip); }
 .d-comida-usual { display: grid; gap: 8px; margin: 6px 0 12px; }
