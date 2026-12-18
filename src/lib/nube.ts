@@ -68,8 +68,8 @@ export const cuenta = {
   alCambiar(f: (s: Sesion | null) => void) { oyentes.add(f); return () => { oyentes.delete(f) } },
   async crear(email: string, password: string, nombre: string, invitacion: string) {
     if (password.length < 12) throw new Error('La contraseña necesita al menos 12 caracteres.')
-    if (!invitacion.trim()) throw new Error('Escribe tu código de invitación.')
-    const { data, error } = await client().auth.signUp({ email, password, options: { data: { display_name: nombre.trim().slice(0, 60), invitation_code: invitacion.trim().toUpperCase() } } })
+    const codigo = invitacion.trim().toUpperCase()
+    const { data, error } = await client().auth.signUp({ email, password, options: { data: { display_name: nombre.trim().slice(0, 60), ...(codigo ? { invitation_code: codigo } : {}) } } })
     if (error) throw error
     if (!data.session) throw new Error('Tu cuenta quedó creada. Revisa tu correo para terminar.')
   },
