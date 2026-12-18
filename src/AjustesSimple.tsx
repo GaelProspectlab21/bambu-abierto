@@ -17,6 +17,7 @@ import type { SyncStatus } from './lib/sync'
 import { Sugerencias } from './Sugerencias'
 import { LegalCard } from './Legal'
 import { Plegable } from './Plegable'
+import { TarjetaVersion } from './CambiarVersion'
 import { DESP_REPS, despertadorDe } from './lib/despertador'
 import { RemindersCard } from './RemindersCard'
 import { DuoIcon, type DuoIconName } from './DuoIcons'
@@ -123,6 +124,7 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
       aside={<DuoIcon name="engrane" size={60} />} />
 
 
+    <TarjetaVersion conCuenta={cloud} />
     <div className="d-card">
       <h2>Perfil</h2>
       <label className="d-field">Tu nombre<input className="d-input" value={name} maxLength={40} onChange={e => setName(e.target.value)} onBlur={saveName} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} /></label>

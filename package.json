@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev:kiki": "vite -c kiki/vite.config.ts",
+    "build": "tsc -b && vite build && vite build -c kiki/vite.config.ts",
     "preview": "vite preview",
     "check:features": "node checks/features.cjs",
     "build:remind": "vite build -c vite.remind.config.ts"

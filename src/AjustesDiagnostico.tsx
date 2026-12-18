@@ -70,7 +70,7 @@ export function AjustesDiagnostico({ data, sync, cloud, version, onSync, onMessa
       const llaves = await caches.keys()
       await Promise.all(llaves.filter(k => k.startsWith('bambu-')).map(k => caches.delete(k)))
       const regs = await navigator.serviceWorker?.getRegistrations() ?? []
-      await Promise.all(regs.map(r => r.unregister()))
+      await Promise.all(regs.filter(r => new URL(r.scope).pathname === '/').map(r => r.unregister()))
     } catch { /* aunque falle algo, recargar ya ayuda */ }
     window.location.reload()
   }
