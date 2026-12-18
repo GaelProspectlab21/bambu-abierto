@@ -2878,6 +2878,25 @@ async function registroChecks() {
   await assert.rejects(nube.cuenta.crear('caro@example.test', 'corta', 'Caro', ''), /12 caracteres/)
   ok('registro abierto: cuenta con correo sin código, y el código viaja si lo trae')
 }
+{
+  // Sello de medido: cámara y reloj cuentan; lo escrito a mano, lo editado y lo que es solo para ti, no.
+  const S = moduleOf('sello'), hoy = '2026-12-18'
+  const set = (id, note, o = {}) => ({ id, day: hoy, at: 1, exercise: 'Lagartijas', reps: 10, ...(note ? { note } : {}), ...o })
+  const act = (id, o = {}) => ({ id, day: hoy, kind: 'other', minutes: 30, deporte: 'correr', ...o })
+  const datos = normalizeData({ ...EMPTY_DATA, sets: [set('a', 'camara'), set('b', 'redes'), set('c', 'camara-rutina'), set('d'), set('e', 'aventura:1'), set('f', 'camara', { day: '2026-12-01' })], activities: [act('reloj-1'), act('reloj-2', { editada: true }), act('x'), act('reloj-3', { privada: true })] })
+  assert.deepEqual(datos.sets.map(S.selloSerie), ['camara', 'camara', 'camara', null, null, 'camara'])
+  assert.deepEqual(datos.activities.map(S.selloActividad), ['garmin', null, null, 'garmin'])
+  assert.deepEqual(S.medidoSemana(datos, hoy), { semana: '2026-12-14', medidas: 4, total: 7 })
+  assert.deepEqual(S.medidoSemana({ ...datos, settings: { ...datos.settings, actividadPrivada: true } }, hoy), { semana: '2026-12-14', medidas: 3, total: 4 })
+  assert.equal(S.textoMedido({ semana: '2026-12-14', medidas: 4, total: 7 }, hoy), '57% medido')
+  assert.equal(S.pctMedido({ semana: '2026-12-07', medidas: 4, total: 7 }, hoy), null, 'lo de la semana pasada no presume hoy')
+  assert.equal(S.leerMedido({ semana: '2026-12-14', medidas: '4', total: 7 }), undefined)
+  // La rutina con cámara de la otra versión cuenta para récords y reps, pero no regala minutos de redes.
+  const solo = normalizeData({ ...EMPTY_DATA, sets: [set('c', 'camara-rutina', { reps: 22 })] })
+  assert.equal(moduleOf('libre').records(solo, undefined, true).get('Lagartijas')?.best, 22)
+  assert.deepEqual(['camara-rutina', 'camara', 'redes'].map(n => moduleOf('minutos').ganados(normalizeData({ ...EMPTY_DATA, sets: [set('c', n, { reps: 50 })] }), hoy) > 0), [false, true, true])
+  ok('sello de medido: cámara y reloj sí; a mano, editado, de juego y privado no')
+}
 // Google directo: el rechazo del trigger de invitación se traduce, otros errores no.
 {
   const O = moduleOf('oauth')

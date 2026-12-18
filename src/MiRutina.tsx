@@ -2,7 +2,7 @@ import { TrainingPage } from './TrainingPage'
 import { amigosListo as socialListo } from './lib/nube'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { dateKey, type AppData, type Routine, type RoutineItem, type RoutineKind, type TrainPlan } from './lib/model'
-import { applyBump, bumps, CATALOG, clockOf, doneCount, label, lockActive, logSet, newItem, nextStep, planOf, seedWeek, usesCoach, quietBump, roundsOf, routineFor, routineProgress, setsNeeded, stepsOf, undoLast, weekIndex, WEEK_DAYS, WEEK_SHORT, type Step } from './lib/rutina'
+import { applyBump, bumps, CATALOG, clockOf, doneCount, label, lockActive, logSet, newItem, nextStep, planOf, seedWeek, usesCoach, quietBump, roundsOf, routineFor, routineProgress, setsNeeded, setsOn, stepsOf, undoLast, weekIndex, WEEK_DAYS, WEEK_SHORT, type Step } from './lib/rutina'
 import { XP } from './lib/xp'
 import { Cabecera, chime, countTick, goSignal, useNow, useWakeLock } from './ui'
 import { semanaEntreno } from './lib/portada'
@@ -16,6 +16,8 @@ import { cambiarEnSemana, minutosDe, quitarDeSemana, recortar, type Tiempo } fro
 import { Progreso } from './Progreso'
 import { RedesPage } from './Candado'
 import { DuelosPage, RetoPendiente, useDuelosToca } from './Duelos'
+import { Sello } from './Sello'
+import { selloActividad, selloSerie } from './lib/sello'
 import { BotonCamara, CamaraValor } from './Candado'
 import { conCamara } from './lib/minutos'
 import { DeporteSheet } from './DeporteSheet'
@@ -348,7 +350,7 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
       {hoyDeportes.length > 0 && <div className="d-card">
         <div className="d-card-head"><h2>Otros deportes hoy</h2><DuoIcon name="trofeo" size={34} /></div>
         <ul className="d-deporte-hechos">{hoyDeportes.map(a => <li key={a.id}>
-          <span><b>{nombreDeporte(a)}</b><small>{a.minutes} min · {INTENSIDADES.find(([v]) => v === a.intensity)?.[1] ?? 'Normal'}{a.sinAjuste ? ' · no cambia tu rutina' : ''}</small></span>
+          <span><b>{nombreDeporte(a)}<Sello tipo={selloActividad(a)} /></b><small>{a.km ? `${a.km.toLocaleString('es-MX')} km · ` : ''}{a.minutes} min · {INTENSIDADES.find(([v]) => v === a.intensity)?.[1] ?? 'Normal'}{a.sinAjuste ? ' · no cambia tu rutina' : ''}</small></span>
           <button type="button" className="d-x" aria-label={`Borrar ${nombreDeporte(a)}`} onClick={() => borrarDeporte(a.id)}>×</button>
         </li>)}</ul>
         {aj && aj.nivel !== 'nada' && !!rtBase?.items.length && <p className="d-deporte-dice">{decision(aj, rtBase)}</p>}
@@ -391,7 +393,7 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
           return <li key={it.id} className="con-cambiar">
             <button type="button" className={`d-ex-row ${full ? 'done' : ''}`} disabled={!isToday || full} onClick={() => setRun({ start: it.id })}>
               <span className={`d-ex-icon ${it.kind}`}><DuoIcon name={full ? 'check' : it.kind === 'seconds' ? 'reloj' : it.kind === 'free' ? 'estrella' : 'pesa'} size={30} /></span>
-              <span className="d-ex-text"><b>{it.name}</b><small>{label(it)}{it.when === 'before' ? ' · antes' : it.when === 'after' ? ' · al final' : roundsOf(rt, it) !== rt.rounds ? ` · ${roundsOf(rt, it)} veces` : ''}</small></span>
+              <span className="d-ex-text"><b>{it.name}</b><small>{label(it)}{it.when === 'before' ? ' · antes' : it.when === 'after' ? ' · al final' : roundsOf(rt, it) !== rt.rounds ? ` · ${roundsOf(rt, it)} veces` : ''}{isToday && setsOn(data, today, it.name).some(s => selloSerie(s)) && <Sello tipo="camara" />}</small></span>
               <span className="d-dots">{Array.from({ length: n }, (_, k) => <i key={k} className={k < d ? 'on' : ''} />)}</span>
             </button>
             <button type="button" className="d-ex-cambiar" aria-label={`Cambiar ${it.name}`} title="Cambiar" onClick={() => setCambiar({ name: it.name, kind: it.kind })}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h13l-4-4M20 16H7l4 4" /></svg></button>

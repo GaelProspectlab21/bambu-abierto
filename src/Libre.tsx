@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { dateKey, type AppData } from './lib/model'
-import { esNotaCamara, exerciseList, FAMOUS, ghostLine, ghostOf, norm, recordTable, records, weeklyChallenge, CHALLENGE_XP, type Exercise, type Level } from './lib/libre'
+import { Sello } from './Sello'
+import { selloSerie } from './lib/sello'
+import { exerciseList, FAMOUS, ghostLine, ghostOf, norm, recordTable, records, weeklyChallenge, CHALLENGE_XP, type Exercise, type Level } from './lib/libre'
 import { logSet, undoLast } from './lib/rutina'
 import { XP } from './lib/xp'
 import { celebrate, countTick, fmtDay, goSignal, rewardSound, useNow, useWakeLock } from './ui'
@@ -114,7 +116,7 @@ function Logger({ data, commit, ex, onClose, camaraYa = false }: { data: AppData
           <Ring frac={beat ? elapsed / beat : 0} /><strong>{elapsed}</strong><small>{beat ? (elapsed > beat ? '¡récord!' : `récord ${beat} s`) : 'segundos'}</small>
         </button>)}
       {!flash && <BotonCamara ej={ex.name} kind={ex.kind} onClick={() => setCam(true)} />}
-      {todaySets.length > 0 && <div className="d-today-sets"><span className="d-today-label">Hoy</span>{todaySets.map((s, i) => <span key={s.id} className={(s.seconds ?? s.reps ?? 0) === todayBest ? 'best' : ''}><small>{esNotaCamara(s.note) ? 'Cámara' : `Serie ${i + 1}`}</small><b>{s.seconds !== undefined ? `${s.seconds} s` : s.reps}</b></span>)}</div>}
+      {todaySets.length > 0 && <div className="d-today-sets"><span className="d-today-label">Hoy</span>{todaySets.map((s, i) => <span key={s.id} className={(s.seconds ?? s.reps ?? 0) === todayBest ? 'best' : ''}><small>{selloSerie(s) ? <Sello tipo={selloSerie(s)} /> : `Serie ${i + 1}`}</small><b>{s.seconds !== undefined ? `${s.seconds} s` : s.reps}</b></span>)}</div>}
     </div>
     {flash ? <footer className={`d-feedback ${flash.record ? 'gold' : ''}`}>
       <div className="d-feedback-row">
