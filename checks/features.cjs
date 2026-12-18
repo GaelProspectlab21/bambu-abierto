@@ -2685,7 +2685,7 @@ ok('csp unica: la meta y la cabecera de Vercel coinciden, con WebAssembly, Supab
 }
 ok('identidad v10: paleta propia (sin hex de Duolingo), capa Bambú solo con tokens y ningún dato sale a otro dominio')
 
-require('./social-edge.cjs')(moduleOf).then(() => ok('v9 Edge real: 404 uniforme, lectura mínima, sin caché y errores privados')).then(() => require('./share-auth.cjs')()).then(() => audioChecks()).then(() => syncChecks()).then(() => versionChecks()).then(() => finPrivadoChecks()).then(() => otrasLigasChecks()).then(() => console.log(`PASS ${passed.length} grupos:\n - ${passed.join('\n - ')}`)).catch(error => { console.error(error); process.exit(1) })
+require('./social-edge.cjs')(moduleOf).then(() => ok('v9 Edge real: 404 uniforme, lectura mínima, sin caché y errores privados')).then(() => require('./share-auth.cjs')()).then(() => audioChecks()).then(() => syncChecks()).then(() => versionChecks()).then(() => finPrivadoChecks()).then(() => otrasLigasChecks()).then(() => registroChecks()).then(() => console.log(`PASS ${passed.length} grupos:\n - ${passed.join('\n - ')}`)).catch(error => { console.error(error); process.exit(1) })
 
 // NFC preserves elapsed time immediately, and a repeated finish cannot duplicate it.
 {
@@ -2865,6 +2865,19 @@ async function audioChecks() {
   ok('pausa antes de las apps: enlace, servidor, nube y fricción')
 }
 
+// Registro abierto: la cuenta con correo se crea sin código, y si trae uno viaja para saber quién invitó.
+async function registroChecks() {
+  const altas = []
+  const auth = { onAuthStateChange: () => undefined, signUp: async x => { altas.push(x); return { data: { session: {} }, error: null } } }
+  const code = ts.transpileModule(fs.readFileSync(path.join(__dirname, '../src/lib/nube.ts'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
+  const nube = {}
+  new Function('require', 'exports', code)(ref => ref === './supabase' ? { supabase: { auth }, cloudConfigured: false } : ref === './socialPendiente' ? {} : moduleOf(ref.replace('./', '')), nube)
+  await nube.cuenta.crear('ana@example.test', 'doce-letras-ok', ' Ana ', '')
+  await nube.cuenta.crear('beto@example.test', 'doce-letras-ok', 'Beto', ' abcd2345 ')
+  assert.deepEqual(altas.map(a => a.options.data), [{ display_name: 'Ana' }, { display_name: 'Beto', invitation_code: 'ABCD2345' }])
+  await assert.rejects(nube.cuenta.crear('caro@example.test', 'corta', 'Caro', ''), /12 caracteres/)
+  ok('registro abierto: cuenta con correo sin código, y el código viaja si lo trae')
+}
 // Google directo: el rechazo del trigger de invitación se traduce, otros errores no.
 {
   const O = moduleOf('oauth')
