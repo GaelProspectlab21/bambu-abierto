@@ -35,7 +35,11 @@ async function amistades(): Promise<Amistad[]> {
 export async function publicarPerfil(p: Perfil): Promise<void> {
   await yo(p.uid)
   // No publicar listas locales de permisos: la amistad se acepta en el servidor.
-  const { error } = await db().from('bambu_perfiles').upsert(perfilFila(p), { onConflict: 'user_id' })
+  const { data: ya, error: e1 } = await db().from('bambu_perfiles').select('estadisticas').eq('user_id', p.uid).maybeSingle()
+  revisar(e1)
+  const previo = ya?.estadisticas && typeof ya.estadisticas === 'object' ? ya.estadisticas as Record<string, unknown> : {}
+  const fila = perfilFila(p)
+  const { error } = await db().from('bambu_perfiles').upsert({ ...fila, estadisticas: { ...previo, ...fila.estadisticas } }, { onConflict: 'user_id' })
   revisar(error)
 }
 export async function borrarPerfil(uid: string): Promise<void> {

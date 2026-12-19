@@ -50,7 +50,20 @@ export async function enablePush(client: SupabaseClient): Promise<PushState> {
     p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
   })
   if (error) throw new Error(`No se pudo registrar el aviso: ${error.message}`)
+  await callarLaOtra(client).catch(() => undefined)
   return 'on'
+}
+
+/** Gana la última versión donde los prendiste: se apagan los de la versión de Ricardo para que nada suene dos veces. */
+async function callarLaOtra(client: SupabaseClient): Promise<void> {
+  const { data } = await client.auth.getSession()
+  if (data.session) await client.from('bambu_avisos').delete().eq('user_id', data.session.user.id)
+  const otra = await navigator.serviceWorker.getRegistration('/kiki/')
+  if (!otra || new URL(otra.scope).pathname !== '/kiki/') return
+  const sub = await otra.pushManager.getSubscription()
+  if (!sub) return
+  await client.rpc('bambu_push_unsubscribe', { p_endpoint: sub.endpoint })
+  await sub.unsubscribe()
 }
 
 export async function disablePush(client: SupabaseClient): Promise<void> {

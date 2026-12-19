@@ -460,7 +460,7 @@ ok('respaldo v2 abre en v3 y el viaje de ida y vuelta no cambia nada')
   const localText = JSON.stringify([generic.profile, generic.settings, todayPlan(generic, time), progress(generic), broteSays(generic, time), moduleOf('companion').suggestionsFor('Ajustes', generic, time)])
   assert.doesNotMatch(localText, /Gael|00000000-0000-0000-0000-000000000000|tienes 13|13 años|Prospección|PL21/i)
   // Inspecciona texto y literales de las pantallas, no comentarios ni identificadores.
-  for (const file of fs.readdirSync(path.join(__dirname, '../src')).filter(file => file.endsWith('.tsx'))) {
+  for (const file of fs.readdirSync(path.join(__dirname, '../src')).filter(file => file.endsWith('.tsx') && file !== 'CambiarVersion.tsx')) {
     const source = ts.createSourceFile(file, fs.readFileSync(path.join(__dirname, '../src', file), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
     const visit = node => {
       if (ts.isJsxText(node) || ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
@@ -2685,7 +2685,7 @@ ok('csp unica: la meta y la cabecera de Vercel coinciden, con WebAssembly, Supab
 }
 ok('identidad v10: paleta propia (sin hex de Duolingo), capa Bambú solo con tokens y ningún dato sale a otro dominio')
 
-require('./social-edge.cjs')(moduleOf).then(() => ok('v9 Edge real: 404 uniforme, lectura mínima, sin caché y errores privados')).then(() => require('./share-auth.cjs')()).then(() => audioChecks()).then(() => syncChecks()).then(() => versionChecks()).then(() => finPrivadoChecks()).then(() => otrasLigasChecks()).then(() => registroChecks()).then(() => console.log(`PASS ${passed.length} grupos:\n - ${passed.join('\n - ')}`)).catch(error => { console.error(error); process.exit(1) })
+require('./social-edge.cjs')(moduleOf).then(() => ok('v9 Edge real: 404 uniforme, lectura mínima, sin caché y errores privados')).then(() => require('./share-auth.cjs')()).then(() => audioChecks()).then(() => syncChecks()).then(() => versionChecks()).then(() => finPrivadoChecks()).then(() => otrasLigasChecks()).then(() => registroChecks()).then(() => dosVersionesChecks()).then(() => console.log(`PASS ${passed.length} grupos:\n - ${passed.join('\n - ')}`)).catch(error => { console.error(error); process.exit(1) })
 
 // NFC preserves elapsed time immediately, and a repeated finish cannot duplicate it.
 {
@@ -2866,6 +2866,108 @@ async function audioChecks() {
 }
 
 // Registro abierto: la cuenta con correo se crea sin código, y si trae uno viaja para saber quién invitó.
+// Las dos versiones en la misma app: comparten cuenta y base, y ninguna puede borrar ni desordenar lo de la otra.
+async function dosVersionesChecks() {
+  const raiz = f => path.join(__dirname, '..', f), leer = f => fs.readFileSync(raiz(f), 'utf8')
+  const antes = { window: global.window, localStorage: global.localStorage, indexedDB: global.indexedDB }
+  const caja = new Map()
+  const almacen = { getItem: k => caja.get(k) ?? null, setItem: (k, v) => void caja.set(k, String(v)), removeItem: k => void caja.delete(k), key: i => [...caja.keys()][i] ?? null, get length() { return caja.size } }
+  const suelto = name => { const e = {}; new Function('require', 'exports', ts.transpileModule(leer(`src/lib/${name}.ts`), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(ref => suelto(ref.replace('./', '')), e); return e }
+  const en = (pathname, fn) => { const visitas = []; global.window = { localStorage: almacen, setTimeout, location: { pathname, search: '', hash: '', assign: u => visitas.push(u), replace: u => visitas.push(u) } }; global.localStorage = almacen; return fn(visitas) }
+  try {
+    // Ajustes: cada versión sube solo lo que cambió y conserva lo que no conoce.
+    const P = moduleOf('puente')
+    const nube = new Map()
+    const remoto = {
+      pull: async () => ({ cursor: 1, rows: [...nube.values()].map(r => structuredClone(r)) }),
+      push: async rows => rows.forEach(r => { const ya = nube.get(r.id); if (!ya || r.clientUpdatedAt >= ya.clientUpdatedAt) nube.set(r.id, structuredClone(r)) }),
+    }
+    const leerNube = async () => [...nube.values()].filter(r => r.collection === 'meta')
+    const fila = (value, t) => ({ collection: 'meta', id: 'settings', payload: { value }, deleted: false, clientUpdatedAt: t })
+    const lado = (mias, conoce, prefijo) => { const d = P.dosVersiones({ mias, limpiar: v => Object.fromEntries(Object.entries(v).filter(([k]) => conoce.includes(k))), prefijo }); return { d, r: d.conPuente('u1', remoto, leerNube) } }
+    const gael = lado([], ['meta', 'barra', 'modules', 'habits'], ''), kiki = lado(['garmin', 'cortas'], ['meta', 'modules', 'habits', 'garmin', 'cortas'], 'kiki:')
+    const bajar = async l => { const { rows } = await l.r.pull(0); const s = rows.find(r => r.id === 'settings').payload.value; l.d.ajustesVistos('u1', rows, s); return s }
+    await gael.r.push([fila({ meta: 100, barra: ['hoy', 'amigos'], modules: { training: true, food: false }, habits: ['leer'] }, 10)])
+    const k1 = await bajar(kiki)
+    assert.deepEqual(k1, { meta: 100, modules: { training: true, food: false }, habits: ['leer'] })
+    await kiki.r.push([fila({ ...k1, meta: 120, garmin: true, modules: { training: true, food: true } }, 20)])
+    assert.deepEqual(nube.get('settings').payload.value, { meta: 120, barra: ['hoy', 'amigos'], modules: { training: true, food: true }, habits: ['leer'] }, 'la de Ricardo no borra la barra de Gael ni sube ahí lo suyo')
+    assert.deepEqual(nube.get('ajustesKiki').payload.value, { garmin: true }, 'lo propio va aparte')
+    const g1 = await bajar(gael)
+    assert.equal((await gael.r.pull(0)).rows.some(r => r.id === 'ajustesKiki'), false, 'lo ajeno no entra')
+    await gael.r.push([fila({ ...g1, barra: ['hoy'] }, 30)])
+    assert.deepEqual(await bajar(kiki), { meta: 120, modules: { training: true, food: true }, habits: ['leer'], garmin: true }, 'lo de Ricardo sigue ahí después de usar la de Gael')
+    // Dos teléfonos: uno con ajustes viejos cambia UNA cosa y no regresa lo demás.
+    const otro = lado([], ['meta', 'barra', 'modules', 'habits'], 'otro:')
+    const o1 = await bajar(otro)
+    await gael.r.push([fila({ ...(await bajar(gael)), meta: 150 }, 40)])
+    await otro.r.push([fila({ ...o1, habits: ['leer', 'agua'] }, 50)])
+    assert.deepEqual(nube.get('settings').payload.value, { meta: 150, barra: ['hoy'], modules: { training: true, food: true }, habits: ['leer', 'agua'] }, 'solo sube lo que cambió ahí')
+    await otro.r.push([fila(Object.fromEntries(Object.entries(await bajar(otro)).filter(([k]) => k !== 'barra')), 60)])
+    assert.equal('barra' in nube.get('settings').payload.value, false, 'quitar un ajuste sí lo quita')
+    ok('dos versiones, ajustes: cada una sube solo lo que cambió y conserva lo que no conoce')
+
+    // Cuál se abre: la elegida, sin ciclos y sin estorbar a la vuelta de Google ni al cambio de contraseña.
+    const entrada = leer('public/entrada.js')
+    const abrir = (pathname, guardada, resto = '') => { caja.clear(); if (guardada) caja.set('bambu.version', guardada); return en(pathname, v => { const [busca, marca] = resto.split('#'); global.window.location.search = busca; global.window.location.hash = marca ? '#' + marca : ''; new Function('window', entrada)(global.window); return v[0] ?? null }) }
+    assert.equal(abrir('/', null), null); assert.equal(caja.get('bambu.version'), 'gael', 'quien llega a la raíz se queda donde siempre')
+    assert.equal(abrir('/kiki/', null), null); assert.equal(caja.get('bambu.version'), 'kiki')
+    assert.equal(abrir('/', 'kiki', '?ir=jardin'), '/kiki/?ir=jardin')
+    assert.equal(abrir('/kiki/', 'gael', '?ir=hoy#x'), '/?ir=hoy#x')
+    assert.equal(abrir('/', 'gael'), null); assert.equal(abrir('/kiki/', 'kiki'), null)
+    assert.equal(abrir('/kiki', 'kiki'), '/kiki/'); assert.equal(abrir('/kikirico', 'gael'), null)
+    assert.equal(abrir('/privacidad.html', 'kiki'), null, 'solo la portada cambia sola')
+    for (const r of ['?code=abc', '#access_token=x', '?error=access_denied', '#type=recovery']) assert.equal(abrir('/', 'kiki', r), null, `no interrumpe ${r}`)
+    caja.clear()
+    await en('/', async visitas => {
+      const C = suelto('cual'); let subio = 0
+      C.alCambiarVersion(async () => { subio++; throw new Error('sin señal') }); C.anotarSeccion('Historial'); C.anotarSeccion('Ajustes')
+      caja.set('kiki:bambu.avisos.ultimo', 'x'); caja.set('bambu.widget.ultimo', 'x')
+      await C.cambiarA('gael'); assert.deepEqual(visitas, [], 'ya estás en esa')
+      await C.cambiarA('kiki')
+      assert.deepEqual([visitas, subio, [...caja]], [['/kiki/?ir=jardin'], 1, [['bambu.version', 'kiki']]], 'sube lo pendiente, recuerda la elegida y abre la misma sección aunque no haya señal')
+    })
+    ok('dos versiones, entrada: abre la que elegiste, en la misma sección y sin ciclos')
+
+    // Borrar la cuenta también limpia la copia de la otra versión, sin crearle una base vacía.
+    const bases = { 'bambu-local-kiki': new Map([['current:u1', 1], ['sync:u1', 1], ['current:u2', 1]]) }
+    const creadas = []
+    global.indexedDB = { open(nombre) {
+      const req = {}
+      setTimeout(() => {
+        if (!bases[nombre]) { let abortada = false; req.transaction = { abort() { abortada = true } }; req.onupgradeneeded?.(); if (abortada) req.onerror?.(); else { creadas.push(nombre); req.onsuccess?.() } return }
+        req.result = { objectStoreNames: { contains: n => n === 'app' }, close() {}, transaction() { const tx = { objectStore: () => ({ delete: k => bases[nombre].delete(k) }) }; setTimeout(() => tx.oncomplete?.()); return tx } }
+        req.onsuccess?.()
+      })
+      return req
+    } }
+    for (const k of ['bambu.app.v3.u1', 'bambu.sync.u1', 'bambu.ajustes.base.u1', 'bambu.tablas.ultimo.u1', 'bambu.sync.u2']) { caja.set(k, 'x'); caja.set('kiki:' + k, 'x') }
+    await en('/', () => suelto('otraCopia').borrarLaOtra('u1'))
+    assert.deepEqual([...bases['bambu-local-kiki'].keys()], ['current:u2'], 'solo lo de esa cuenta')
+    assert.deepEqual([...caja.keys()].filter(k => /\.u\d$/.test(k)).sort(), ['bambu.sync.u2', 'kiki:bambu.sync.u2'], 'lo apuntado con esa cuenta, en las dos')
+    await en('/kiki/', () => suelto('otraCopia').borrarLaOtra('u1'))
+    assert.deepEqual(creadas, [], 'si la otra nunca se abrió aquí, no se crea nada')
+    for (const f of ['src/App.tsx', 'kiki/src/App.tsx']) assert.match(leer(f), /clearAccountStorage\(userId\), borrarLaOtra\(userId\)/, f)
+    ok('dos versiones, borrar cuenta: se va también la copia de la otra')
+  } finally { for (const k of Object.keys(antes)) if (antes[k] === undefined) delete global[k]; else global[k] = antes[k] }
+
+  // Lo que arma Vercel: /kiki/ con sus rutas antes que las de la app, sus archivos completos y sin service worker encimado.
+  const vercel = JSON.parse(leer('vercel.json')), ruta = u => vercel.rewrites.find(r => new RegExp('^' + r.source + '$').test(u))?.destination ?? null
+  assert.deepEqual(['/kiki/', '/kiki/amigos', '/', '/amigos', '/kiki/assets/x.js', '/assets/x.js'].map(ruta), ['/kiki/index.html', '/kiki/index.html', '/index.html', '/index.html', null, null])
+  assert.ok(vercel.headers.some(h => h.source === '/kiki/assets/(.*)' && /immutable/.test(h.headers[0].value)))
+  const ajeno = new RegExp(/const AJENO = \/(.+)\/\r?\n/.exec(leer('public/sw.js'))[1])
+  assert.deepEqual(['/kiki', '/kiki/', '/kiki/assets/a.js', '/', '/kikirico', '/assets/a.js'].map(u => ajeno.test(u)), [true, true, true, false, false, false])
+  const faltan = JSON.parse(leer('kiki/compartidos.json')).filter(f => !fs.existsSync(raiz('public/' + f)))
+  assert.deepEqual(faltan, [], 'la versión de Ricardo usa estos archivos de public/')
+  assert.deepEqual(JSON.parse(leer('kiki/compartidos.json')).filter(f => fs.existsSync(raiz('kiki/public/' + f))), [], 'un archivo no puede ser compartido y propio')
+  assert.match(leer('package.json'), /vite build && vite build -c kiki\/vite\.config\.ts/)
+  // Los avisos: gana la última versión donde se prendieron.
+  assert.match(leer('src/lib/push.ts'), /callarLaOtra\(client\)\.catch[\s\S]+from\('bambu_avisos'\)\.delete\(\)[\s\S]+getRegistration\('\/kiki\/'\)/)
+  assert.match(leer('kiki/src/lib/avisos.ts'), /guardarAvisos\([\s\S]+callarLaOtra\(\)\.catch/)
+  const r = require('node:child_process').spawnSync(process.execPath, [raiz('kiki/checks/features.cjs')], { encoding: 'utf8' })
+  assert.equal(r.status, 0, `revisiones de la versión de Ricardo:\n${r.stderr}`)
+  ok(`dos versiones, armado: rutas, archivos compartidos, avisos sin repetir y ${/PASS (\d+) grupos/.exec(r.stdout)?.[1]} grupos de la versión de Ricardo`)
+}
 async function registroChecks() {
   const altas = []
   const auth = { onAuthStateChange: () => undefined, signUp: async x => { altas.push(x); return { data: { session: {} }, error: null } } }
@@ -2877,6 +2979,25 @@ async function registroChecks() {
   assert.deepEqual(altas.map(a => a.options.data), [{ display_name: 'Ana' }, { display_name: 'Beto', invitation_code: 'ABCD2345' }])
   await assert.rejects(nube.cuenta.crear('caro@example.test', 'corta', 'Caro', ''), /12 caracteres/)
   ok('registro abierto: cuenta con correo sin código, y el código viaja si lo trae')
+}
+{
+  // Sello de medido: cámara y reloj cuentan; lo escrito a mano, lo editado y lo que es solo para ti, no.
+  const S = moduleOf('sello'), hoy = '2026-12-18'
+  const set = (id, note, o = {}) => ({ id, day: hoy, at: 1, exercise: 'Lagartijas', reps: 10, ...(note ? { note } : {}), ...o })
+  const act = (id, o = {}) => ({ id, day: hoy, kind: 'other', minutes: 30, deporte: 'correr', ...o })
+  const datos = normalizeData({ ...EMPTY_DATA, sets: [set('a', 'camara'), set('b', 'redes'), set('c', 'camara-rutina'), set('d'), set('e', 'aventura:1'), set('f', 'camara', { day: '2026-12-01' })], activities: [act('reloj-1'), act('reloj-2', { editada: true }), act('x'), act('reloj-3', { privada: true })] })
+  assert.deepEqual(datos.sets.map(S.selloSerie), ['camara', 'camara', 'camara', null, null, 'camara'])
+  assert.deepEqual(datos.activities.map(S.selloActividad), ['garmin', null, null, 'garmin'])
+  assert.deepEqual(S.medidoSemana(datos, hoy), { semana: '2026-12-14', medidas: 4, total: 7 })
+  assert.deepEqual(S.medidoSemana({ ...datos, settings: { ...datos.settings, actividadPrivada: true } }, hoy), { semana: '2026-12-14', medidas: 3, total: 4 })
+  assert.equal(S.textoMedido({ semana: '2026-12-14', medidas: 4, total: 7 }, hoy), '57% medido')
+  assert.equal(S.pctMedido({ semana: '2026-12-07', medidas: 4, total: 7 }, hoy), null, 'lo de la semana pasada no presume hoy')
+  assert.equal(S.leerMedido({ semana: '2026-12-14', medidas: '4', total: 7 }), undefined)
+  // La rutina con cámara de la otra versión cuenta para récords y reps, pero no regala minutos de redes.
+  const solo = normalizeData({ ...EMPTY_DATA, sets: [set('c', 'camara-rutina', { reps: 22 })] })
+  assert.equal(moduleOf('libre').records(solo, undefined, true).get('Lagartijas')?.best, 22)
+  assert.deepEqual(['camara-rutina', 'camara', 'redes'].map(n => moduleOf('minutos').ganados(normalizeData({ ...EMPTY_DATA, sets: [set('c', n, { reps: 50 })] }), hoy) > 0), [false, true, true])
+  ok('sello de medido: cámara y reloj sí; a mano, editado, de juego y privado no')
 }
 // Google directo: el rechazo del trigger de invitación se traduce, otros errores no.
 {

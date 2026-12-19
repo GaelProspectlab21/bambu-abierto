@@ -7,6 +7,8 @@
  */
 import type { Session } from '@supabase/supabase-js'
 import type { RecordRow, Collection } from './records'
+import { cleanSettings, type Settings } from './model'
+import { dosVersiones } from './puente'
 import { UpdateRequired } from './sync'
 import { authStorageKey, cloudConfigured, localOnly, setLocalOnly, supabase } from './supabase'
 
@@ -109,6 +111,17 @@ export async function revisarVerificacion(): Promise<boolean> { return true }
 
 /** Bajar y subir registros: la misma tabla `bambu_records` y la RPC `bambu_push` de siempre. */
 export function remoto(uid: string): Remote {
+  return dos.conPuente(uid, directo(uid), async () => {
+    const { data, error } = await client().from('bambu_records').select('id,payload,deleted,client_updated_at').eq('user_id', uid).eq('collection', 'meta').in('id', ['settings', 'ajustesKiki']).abortSignal(AbortSignal.timeout(20000))
+    if (error) throw new Error(`pull: ${error.message}`)
+    return (data ?? []).map(r => ({ id: String(r.id), payload: (r.payload ?? {}) as Record<string, unknown>, deleted: !!r.deleted, clientUpdatedAt: Number(r.client_updated_at) }))
+  })
+}
+export function ajustesVistos(rows: RecordRow[] | null, s: Settings): void { if (actual) dos.ajustesVistos(actual.uid, rows, s) }
+
+const dos = dosVersiones<Settings>({ mias: [], limpiar: cleanSettings, prefijo: '' })
+/** Lo que cambió en los ajustes se compara contra lo último que este teléfono vio de la nube. */
+function directo(uid: string): Remote {
   return {
     async pull(cursor) {
       const rows: RecordRow[] = []

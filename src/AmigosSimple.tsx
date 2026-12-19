@@ -10,6 +10,8 @@ import { haptic } from './lib/haptic'
 import { DuoIcon } from './DuoIcons'
 import { BroteArt } from './BroteArt'
 import { Cabecera } from './ui'
+import { SelloMedido } from './Sello'
+import { medidoSemana, pctMedido } from './lib/sello'
 import { frasesDe } from './lib/companion'
 
 type Props = { data: AppData; onMessage: (t: string) => void; onRetar?: () => void }
@@ -123,7 +125,7 @@ export function AmigosSimple({ data, onMessage, onRetar }: Props) {
   const yo = miSemana(data)
   const misHoy = puntosDia(data, dateKey())
   // Tu fila siempre con lo de este teléfono (en vivo): lo publicado puede ir unos minutos atrás y la portada no cuadraba con la tabla.
-  const viva = lista.map(p => p.uid === uid ? { ...p, semanaDe: yo.semanaDe, puntos: yo.puntos, puntosPrev: yo.puntosPrev, oros: yo.oros, hoy: { dia: dateKey(), puntos: misHoy } } : p)
+  const viva = lista.map(p => p.uid === uid ? { ...p, semanaDe: yo.semanaDe, puntos: yo.puntos, puntosPrev: yo.puntosPrev, oros: yo.oros, hoy: { dia: dateKey(), puntos: misHoy }, medido: medidoSemana(data, dateKey()) } : p)
   const { filas, lider, mejoro } = tabla(viva, uid ?? '')
   const solo = filas.length <= 1
   const mia = filas.find(f => f.yo)
@@ -131,6 +133,7 @@ export function AmigosSimple({ data, onMessage, onRetar }: Props) {
   const campeon = campeonPasado(viva)
   const hoyDe = new Map(viva.map(p => [p.uid, puntosHoy(p)]))
   const podio = filas.slice(0, 3)
+  const medidoDe = new Map(viva.map(p => [p.uid, pctMedido(p.medido, dateKey())]))
   return <section className="d-page am">
     <Cabecera eyebrow="Amigos · semana" title={solo ? 'Tu tabla' : mia?.lugar === 1 ? 'Vas primero' : `Vas en el lugar ${mia?.lugar ?? 1}`}
       text={solo ? 'Agrega a un amigo y empiezan a competir esta semana.' : rival?.tipo === 'alcanzar' ? `Te ${rival.faltan === 1 ? 'falta 1 punto' : `faltan ${rival.faltan} puntos`} para pasar a ${rival.apodo}.` : rival?.tipo === 'ganando' ? (rival.ventaja ? `Le llevas ${rival.ventaja} a ${rival.apodo}. No aflojes.` : `Vas primero con ${rival.apodo} pisándote los talones.`) : rival?.tipo === 'empate' ? `Empatado con ${rival.apodo}. El próximo círculo decide.` : 'Se reinicia el lunes.'}
@@ -161,12 +164,12 @@ export function AmigosSimple({ data, onMessage, onRetar }: Props) {
         </div>)}</div>}
         <ol className="am-tabla">{filas.map(f => <li key={f.uid} className={f.yo ? 'yo' : ''}>
           <span className="am-lugar">{f.lugar}</span>
-          <span className="am-nombre"><b>{f.yo ? 'Tú' : f.apodo}</b><small>{[f.uid === lider ? 'Va ganando' : '', f.uid === mejoro ? 'El que más mejoró' : '', (hoyDe.get(f.uid) ?? 0) > 0 || f.yo ? `hoy ${f.yo ? misHoy : hoyDe.get(f.uid)}` : '', f.oros ? `${f.oros} de oro` : '', f.racha ? `racha ${f.racha}` : ''].filter(Boolean).join(' · ')}</small></span>
+          <span className="am-nombre"><b>{f.yo ? 'Tú' : f.apodo}</b><small>{[f.uid === lider ? 'Va ganando' : '', f.uid === mejoro ? 'El que más mejoró' : '', (hoyDe.get(f.uid) ?? 0) > 0 || f.yo ? `hoy ${f.yo ? misHoy : hoyDe.get(f.uid)}` : '', f.oros ? `${f.oros} de oro` : '', f.racha ? `racha ${f.racha}` : ''].filter(Boolean).join(' · ')}</small><SelloMedido pct={medidoDe.get(f.uid) ?? null} /></span>
           <span className="am-pts"><b>{f.puntos}</b><small>pts</small></span>
           {!f.yo && <button type="button" className={`am-chocar ${chocados.has(f.uid) ? 'hecho' : ''}`} disabled={chocados.has(f.uid)} aria-label={chocados.has(f.uid) ? `Ya le chocaste los cinco a ${f.apodo}` : `Chocar los cinco con ${f.apodo}`} onClick={e => void chocar(f.uid, f.apodo, e.currentTarget)}><DuoIcon name="amigos" size={22} /></button>}
         </li>)}</ol>
       </>}
-      <p className="d-hint left">Círculo cerrado 1 punto, de oro 2, máximo 6 al día. El botón junto a cada amigo le choca los cinco: lo ve al abrir Amigos.</p>
+      <p className="d-hint left">Círculo cerrado 1 punto, de oro 2, máximo 6 al día. El botón junto a cada amigo le choca los cinco: lo ve al abrir Amigos. El % medido dice cuánto contó la cámara o el reloj Garmin.</p>
       {campeon && <p className="am-campeon"><DuoIcon name="trofeo" size={26} /><span>La semana pasada ganó <b>{campeon.uid === uid ? 'tú' : campeon.apodo}</b> con {campeon.puntos} puntos.</span></p>}
     </div>
 

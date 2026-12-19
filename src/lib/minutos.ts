@@ -2,7 +2,7 @@ import { seriesDel } from './memo'
 import { makeId, type Activity, type AppData } from './model'
 import { shiftDay } from './jardin'
 import { logSet } from './rutina'
-import { CAMARA_SET, REDES_SET, esNotaCamara } from './libre'
+import { CAMARA_SET, REDES_SET } from './libre'
 import { patronDe, type Patron, type Tipo } from './conteo'
 
 export const CAMARA_NOTE = CAMARA_SET
@@ -82,7 +82,7 @@ export function faltan(exercise: string, minutos: number): number {
 }
 
 export function ganados(data: AppData, day: string): number {
-  return Math.floor(seriesDel(data, day).filter(s => esNotaCamara(s.note)).reduce((m, s) => m + minutosDe(s.exercise, s.seconds ?? s.reps ?? 0), 0) + 1e-9)
+  return Math.floor(seriesDel(data, day).filter(s => s.note === CAMARA_NOTE || s.note === REDES_NOTE).reduce((m, s) => m + minutosDe(s.exercise, s.seconds ?? s.reps ?? 0), 0) + 1e-9)
 }
 
 export function paseMinutos(a: Activity): number {

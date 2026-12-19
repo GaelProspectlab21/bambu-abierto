@@ -1,0 +1,26 @@
+import { useState } from 'react'
+import { cambiarA, SOY, type Cual } from './lib/cual'
+
+const OPCIONES: { id: Cual; nombre: string; texto: string; icono: string }[] = [
+  { id: 'kiki', nombre: 'Kiki', texto: 'Cámara, Garmin, finanzas y sesiones cortas', icono: '/kiki/icon.svg' },
+  { id: 'gael', nombre: 'Gael', texto: 'Círculos, habilidades y barra a tu gusto', icono: '/icon.svg' },
+]
+
+export function SelectorVersion() {
+  const [va, setVa] = useState<Cual | null>(null)
+  const ir = (c: Cual) => { if (c === SOY || va) return; setVa(c); void cambiarA(c) }
+  return <div className="cv-opciones" role="radiogroup" aria-label="Versión de Bambú">{OPCIONES.map(o => <button key={o.id} type="button" role="radio" aria-checked={o.id === SOY} className={o.id === SOY ? 'on' : ''} disabled={va !== null} onClick={() => ir(o.id)}>
+    <img src={o.icono} width="40" height="40" alt="" />
+    <span><b>{o.nombre}</b><small>{va === o.id ? 'Guardando y cambiando' : o.id === SOY ? 'Estás en esta' : o.texto}</small></span>
+    <i aria-hidden="true" />
+  </button>)}</div>
+}
+
+export function TarjetaVersion({ conCuenta }: { conCuenta: boolean }) {
+  return <div className="d-card cv-tarjeta">
+    <h2>¿Qué Bambú quieres usar?</h2>
+    <SelectorVersion />
+    <p className="d-hint left">Es una prueba hasta el 31 de enero. Ese día se queda una sola.</p>
+    <p className="d-hint left">{conCuenta ? 'Es la misma cuenta y no se pierde nada. La otra se abre en la sección donde estabas.' : 'Sin cuenta, cada versión guarda sus propios datos en este teléfono. Con cuenta las dos ven lo mismo.'}</p>
+  </div>
+}

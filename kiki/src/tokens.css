@@ -1,0 +1,112 @@
+/*
+ * Tokens de marca de Bambú: el ÚNICO dueño de colores, radios, sombras, movimiento y letra.
+ * Manual: docs/BRAND.md. Regla: el CSS nuevo solo usa var(--token); un color suelto falla la prueba.
+ * Se carga al final para ganarle a las definiciones viejas de index.css.
+ *
+ * Paleta base (no se usa directo en componentes; se usa por su función):
+ *   Bambú (crecimiento, acción principal) · Sol (logro, XP, promesa) · Brasa (compromiso, sostener)
+ *   Tinta (texto y estructura) · Alerta (dolor, error, cuidado)
+ */
+:root {
+  /* Paleta base */
+  --bambu-900: #173f31; --bambu-700: #225b46; --bambu-500: #4f9470; --bambu-300: #89b77a; --bambu-100: #edf4ef;
+  --sol-700: #a87a1c; --sol-500: #e9b949; --sol-400: #f6c443; --sol-100: #fff6dc;
+  --brasa-800: #8f3a08; --brasa-600: #c9540f; --brasa-200: #e9b99a;
+  --tinta-900: #17221d; --tinta-600: #4f5c55; --tinta-500: #58665e; --tinta-200: #e1e7e3; --tinta-50: #f4f6f4;
+  --alerta-700: #9a3b1f; --alerta-50: #fbefe9;
+  --cielo-600: #2f6fa8; --cielo-100: #e6f0f9;
+
+  /* Función: superficies y texto */
+  --canvas: var(--tinta-50); --surface: #fff; --ink: var(--tinta-900); --body: var(--tinta-600); --muted: var(--tinta-500);
+  --line: var(--tinta-200); --line-strong: #cbd6cf; --on-accent: #fff; --scrim: #0b140f80;
+
+  /* Función: acción principal (Bambú) */
+  --accent: var(--bambu-700); --accent-deep: var(--bambu-900); --accent-wash: var(--bambu-100); --accent-edge: #cfe0d5;
+  --accent-soft: #e3f0e6; --accent-soft-2: #cfe3d5; --accent-bright: var(--bambu-900); --accent-ink-soft: var(--bambu-900);
+  --success: #1d7a4a;
+
+  /* Función: logro y promesa (Sol) */
+  --gold: var(--sol-700); --gold-wash: #fbf3dc;
+  --promise: var(--sol-400); --promise-edge: #d6a325; --promise-ink: #2b2208;
+  --sun-wash: var(--sol-100); --sun-banner: #fff8e6; --sun-edge: #e8d6a6; --sun-ink: #4a3a0c; --sun-strong: #8a5a00;
+
+  /* Función: compromiso, mantener presionado (Brasa) */
+  --commit: var(--brasa-600); --commit-deep: var(--brasa-800); --commit-soft: var(--brasa-200); --commit-soft-deep: #d39a78;
+
+  /* Función: alerta */
+  --warn: var(--alerta-700); --warn-wash: var(--alerta-50);
+
+  /* Relieve de botones (el "labio" que se hunde al tocar) */
+  --lip-primary: #123426; --lip-secondary: #d6dfd9; --lip-sun: #9c7410;
+
+  /* Forma y movimiento */
+  --radius-s: 10px; --radius: 16px; --radius-l: 24px; --pill: 999px; --tap: 44px;
+  --section-gap: 16px;
+  --ease: cubic-bezier(.2, 0, 0, 1); --ease-pop: cubic-bezier(.2, .8, .2, 1); --dur-fast: 120ms; --dur: 260ms;
+
+  /* Letra: Fraunces SOFT para títulos y números; sistema para el cuerpo */
+  /* v5: áreas de tu día (tira medida), vidrio de la navegación y el disco del botón + */
+  --area-read: var(--bambu-500); --area-focus: var(--sol-500); --area-move: var(--brasa-600); --area-rescue: var(--cielo-600);
+  --area-food: var(--cielo-600); --area-habit: var(--tinta-500);
+  --rescue-wash: var(--cielo-100); --glass: color-mix(in srgb, var(--surface) 90%, transparent); --shadow-float: 0 10px 30px color-mix(in srgb, var(--tinta-900) 22%, transparent);
+  --flame: var(--brasa-600); --flame-glow: var(--sol-400);
+  --display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --text: 'Avenir Next', Avenir, 'Segoe UI', system-ui, sans-serif;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #0e1511; --surface: #151f1a; --ink: #e8f0ea; --body: #b9c8bf; --muted: #93a69b;
+  --line: #2a3830; --line-strong: #3b4b42; --scrim: #0b140fb3; --on-accent: #0a1a12;
+  --accent: #6fbf9a; --accent-deep: #a6e0c3; --accent-wash: #1a2a22; --accent-edge: #2a4436;
+  --accent-soft: #1f3a2b; --accent-soft-2: #183024; --accent-bright: #9fe0b8; --accent-ink-soft: #cfe6d8;
+  --success: #7fd6a3;
+  --gold: #e0b04a; --gold-wash: #2a2415;
+  --promise: #e0b03a; --promise-edge: #b8901f; --promise-ink: #1d1604;
+  --sun-wash: #2e2710; --sun-banner: #2e2710; --sun-edge: #5a4a1a; --sun-ink: #f3e2b0; --sun-strong: #f0c86a;
+  --commit: #d9661f; --commit-deep: #7a3108; --commit-soft: #5a3420; --commit-soft-deep: #44271a;
+  --warn: #f09a78; --warn-wash: #2c1b14;
+  --lip-primary: #0a1a12; --lip-secondary: #26332c; --lip-sun: #7a5a0c;
+  --area-read: #6fbf9a; --area-focus: #e0b04a; --area-move: #e07a3a; --area-rescue: #7fb3e6; --rescue-wash: #172533;
+  --area-food: #7fb3e6; --area-habit: #a7b5ad;
+  --shadow-float: 0 10px 30px #0008; --flame: #f08a3a; --flame-glow: #f6c443;
+}
+
+/* Versión Kiki: estilo Duolingo oscuro (negro). Todos los colores de la versión viven aquí. */
+:root, :root[data-theme='light'], :root[data-theme='dark'] {
+  --d-page: #0d1013; --d-page-2: #14181c; --d-bg: #171c21; --d-surface: #1d2329; --d-soft: #20272d; --d-line: #2d353d; --d-line-2: #3b454e;
+  --d-head: #0d1013; --d-head-lip: #2d353d; --d-nav: #12161a; --d-white-60: rgba(255, 255, 255, .08);
+  --d-ink: #f2f5f3; --d-dim: #aab5ae; --d-faint: #6f7c75;
+  --d-green: #37cb69; --d-green-lip: #1e9348; --d-green-light: #0c2e16; --d-green-ink: #5fe786;
+  --d-blue: #1cb0f6; --d-blue-lip: #1899d6; --d-blue-light: #10293a; --d-blue-edge: #1d6f99;
+  --d-gold: #ffc800; --d-gold-lip: #e5a000; --d-gold-light: #33290a; --d-gold-ink: #ffc800;
+  --d-orange: #ff9600; --d-orange-in: #ffc800; --d-red: #ff4b4b; --d-red-lip: #ea2b2b; --d-red-light: #3a1717;
+  --d-purple: #ce82ff; --d-purple-lip: #a568cc;
+  --d-off: #262e35; --d-off-ink: #4d5a64; --d-off-lip: #1b2127;
+  --d-white: #ffffff; --d-shade: rgba(0, 0, 0, .65); --d-silver: #c9d1d6; --d-bronze: #d98a4e;
+  --g-blue: #4285f4; --g-green: #34a853; --g-yellow: #fbbc05; --g-red: #ea4335; --g-ink: #1f1f1f;
+  --d-soil: #7a5636; --d-soil-dark: #5c3f26; --d-leaf: #37cb69; --d-leaf-2: #7fd38f; --d-cane: #5fb84a; --d-cane-node: #2c6a2c; --d-seed: #a07a52;
+  --d-sky: #0f2233; --d-star: #cfe6ff; --d-moon: #fff1b8; --d-hill-1: #163a24; --d-hill-2: #1d4a2c; --d-hill-3: #255c35; --d-spot: rgba(255, 255, 255, .12);
+  --d-t0: #b07a4a; --d-t0-lip: #8a5a30; --d-t1: #37cb69; --d-t1-lip: #1e9348; --d-t2: #2bb5a0; --d-t2-lip: #1d8c7b;
+  --d-t3: #1cb0f6; --d-t3-lip: #1899d6; --d-t4: #8e9bb0; --d-t4-lip: #6b788c; --d-t5: #ce82ff; --d-t5-lip: #a568cc;
+  --d-t6: #ff9600; --d-t6-lip: #cc7600; --d-t7: #ff4b8b; --d-t7-lip: #d13a6f; --d-t8: #ffc800; --d-t8-lip: #e5a000; --d-t9: #4fe3ff; --d-t9-lip: #22b5d6;
+  --d-m0: #8bd450; --d-m1: #c47ddb; --d-m2: #4fc3d9; --d-m3: #f5a742; --d-m4: #7c8cf0; --d-m5: #b08a5a; --d-m6: #e24f8b; --d-m7: #6b5fd1; --d-m8: #e0533a; --d-m9: #9aa3ad;
+  --sc-noche-1: #141b3f; --sc-noche-2: #2f2a63; --sc-noche-far: #1d2350; --sc-noche-near: #10142e;
+  --sc-ciudad-1: #24193d; --sc-ciudad-2: #5a2f57; --sc-ciudad-far: #1a1330; --sc-ciudad-near: #120d22;
+  --sc-pantalla-1: #04202f; --sc-pantalla-2: #0a4561; --sc-pantalla-grid: rgba(79, 195, 217, .22); --sc-pantalla-app: rgba(79, 195, 217, .35); --sc-pantalla-near: #062736;
+  --sc-bosque-1: #0c231c; --sc-bosque-2: #1d4532; --sc-bosque-far: #0f2f22; --sc-bosque-near: #091a14;
+  --sc-volcan-1: #2c0d0d; --sc-volcan-2: #8c3418; --sc-volcan-far: #1e0b0b; --sc-volcan-near: #140707; --sc-lava: #ff7a1a;
+  --sc-tormenta-1: #161a20; --sc-tormenta-2: #384350; --sc-tormenta-far: #12161b; --sc-tormenta-near: #0b0e12; --sc-cloud: #2b333d;
+  --sc-star: #fff8dc; --sc-moon: #f5e9b8; --sc-glow: #ffc800; --sc-floor: rgba(0, 0, 0, .38);
+  --sc-nieve-1: #2a3b55; --sc-nieve-2: #6f8fb0; --sc-nieve-far: #c9dbea; --sc-nieve-near: #eaf2f9; --sc-pine: #1f3b3a;
+  --sc-fiesta-1: #2a1240; --sc-fiesta-2: #5b1f5e; --sc-fiesta-near: #1a0b28; --sc-flag-0: #ff4fa3; --sc-flag-1: #ff9600; --sc-flag-2: #b46cff; --sc-flag-3: #37cb69; --sc-petal: #ff9f1a;
+  --sc-mazmorra-1: #1b1714; --sc-mazmorra-2: #2e2620; --sc-brick: #3a302a; --sc-brick-line: #251f1b; --sc-mazmorra-near: #120f0d; --sc-torch: #6b4a2e;
+  --rar-comun: #8fa3b3; --rar-rara: #1cb0f6; --rar-epica: #ce82ff; --rar-legendaria: #ffc800;
+  --d-ghost: #b9c7f5; --d-ghost-light: #232a45;
+  --mu-3: #5ed98f; --mu-2: #1f8a4b; --mu-1: #1d4a2e; --mu-none: #2d353d; --mu-base: #3b454e;
+  --d-mo-wing: rgba(220, 240, 255, .55); --d-mo-acc: #e8eef5; --d-mo-hat: #2a1f3d;
+  --d-mo-dark: #1b1f24; --d-mo-tooth: #ffffff; --d-mo-belly: rgba(255, 255, 255, .22); --d-mo-horn: #f2e6c9;
+  --d-radius: 16px; --d-radius-l: 22px;
+  --display: 'Nunito Variable', 'Avenir Next', system-ui, sans-serif;
+  --text: 'Nunito Variable', 'Avenir Next', system-ui, sans-serif;
+}
