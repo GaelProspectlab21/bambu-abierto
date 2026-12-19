@@ -2955,7 +2955,7 @@ async function dosVersionesChecks() {
   const vercel = JSON.parse(leer('vercel.json')), ruta = u => vercel.rewrites.find(r => new RegExp('^' + r.source + '$').test(u))?.destination ?? null
   assert.deepEqual(['/kiki/', '/kiki/amigos', '/', '/amigos', '/kiki/assets/x.js', '/assets/x.js'].map(ruta), ['/kiki/index.html', '/kiki/index.html', '/index.html', '/index.html', null, null])
   assert.ok(vercel.headers.some(h => h.source === '/kiki/assets/(.*)' && /immutable/.test(h.headers[0].value)))
-  const ajeno = new RegExp(/const AJENO = \/(.+)\/\n/.exec(leer('public/sw.js'))[1])
+  const ajeno = new RegExp(/const AJENO = \/(.+)\/\r?\n/.exec(leer('public/sw.js'))[1])
   assert.deepEqual(['/kiki', '/kiki/', '/kiki/assets/a.js', '/', '/kikirico', '/assets/a.js'].map(u => ajeno.test(u)), [true, true, true, false, false, false])
   const faltan = JSON.parse(leer('kiki/compartidos.json')).filter(f => !fs.existsSync(raiz('public/' + f)))
   assert.deepEqual(faltan, [], 'la versión de Ricardo usa estos archivos de public/')

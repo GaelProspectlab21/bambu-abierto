@@ -7,7 +7,7 @@ const cache = new Map()
 const AQUI = path.join(__dirname, '../src/lib'), JUNTOS = path.join(__dirname, '../../src/lib')
 // Lo que comparten las dos versiones vive en el src/lib de la app; cada archivo busca a sus vecinos en su propia carpeta.
 function cargar(archivo) {
-  if (/\/lib\/supabase$/.test(archivo)) return { supabase: null, cloudConfigured: false, oauthReturnError: null }
+  if (/[\\/]lib[\\/]supabase$/.test(archivo)) return { supabase: null, cloudConfigured: false, oauthReturnError: null }
   if (cache.has(archivo)) return cache.get(archivo)
   const exports = {}; cache.set(archivo, exports)
   const source = fs.readFileSync(archivo + '.ts', 'utf8').replace(/import\.meta\.env/g, '({})')

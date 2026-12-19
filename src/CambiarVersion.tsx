@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { cambiarA, SOY, type Cual } from './lib/cual'
-import './cambiar.css'
 
 const OPCIONES: { id: Cual; nombre: string; texto: string; icono: string }[] = [
   { id: 'kiki', nombre: 'Kiki', texto: 'Cámara, Garmin, finanzas y sesiones cortas', icono: '/kiki/icon.svg' },
@@ -21,6 +20,7 @@ export function TarjetaVersion({ conCuenta }: { conCuenta: boolean }) {
   return <div className="d-card cv-tarjeta">
     <h2>¿Qué Bambú quieres usar?</h2>
     <SelectorVersion />
+    <p className="d-hint left">Es una prueba hasta el 31 de enero. Ese día se queda una sola.</p>
     <p className="d-hint left">{conCuenta ? 'Es la misma cuenta y no se pierde nada. La otra se abre en la sección donde estabas.' : 'Sin cuenta, cada versión guarda sus propios datos en este teléfono. Con cuenta las dos ven lo mismo.'}</p>
   </div>
 }

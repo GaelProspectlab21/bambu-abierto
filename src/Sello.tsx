@@ -1,5 +1,4 @@
 import type { TipoSello } from './lib/sello'
-import './sello.css'
 
 const TEXTO: Record<TipoSello, [string, string]> = { camara: ['Cámara', 'Contada con la cámara'], garmin: ['Garmin', 'Medida con tu reloj Garmin'] }
 
