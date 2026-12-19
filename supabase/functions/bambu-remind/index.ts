@@ -9,7 +9,7 @@
 import webpush from 'npm:web-push@3.6.7'
 import { createClient } from 'npm:@supabase/supabase-js@2.112.3'
 // @ts-types="../_shared/core.d.ts"
-import { applyRecords, AVISO_RETO_VENTANA_MS, avisosReto, cleanSettings, dueKinds, dueNotes, EMPTY_DATA, PASE_VENTANA_MS, retoDesdeFila, testNote } from '../_shared/core.js'
+import { applyRecords, AVISO_RETO_VENTANA_MS, avisosKiki, avisosReto, cleanSettings, dueKinds, dueNotes, EMPTY_DATA, filaAvisos, PASE_VENTANA_MS, retoDesdeFila, testNote, VENTANA_KIKI_MS } from '../_shared/core.js'
 
 type Note = { kind: string; key: string; title: string; body: string; url: string }
 type RecordRow = { collection: string; id: string; payload: Record<string, unknown>; deleted: boolean; clientUpdatedAt: number }
@@ -75,6 +75,43 @@ async function retosRecientes() {
   return { retos, nombre: (id: string) => nombres.get(id) ?? 'Un amigo' }
 }
 
+type FilaKiki = ReturnType<typeof filaAvisos>
+/** Quién tiene prendidos los avisos de la versión de Ricardo. Si la tabla falla, los demás avisos siguen igual. */
+async function filasKiki(ids: string[]): Promise<Map<string, FilaKiki>> {
+  if (!ids.length) return new Map()
+  const { data, error } = await db.from('bambu_avisos').select('*').in('user_id', ids)
+  if (error) { console.error('avisos', error.message); return new Map() }
+  return new Map((data ?? []).map(f => [String(f.user_id), filaAvisos(f)]))
+}
+/** Lo que pasa alrededor de esas cuentas: sus retos, quién les pidió amistad y cómo van sus amigos en la liga. */
+async function alrededorKiki(ids: string[]): Promise<(uid: string) => Parameters<typeof avisosKiki>[1]> {
+  const nada = () => ({ retos: [], solicitudes: [], amigos: [], nombre: () => 'Un amigo' })
+  if (!ids.length) return nada
+  try {
+    const desde = new Date(Date.now() - VENTANA_KIKI_MS).toISOString(), lista = `(${ids.join(',')})`
+    const [r, a] = await Promise.all([
+      db.from('bambu_retos').select('*').overlaps('participantes', ids).gte('movido', desde).limit(1000),
+      db.from('bambu_amistades').select('de,para,estado,created_at').or(`de.in.${lista},para.in.${lista}`).limit(1000),
+    ])
+    if (r.error || a.error) throw new Error((r.error ?? a.error)!.message)
+    const retos = (r.data ?? []).map(f => retoDesdeFila(f)), amistades = a.data ?? []
+    const gente = [...new Set([...retos.flatMap(x => x.participantes), ...amistades.flatMap(x => [String(x.de), String(x.para)])])]
+    const perfiles = new Map<string, { apodo: string; uid: string; xp: number; semanaDe: string }>()
+    if (gente.length) {
+      const p = await db.from('bambu_perfiles').select('user_id,apodo,xp_semana,estadisticas').in('user_id', gente)
+      if (p.error) throw new Error(p.error.message)
+      for (const x of p.data ?? []) perfiles.set(String(x.user_id), { uid: String(x.user_id), apodo: String(x.apodo ?? ''), xp: Number(x.xp_semana) || 0, semanaDe: String((x.estadisticas as { semanaDe?: unknown } | null)?.semanaDe ?? '') })
+    }
+    return uid => ({
+      retos: retos.filter(x => x.participantes.includes(uid)),
+      solicitudes: amistades.filter(x => x.estado === 'pendiente' && x.para === uid).map(x => ({ de: String(x.de), creado: Date.parse(String(x.created_at)) || 0 })),
+      yo: perfiles.get(uid),
+      amigos: amistades.filter(x => x.estado === 'aceptada' && (x.de === uid || x.para === uid)).map(x => perfiles.get(String(x.de === uid ? x.para : x.de))).filter(x => x !== undefined),
+      nombre: id => perfiles.get(id)?.apodo || 'Un amigo',
+    })
+  } catch (error) { console.error('alrededor', (error as Error).message); return nada }
+}
+
 async function runCron() {
   const { data: subs, error } = await db.from('bambu_push_subs').select('endpoint,user_id,p256dh,auth,tz')
   if (error) throw new Error(`subs: ${error.message}`)
@@ -82,11 +119,21 @@ async function runCron() {
   for (const s of (subs ?? []) as Sub[]) byUser.set(s.user_id, [...(byUser.get(s.user_id) ?? []), s])
   const report: unknown[] = []
   const recientes = byUser.size ? await retosRecientes() : { retos: [], nombre: () => '' }
+  const kikis = await filasKiki([...byUser.keys()]), alrededor = await alrededorKiki([...kikis.keys()])
   for (const [userId, list] of byUser) {
     const now = wallClock(list[0].tz)
     // Paso barato primero: solo los ajustes. Si a esta hora no toca nada, no se carga el historial.
     const meta = await rowsOf(userId, 'meta')
     const settings = cleanSettings(meta.find(r => r.id === 'settings')?.payload.value)
+    // Quien tiene prendidos los avisos de la versión de Ricardo recibe esos y no los recordatorios de aquí.
+    const suyos = kikis.get(userId), deKiki = suyos ? avisosKiki(suyos, alrededor(userId), now, Date.now()) : null
+    if (suyos && deKiki) {
+      settings.reminders = { ...settings.reminders, on: false }
+      if (JSON.stringify(deKiki.liga) !== JSON.stringify(suyos.liga)) {
+        const { error: ligaError } = await db.from('bambu_avisos').update({ liga: deKiki.liga }).eq('user_id', userId)
+        if (ligaError) console.error('liga', ligaError.message)
+      }
+    }
     // El despertador insiste aunque los demás avisos estén apagados: una hora desde tu hora de despertar.
     const d = new Date(now), [wh, wm] = settings.reminders.wake.split(':').map(Number)
     const desde = d.getHours() * 60 + d.getMinutes() - (wh * 60 + wm)
@@ -95,10 +142,11 @@ async function runCron() {
     const real = Date.now(), hasta = settings.candado?.hasta ?? 0
     const paseRecien = hasta > 0 && real >= hasta && real < hasta + PASE_VENTANA_MS
     // Retos: te retaron o alguien te superó. Con los avisos apagados no se manda.
-    const deRetos = settings.reminders.on ? avisosReto(recientes.retos, userId, recientes.nombre, real) : []
+    const deRetos = deKiki ? deKiki.notas : settings.reminders.on ? avisosReto(recientes.retos, userId, recientes.nombre, real) : []
     const toca = despierta || paseRecien || dueKinds(settings.reminders, settings.sleepTarget, now).length > 0
     if (!toca && !deRetos.length) continue
-    const notes = [...deRetos, ...(toca ? dueNotes(applyRecords({ ...EMPTY_DATA }, await rowsOf(userId)), now, real) : [])]
+    const deSiempre = toca ? dueNotes(applyRecords({ ...EMPTY_DATA }, await rowsOf(userId)), now, real) : []
+    const notes = [...deRetos, ...deSiempre.filter(n => !deKiki || n.kind === 'pase' || n.kind === 'alarm')]
     for (const note of notes) {
       // Se apunta ANTES de enviar: si dos corridas se cruzan, solo una gana la fila.
       const { data: claimed, error: logError } = await db.from('bambu_push_log').insert({ user_id: userId, key: note.key }).select('key')

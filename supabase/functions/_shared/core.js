@@ -407,12 +407,16 @@ function cleanActivityRow(value) {
 		day: value.day,
 		kind,
 		minutes: int(value.minutes, 1, 1440),
+		seconds: int(value.seconds, 1, 86400),
 		intensity: int(value.intensity, 1, 3),
 		note: cleanText(value.note, 300) || void 0,
 		sport,
 		km: km !== void 0 ? Math.round(km * 100) / 100 : void 0,
 		deporte: typeof value.deporte === "string" && /^[a-z]{2,20}$/.test(value.deporte) ? value.deporte : void 0,
-		sinAjuste: value.sinAjuste === true ? true : void 0
+		sinAjuste: value.sinAjuste === true ? true : void 0,
+		nota: cleanText(value.nota, 80) || void 0,
+		privada: value.privada === true ? true : void 0,
+		editada: value.editada === true ? true : void 0
 	});
 }
 function cleanCheckinRow(value) {
@@ -937,6 +941,7 @@ function cleanSettings(value) {
 		} : void 0,
 		modo: v.modo === "competir" ? "competir" : void 0,
 		sinEdad: v.sinEdad === true ? true : void 0,
+		actividadPrivada: v.actividadPrivada === true ? true : void 0,
 		minLibres: int(v.minLibres, 0, 240),
 		sinUsoImportante: v.sinUsoImportante === true ? true : void 0,
 		legal: isRecord(v.legal) && typeof v.legal.version === "string" && /^\d{4}-\d\d-\d\d$/.test(v.legal.version) && typeof v.legal.fecha === "string" && v.legal.fecha.length <= 40 ? {
@@ -2945,7 +2950,7 @@ function cuerpoDeporte(id) {
 */
 var HOUR = 36e5;
 var DAY = 24 * HOUR;
-function shift(day, n) {
+function shift$1(day, n) {
 	const d = /* @__PURE__ */ new Date(`${day}T12:00:00`);
 	d.setDate(d.getDate() + n);
 	return dateKey(d);
@@ -2953,8 +2958,8 @@ function shift(day, n) {
 function weekday(day) {
 	return (/* @__PURE__ */ new Date(`${day}T12:00:00`)).getDay();
 }
-function mondayOf(day) {
-	return shift(day, -((weekday(day) + 6) % 7));
+function mondayOf$1(day) {
+	return shift$1(day, -((weekday(day) + 6) % 7));
 }
 /** Una serie cuenta como dura si quedaron 3 o menos repeticiones en reserva (o no se anotó). */
 function isHard(set) {
@@ -2976,12 +2981,12 @@ function seriesDeDeporte(carga) {
 }
 function muscleStates(data, now = Date.now()) {
 	const today = dateKey(new Date(now));
-	const weekStart = shift(today, -6);
-	const since = shift(today, -10);
+	const weekStart = shift$1(today, -6);
+	const since = shift$1(today, -10);
 	const recent = data.sets.filter((s) => s.day >= since && isHard(s));
 	const sore = new Set(data.checkins.find((c) => c.day === today)?.soreness ?? []);
-	const football = data.activities.filter((a) => a.kind === "football" && a.day >= shift(today, -3) && a.day <= today);
-	const sports = data.activities.filter((a) => !!a.deporte && a.day >= shift(today, -3) && a.day <= today);
+	const football = data.activities.filter((a) => a.kind === "football" && a.day >= shift$1(today, -3) && a.day <= today);
+	const sports = data.activities.filter((a) => !!a.deporte && a.day >= shift$1(today, -3) && a.day <= today);
 	return MUSCLES.map((m) => {
 		let weekSets = 0;
 		let lastAt = null;
@@ -3037,7 +3042,7 @@ function muscleStates(data, now = Date.now()) {
 			}
 		}
 		if (sore.has(m.id)) {
-			const at = (/* @__PURE__ */ new Date(`${shift(today, 1)}T08:00:00`)).getTime();
+			const at = (/* @__PURE__ */ new Date(`${shift$1(today, 1)}T08:00:00`)).getTime();
 			if (!readyAt || at > readyAt) {
 				readyAt = at;
 				reason = "Reportaste agujetas hoy.";
@@ -3064,7 +3069,7 @@ function readyLabel(at, now = Date.now()) {
 	const day = dateKey(d);
 	const part = d.getHours() < 12 ? "en la mañana" : d.getHours() < 19 ? "en la tarde" : "en la noche";
 	if (day === today) return `hoy ${part}`;
-	if (day === shift(today, 1)) return `mañana ${part}`;
+	if (day === shift$1(today, 1)) return `mañana ${part}`;
 	return `el ${new Intl.DateTimeFormat("es-MX", { weekday: "long" }).format(d)} ${part}`;
 }
 /** Las sesiones de un ejercicio, de la más nueva a la más vieja. */
@@ -3204,8 +3209,8 @@ function sessionKind(sets) {
 	return counts.torso >= counts.pierna ? "torso" : "pierna";
 }
 function weekSessions(data, today = dateKey()) {
-	const start = mondayOf(today);
-	const days = Array.from({ length: 7 }, (_, i) => shift(start, i));
+	const start = mondayOf$1(today);
+	const days = Array.from({ length: 7 }, (_, i) => shift$1(start, i));
 	let torso = 0, pierna = 0;
 	days.forEach((day) => {
 		const kind = sessionKind(seriesDel(data, day));
@@ -3274,7 +3279,7 @@ function semanaFlexible(data, today = dateKey()) {
 }
 function todayPlan(data, now = Date.now()) {
 	const today = dateKey(new Date(now));
-	const checkin = data.checkins.find((c) => c.day === today) ?? (data.checkins.find((c) => c.day === shift(today, -1))?.pain === "pecho" ? data.checkins.find((c) => c.day === shift(today, -1)) : void 0);
+	const checkin = data.checkins.find((c) => c.day === today) ?? (data.checkins.find((c) => c.day === shift$1(today, -1))?.pain === "pecho" ? data.checkins.find((c) => c.day === shift$1(today, -1)) : void 0);
 	if (checkin?.pain === "pecho") return {
 		kind: "dolor",
 		urgent: true,
@@ -3349,7 +3354,7 @@ function todayPlan(data, now = Date.now()) {
 		3,
 		4,
 		5
-	].every((n) => dayLoad(data, shift(today, -n)))) return {
+	].every((n) => dayLoad(data, shift$1(today, -n)))) return {
 		kind: "descanso",
 		title: "Hoy descansa.",
 		items: [],
@@ -3369,8 +3374,8 @@ function todayPlan(data, now = Date.now()) {
 	};
 	const torsoBehind = 3 - week.torso;
 	const legBehind = legTarget - week.pierna;
-	const nextFootball = [1, 2].some((n) => data.settings.footballDays.includes(weekday(shift(today, n))));
-	const canLegs = ready("pierna") && legBehind > 0 && !data.settings.footballDays.includes(weekday(shift(today, 1)));
+	const nextFootball = [1, 2].some((n) => data.settings.footballDays.includes(weekday(shift$1(today, n))));
+	const canLegs = ready("pierna") && legBehind > 0 && !data.settings.footballDays.includes(weekday(shift$1(today, 1)));
 	const canTorso = ready("torso") && torsoBehind > 0;
 	const torsoLibres = separar(itemsFor(data, "torso", today)).items.filter((it) => PRINCIPALES.torso.includes(it.slot)).length;
 	const canTorsoParcial = !ready("torso") && torsoBehind > 0 && torsoLibres >= 2;
@@ -3421,21 +3426,21 @@ function avg$1(values) {
 }
 function massPlan(data, today = dateKey()) {
 	const weights = data.body.filter((b) => b.weightKg).sort((a, b) => a.day.localeCompare(b.day));
-	const inRange = (from, to) => weights.filter((b) => b.day > shift(today, -from) && b.day <= shift(today, -to)).map((b) => b.weightKg);
+	const inRange = (from, to) => weights.filter((b) => b.day > shift$1(today, -from) && b.day <= shift$1(today, -to)).map((b) => b.weightKg);
 	const weekAvg = avg$1(inRange(7, 0));
 	const prevAvg = avg$1(inRange(14, 7));
 	const monthAgo = avg$1(inRange(35, 28));
 	const weight = weights[weights.length - 1]?.weightKg ?? null;
 	const monthPct = weekAvg && monthAgo ? Math.round((weekAvg / monthAgo - 1) * 1e3) / 10 : null;
 	const proteinGrams = weight ? Math.round(weight * 1.6) : null;
-	const last7 = data.checkins.filter((c) => c.day > shift(today, -7));
-	const mealsAvg = avg$1([.../* @__PURE__ */ new Set([...last7.map((c) => c.day), ...data.meals.filter((m) => m.day > shift(today, -7) && m.day <= today).map((m) => m.day)])].flatMap((d) => {
+	const last7 = data.checkins.filter((c) => c.day > shift$1(today, -7));
+	const mealsAvg = avg$1([.../* @__PURE__ */ new Set([...last7.map((c) => c.day), ...data.meals.filter((m) => m.day > shift$1(today, -7) && m.day <= today).map((m) => m.day)])].flatMap((d) => {
 		const n = proteinMealsOn(data, d);
 		return n === void 0 ? [] : [n];
 	}));
 	const sleepAvg = avg$1(last7.flatMap((c) => c.sleepHours === void 0 ? [] : [c.sleepHours]));
 	const lastPhotos = [...data.body].filter((b) => b.photos).sort((a, b) => b.day.localeCompare(a.day))[0]?.day ?? null;
-	const photosDue = !lastPhotos || lastPhotos <= shift(today, -30);
+	const photosDue = !lastPhotos || lastPhotos <= shift$1(today, -30);
 	let status = "sin-datos";
 	let message = "Pésate 3 a 5 mañanas por semana, en ayunas y después del baño. Con dos semanas de datos el coach te dice si vas bien.";
 	if (monthPct !== null) {
@@ -3473,7 +3478,7 @@ function massPlan(data, today = dateKey()) {
 */
 function weekPlan(data, now = Date.now()) {
 	const today = dateKey(new Date(now));
-	const start = mondayOf(today);
+	const start = mondayOf$1(today);
 	const football = (day) => data.settings.footballDays.includes(weekday(day)) || data.activities.some((a) => a.day === day && a.kind === "football");
 	const doneOn = (day) => {
 		const out = [];
@@ -3489,13 +3494,13 @@ function weekPlan(data, now = Date.now()) {
 	let torsoLeft = 3 - week.torso, legLeft = legTarget - week.pierna;
 	let lastTorso = "", lastLeg = "";
 	for (let n = 1; n <= 3; n++) {
-		const d = shift(today, -n), done = doneOn(d);
+		const d = shift$1(today, -n), done = doneOn(d);
 		if (!lastTorso && done.includes("torso")) lastTorso = d;
 		if (!lastLeg && (done.includes("pierna") || done.includes("futbol"))) lastLeg = d;
 	}
 	const gap = (from, to) => from ? Math.round(((/* @__PURE__ */ new Date(`${to}T12:00:00`)).getTime() - (/* @__PURE__ */ new Date(`${from}T12:00:00`)).getTime()) / DAY) : 99;
 	return Array.from({ length: 7 }, (_, i) => {
-		const day = shift(start, i);
+		const day = shift$1(start, i);
 		const done = day <= today ? doneOn(day) : [];
 		if (day < today) return {
 			day,
@@ -3521,7 +3526,7 @@ function weekPlan(data, now = Date.now()) {
 			plan = "futbol";
 			lastLeg = day;
 		} else {
-			const legOk = legLeft > 0 && gap(lastLeg, day) >= 2 && !football(shift(day, 1));
+			const legOk = legLeft > 0 && gap(lastLeg, day) >= 2 && !football(shift$1(day, 1));
 			const torsoOk = torsoLeft > 0 && gap(lastTorso, day) >= 2;
 			if (legOk && (!torsoOk || legLeft >= torsoLeft)) {
 				plan = "pierna";
@@ -4368,6 +4373,11 @@ function diaLecturaDe(day, clock) {
 	return Number(clock.slice(0, 2)) < 4 ? shiftDay$1(day, -1) : day;
 }
 var WAKE_PREFIX = "Despertar:";
+function shiftDay(day, n) {
+	const d = /* @__PURE__ */ new Date(`${day}T12:00:00`);
+	d.setDate(d.getDate() + n);
+	return dateKey(d);
+}
 // src/lib/despertador.ts
 var DESP_PREFIX = "Despertador:";
 var DESP_REPS = [
@@ -4766,7 +4776,7 @@ function verdict(capacity, given) {
 * forma de ningún registro y los teléfonos viejos y el servidor lo conservan.
 */
 var D = "stretch-dynamic";
-var S = "stretch-dose";
+var S$1 = "stretch-dose";
 /** Movilidad para despertar: todo en movimiento, rango cómodo, sin rebotes. 30 s por postura (por lado si aplica). */
 var MANANA = [
 	{
@@ -5179,7 +5189,7 @@ var NOCHE = [
 		muscle: "Flexores de cadera",
 		why: "Trabaja su flexibilidad después del fútbol.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Isquiotibiales acostado",
@@ -5200,7 +5210,7 @@ var NOCHE = [
 		muscle: "Isquiotibiales",
 		why: "Practica flexibilidad sin doblar la espalda baja.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Glúteo en figura 4",
@@ -5220,7 +5230,7 @@ var NOCHE = [
 		muscle: "Glúteos",
 		why: "Trabaja la flexibilidad de la parte posterior de la cadera.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Cuádriceps de lado",
@@ -5240,7 +5250,7 @@ var NOCHE = [
 		muscle: "Cuádriceps",
 		why: "Trabaja la flexibilidad del frente del muslo.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Mariposa cómoda",
@@ -5259,7 +5269,7 @@ var NOCHE = [
 		muscle: "Aductores",
 		why: "Trabaja la flexibilidad de la cara interna del muslo.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Postura del niño",
@@ -5279,7 +5289,7 @@ var NOCHE = [
 		muscle: "Espalda",
 		why: "Permite una postura suave al terminar el día.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Dorsal en la pared",
@@ -5301,7 +5311,7 @@ var NOCHE = [
 		muscle: "Dorsales",
 		why: "Alarga el músculo que trabaja en cada jalón.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Dorsal acostado de lado",
@@ -5321,7 +5331,7 @@ var NOCHE = [
 		muscle: "Dorsales y costado",
 		why: "Estira el costado acostado, ideal antes de dormir.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Costado en silla",
@@ -5342,7 +5352,7 @@ var NOCHE = [
 		muscle: "Dorsales y costado",
 		why: "Alarga el costado sin cargar las rodillas.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Hombro cruzado",
@@ -5363,7 +5373,7 @@ var NOCHE = [
 		muscle: "Hombro de atrás",
 		why: "La parte de atrás del hombro se acorta con lagartijas y lanzamientos.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Tríceps detrás de la cabeza",
@@ -5384,7 +5394,7 @@ var NOCHE = [
 		muscle: "Tríceps",
 		why: "El tríceps trabaja en cada lagartija y fondo.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Antebrazos en cuatro puntos",
@@ -5404,7 +5414,7 @@ var NOCHE = [
 		muscle: "Antebrazos y muñecas",
 		why: "Los flexores del antebrazo son los que más se cansan al agarrar y al escalar.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Bíceps con manos atrás",
@@ -5424,7 +5434,7 @@ var NOCHE = [
 		muscle: "Bíceps y pecho",
 		why: "Abre lo que cierran los jalones y el celular.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Cuello de lado",
@@ -5445,7 +5455,7 @@ var NOCHE = [
 		muscle: "Cuello",
 		why: "Tu cuello entrena con torso: también necesita soltarse.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Abrazo al frente",
@@ -5464,7 +5474,7 @@ var NOCHE = [
 		muscle: "Espalda alta",
 		why: "Suelta los músculos que juntan los omóplatos al remar.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Pantorrilla en la pared",
@@ -5485,7 +5495,7 @@ var NOCHE = [
 		muscle: "Pantorrillas",
 		why: "La pantorrilla trabaja en cada carrera y salto.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Sóleo con rodilla doblada",
@@ -5505,7 +5515,7 @@ var NOCHE = [
 		muscle: "Sóleo y tendón de Aquiles",
 		why: "El músculo de abajo de la pantorrilla, el que más trabaja al correr.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Rodillas al pecho",
@@ -5525,7 +5535,7 @@ var NOCHE = [
 		muscle: "Espalda baja",
 		why: "Una de las mejores para soltar antes de dormir.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Una rodilla al pecho",
@@ -5546,7 +5556,7 @@ var NOCHE = [
 		muscle: "Glúteos y cadera",
 		why: "Estira dos zonas a la vez, una de cada pierna.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Torsión acostado",
@@ -5567,7 +5577,7 @@ var NOCHE = [
 		muscle: "Espalda baja y glúteos",
 		why: "Suelta la columna en giro, perfecta para terminar.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Isquios con toalla",
@@ -5588,7 +5598,7 @@ var NOCHE = [
 		muscle: "Isquiotibiales",
 		why: "La toalla te deja relajar el cuerpo mientras estiras.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Isquio sentado, una pierna",
@@ -5608,7 +5618,7 @@ var NOCHE = [
 		muscle: "Isquiotibiales",
 		why: "Clásico del fútbol, ahora con la espalda bien puesta.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Cuádriceps en cuatro puntos",
@@ -5630,7 +5640,7 @@ var NOCHE = [
 		muscle: "Cuádriceps",
 		why: "Otra forma de estirar el frente del muslo.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Giro sentado",
@@ -5651,7 +5661,7 @@ var NOCHE = [
 		muscle: "Espalda y glúteos",
 		why: "Gira la columna y estira la nalga a la vez.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Piernas abiertas",
@@ -5671,7 +5681,7 @@ var NOCHE = [
 		muscle: "Aductores",
 		why: "La ingle es la zona que más se lastima en fútbol.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	},
 	{
 		name: "Costado jalando la muñeca",
@@ -5691,7 +5701,7 @@ var NOCHE = [
 		muscle: "Dorsales",
 		why: "Alarga el dorsal de pie, en cualquier lugar.",
 		kind: "static",
-		evidence: S
+		evidence: S$1
 	}
 ];
 [...MANANA, ...NOCHE];
@@ -6034,6 +6044,8 @@ function wodTexto(w, total) {
 	return `${rondas} ${rondas === 1 ? "ronda" : "rondas"}${resto ? ` + ${resto}` : ""}`;
 }
 var mmss = (s) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
+// src/lib/retos.ts
+var VENCE = 1728e5;
 var TIPOS = [
 	{
 		tipo: "reps",
@@ -6098,6 +6110,16 @@ function lugares(r) {
 		...f,
 		lugar: filas.findIndex((x) => x.valor === f.valor) + 1
 	}));
+}
+function lugarDe(r, uid) {
+	const l = lugares(r);
+	const mio = l.find((x) => x.uid === uid);
+	if (!mio) return null;
+	return {
+		lugar: mio.lugar,
+		de: l.length,
+		empate: l.filter((x) => x.lugar === mio.lugar).length > 1
+	};
 }
 function aVencer(r) {
 	const l = lugares(r);
@@ -6165,4 +6187,228 @@ function avisosReto(lista, uid, nombre, ahora = Date.now()) {
 	}
 	return out;
 }
-export { AVISO_RETO_VENTANA_MS, EMPTY_DATA, PASE_VENTANA_MS, applyRecords, avisosReto, cleanSettings, diffRecords, dueKinds, dueNotes, nfcServerAction, parseNfc, retoDesdeFila, testNote };
+var R = (...n) => n.map((name) => ({
+	name,
+	kind: "reps"
+}));
+var S = (...n) => n.map((name) => ({
+	name,
+	kind: "seconds"
+}));
+[
+	{
+		grupo: "Lagartijas y empuje",
+		ejercicios: R("Lagartijas", "Lagartijas diamante", "Lagartijas abiertas", "Lagartijas arqueras", "Lagartijas declinadas", "Lagartijas inclinadas", "Lagartijas en rodillas", "Lagartijas explosivas", "Lagartijas a una mano", "Pseudo planche push ups", "Pike push ups", "Handstand push up con pared", "Fondos", "Fondos en banco")
+	},
+	{
+		grupo: "Dominadas y jalón",
+		ejercicios: R("Dominadas", "Chin ups", "Dominadas abiertas", "Dominadas arqueras", "Dominadas australianas", "Muscle up", "Curl de toalla superior", "Curl de toalla inferior")
+	},
+	{
+		grupo: "Piernas",
+		ejercicios: R("Sentadillas", "Sentadilla sumo", "Sentadilla con salto", "Sentadilla búlgara", "Desplantes", "Pistol squat", "Shrimp squat", "Puente de glúteo", "Elevaciones de talones")
+	},
+	{
+		grupo: "Abdomen",
+		ejercicios: R("Crunches", "Abs con piernas arriba", "V-ups", "Elevaciones de piernas colgado", "Toes to bar", "Mountain climbers", "Russian twist")
+	},
+	{
+		grupo: "Cuerpo completo",
+		ejercicios: R("Burpees", "Jumping jacks")
+	},
+	{
+		grupo: "Aguantes",
+		ejercicios: S("Plancha", "Plancha con brazos estirados", "Plancha lateral", "Wall sit", "Hollow hold", "L sit", "Colgarse de la barra")
+	},
+	{
+		grupo: "Skills",
+		ejercicios: S("Tuck planche", "Planche", "Cuervo", "Front lever tuck", "Front lever", "Back lever tuck", "Back lever", "Handstand contra pared", "Handstand libre", "Bandera humana")
+	}
+].flatMap((g) => g.ejercicios).filter((e) => [
+	"Lagartijas",
+	"Sentadillas",
+	"Fondos",
+	"Dominadas",
+	"Burpees",
+	"Jumping jacks",
+	"Plancha",
+	"Plancha lateral",
+	"Wall sit"
+].includes(e.name));
+// src/lib/libre.ts
+function shift(day, n) {
+	const d = /* @__PURE__ */ new Date(`${day}T12:00:00`);
+	d.setDate(d.getDate() + n);
+	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function mondayOf(day) {
+	return shift(day, -(((/* @__PURE__ */ new Date(`${day}T12:00:00`)).getDay() + 6) % 7));
+}
+// src/lib/avisosKiki.ts
+/**
+* Avisos de la versión de Ricardo. Quien los prendió tiene su fila en `bambu_avisos` y recibe estos
+* en vez de los recordatorios de siempre; el fin del pase y el despertador le llegan igual a todos.
+*
+* Lógica pura, como reminders.ts: `now` es la hora de pared del usuario y `real` la hora real.
+* Nada suena de 10 de la noche a 7 de la mañana: lo que pasó de noche sale en la mañana.
+*/
+var APP = "/kiki/";
+var GRACIA = 45;
+var VENTANA_KIKI_MS = VENCE;
+var dias = (n) => plural(n, "día", "días");
+var callado = (now) => {
+	const h = new Date(now).getHours();
+	return h >= 22 || h < 7;
+};
+function delDia(f, now) {
+	const d = new Date(now), hoy = dateKey(d), minuto = d.getHours() * 60 + d.getMinutes();
+	const activo = f.ultimo === hoy;
+	const racha = activo || f.ultimo === shiftDay(hoy, -1) ? f.racha : 0;
+	const out = [];
+	if (d.getHours() >= 9) {
+		const url = `${APP}?ir=finanzas`;
+		if (f.fijos.includes(hoy)) out.push({
+			kind: "fijo",
+			key: `fijo:${hoy}`,
+			url,
+			title: "💸 Hoy toca un gasto fijo",
+			body: "Ya quedó anotado en Finanzas. Entra y confirma si lo pagaste."
+		});
+		if (f.cobros.includes(hoy)) out.push({
+			kind: "cobro",
+			key: `cobro:${hoy}`,
+			url,
+			title: "💰 Hoy toca cobrar",
+			body: "Tienes algo por recibir hoy. Cuando te llegue, anótalo en Finanzas."
+		});
+		if (f.pagos.includes(hoy)) out.push({
+			kind: "pago",
+			key: `pago:${hoy}`,
+			url,
+			title: "📌 Hoy toca pagar una deuda",
+			body: "Quedaste de pagar hoy. Cuando lo hagas, anótalo en Finanzas."
+		});
+	}
+	const [h, m] = f.hora.split(":").map(Number), meta = h * 60 + m;
+	if (minuto >= meta && minuto < meta + GRACIA && !(activo && f.hecho)) {
+		const giro = [...hoy].reduce((s, c) => s + c.charCodeAt(0), 0);
+		const [title, body] = activo ? ["¡Vas bien! ⚡", "Te falta poco para tu meta de hoy. Remátala."] : racha > 0 ? [
+			["Brote te está esperando 🌱", `Tu racha de ${dias(racha)} no se va a cuidar sola.`],
+			["¿Hoy no? 🔥", `Llevas ${dias(racha)} seguidos. Cinco minutos y sigue viva.`],
+			["Tu bambú tiene sed 💧", `${dias(racha)} de racha y hoy todavía no entrenas.`]
+		][giro % 3] : [["Brote te está esperando 🌱", "Cinco minutos. Eso es todo lo que te pido hoy."], ["¿Una serie rápida? 💪", "Abre la cámara, haz una serie y ya cuenta para hoy."]][giro % 2];
+		out.push({
+			kind: "recordatorio",
+			key: `rec:${hoy}`,
+			url: APP,
+			title,
+			body
+		});
+	}
+	if (racha > 0 && !activo && d.getHours() === 21 && d.getMinutes() < GRACIA) out.push({
+		kind: "racha",
+		key: `racha:${hoy}`,
+		url: APP,
+		title: `🔥 Tu racha de ${dias(racha)} está en peligro`,
+		body: "Se acaba a la medianoche. Brote ya se está poniendo nervioso."
+	});
+	return out;
+}
+function deRetos(lista, uid, nombre, real) {
+	const out = [], url = `${APP}?ir=retos`;
+	for (const r of lista) {
+		if (!r.participantes.includes(uid) || r.participantes.length < 2) continue;
+		const que = r.tipo === "aguante" ? `Aguantar más en ${r.ejercicio.toLowerCase()}` : r.tipo === "cindy" ? "Cindy, 20 minutos" : `${r.ejercicio} en 60 segundos`;
+		if (estadoReto(r, uid, real) === "te-toca") {
+			const top = aVencer(r), grupo = r.participantes.length > 2 ? ` con ${r.participantes.length - 1} personas` : "";
+			out.push({
+				kind: "reto",
+				key: `reto:${r.id}`,
+				url,
+				title: `⚔️ ${nombre(r.de)} te retó${grupo}`,
+				body: `${que}.${top && top.valor > 0 ? ` A vencer: ${valorTexto(r, top.valor)}.` : ""} ${r.tipo === "aguante" ? "¿Aguantas más?" : "¿Te vas a dejar?"}`
+			});
+			continue;
+		}
+		if (!r.participantes.every((p) => p in r.marcas) || real - r.movido >= 864e5) continue;
+		const mio = lugarDe(r, uid), primero = lugares(r)[0];
+		if (!mio) continue;
+		const mia = valorTexto(r, r.marcas[uid]);
+		out.push({
+			kind: "reto",
+			key: `retofin:${r.id}`,
+			url,
+			title: mio.lugar > 1 ? `Quedaste ${mio.lugar}.º de ${mio.de}` : mio.empate ? "🤝 Empate en primer lugar" : "🏆 ¡Felicidades, ganaste el reto!",
+			body: mio.lugar > 1 ? `${r.ejercicio}: ganó ${nombre(primero.uid)} con ${valorTexto(r, primero.valor)}. Tú: ${mia}. ¿Revancha?` : mio.empate ? `${r.ejercicio}: ${mia}. Pide el desempate.` : `${r.ejercicio}: hiciste ${mia} y nadie te alcanzó.`
+		});
+	}
+	return out;
+}
+/** Te pasaron en la liga: solo cuando alguien que iba detrás de ti esta semana ya va adelante. */
+function deLiga(f, yo, amigos, nombre, hoy) {
+	const semana = mondayOf(hoy);
+	if (!yo || yo.semanaDe !== semana) return {
+		notas: [],
+		liga: f.liga
+	};
+	const xp = (p) => p.semanaDe === semana ? p.xp : 0;
+	const antes = f.liga.semana === semana ? f.liga.detras ?? [] : [];
+	const detras = amigos.filter((a) => xp(a) <= yo.xp).map((a) => a.uid).sort();
+	return {
+		notas: amigos.filter((a) => antes.includes(a.uid) && xp(a) > yo.xp).map((a) => ({
+			kind: "liga",
+			key: `liga:${a.uid}:${hoy}`,
+			url: `${APP}?ir=amigos`,
+			title: `📉 ${nombre(a.uid)} te pasó en la liga`,
+			body: `Tiene ${xp(a)} XP esta semana y tú ${yo.xp}. ¿Lo vas a permitir?`
+		})),
+		liga: {
+			semana,
+			detras
+		}
+	};
+}
+/** Todo lo que toca mandarle ahora a quien tiene prendidos los avisos de Ricardo, y cómo queda su liga. */
+function avisosKiki(f, a, now, real) {
+	if (callado(now)) return {
+		notas: [],
+		liga: f.liga
+	};
+	const amistad = a.solicitudes.filter((s) => real - s.creado < VENTANA_KIKI_MS).map((s) => ({
+		kind: "amigos",
+		key: `amistad:${s.de}:${s.creado}`,
+		url: `${APP}?ir=amigos`,
+		title: `👋 ${a.nombre(s.de)} quiere ser tu amigo`,
+		body: "Acéptalo en Amigos para competir juntos."
+	}));
+	const liga = deLiga(f, a.yo, a.amigos, a.nombre, dateKey(new Date(now)));
+	return {
+		notas: [
+			...delDia(f, now),
+			...deRetos(a.retos, f.user_id, a.nombre, real),
+			...amistad,
+			...liga.notas
+		],
+		liga: liga.liga
+	};
+}
+/** La fila tal como llega de la base, con lo raro corregido. */
+function filaAvisos(v) {
+	const fechas = (x) => Array.isArray(x) ? x.filter((d) => typeof d === "string") : [];
+	const liga = v.liga && typeof v.liga === "object" ? v.liga : {};
+	return {
+		user_id: String(v.user_id),
+		hora: typeof v.hora === "string" && /^\d{2}:\d{2}$/.test(v.hora) ? v.hora : "19:00",
+		ultimo: typeof v.ultimo === "string" ? v.ultimo : "",
+		hecho: v.hecho === true,
+		racha: Number(v.racha) || 0,
+		fijos: fechas(v.fijos),
+		cobros: fechas(v.cobros),
+		pagos: fechas(v.pagos),
+		liga: {
+			semana: typeof liga.semana === "string" ? liga.semana : void 0,
+			detras: fechas(liga.detras)
+		}
+	};
+}
+export { AVISO_RETO_VENTANA_MS, EMPTY_DATA, PASE_VENTANA_MS, VENTANA_KIKI_MS, applyRecords, avisosKiki, avisosReto, cleanSettings, diffRecords, dueKinds, dueNotes, filaAvisos, nfcServerAction, parseNfc, retoDesdeFila, testNote };
