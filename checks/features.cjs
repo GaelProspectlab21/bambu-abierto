@@ -3990,3 +3990,23 @@ async function otrasLigasChecks() {
   assert.equal(con([publica], { actividadPrivada: true }), 0, 'con la cuenta en solo para mí no sale ningún km')
   ok('actividades del reloj: segundos, nota y solo para ti se guardan, y lo privado no sale en el perfil')
 }
+{
+  // Jardín (issue #17): a 320 px la escena se dibuja a 0.8 y cada día tiene que medir 32 px o más para el dedo,
+  // sin que la celda de una fila se meta en la de otra ni se salga de la escena.
+  const src = fs.readFileSync(path.join(__dirname, '../src/Jardin.tsx'), 'utf8')
+  const filas = [...src.match(/const ROWS = \[([^\n]*)\]/)[1].matchAll(/y: ([\d.]+), s: ([\d.]+), gap: ([\d.]+)/g)].map(m => m.slice(1).map(Number))
+  const celda = Number(src.match(/const CELL_W = (\d+)/)[1])
+  const alto = Number(src.match(/className="d-scene" viewBox="0 0 360 (\d+)"/)[1])
+  const escala = 288 / 360
+  assert.equal(filas.length, 4, 'cuatro semanas')
+  filas.forEach(([y, , gap], i) => {
+    assert.ok(gap * escala >= 32, `fila ${i}: ${gap * escala} px de alto`)
+    if (i > 0) assert.ok(y - gap >= filas[i - 1][0], `fila ${i} se encima con la ${i - 1}`)
+  })
+  assert.ok(celda * escala >= 32 && celda <= 51 - 8, 'ancho: 32 px o más sin encimarse con la vecina')
+  assert.ok(filas[3][0] <= alto, 'la última fila cabe en la escena')
+  assert.match(src, /className="sc-hit" x=\{20 - CELL_W \/ 2 \/ row\.s\} y=\{48 - row\.gap \/ row\.s\} width=\{CELL_W \/ row\.s\} height=\{row\.gap \/ row\.s\}/, 'el área táctil es la celda entera')
+  // La esquina redondeada es hueco: con rx de 8 un toque a 3 px de la esquina caía en el día de la fila de atrás.
+  assert.ok(Number(src.match(/className="sc-hit"[^>]*rx=\{(\d+) \/ row\.s\}/)[1]) <= 4, 'esquinas casi rectas')
+  ok('jardín: cada día mide 32 px o más a 320 y las celdas no se enciman')
+}

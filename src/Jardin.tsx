@@ -76,20 +76,23 @@ export function Plant({ level, size = 40 }: { level: number; size?: number }) {
   return <svg className={`plant plant-${level}`} viewBox="0 0 40 48" width={size} height={size * 1.2} aria-hidden="true"><PlantShape level={level} /></svg>
 }
 
-const ROWS = [{ y: 112, s: 0.62 }, { y: 136, s: 0.76 }, { y: 163, s: 0.9 }, { y: 194, s: 1.06 }]
+// Cada fila queda a 42 unidades o más de la anterior (gap): a 320 px la escena se dibuja a 0.8 y así cada día
+// mide 32 px o más para el dedo (issue #17). El área táctil de una planta es su celda entera, sin encimarse.
+const ROWS = [{ y: 116, s: 0.62, gap: 42 }, { y: 158, s: 0.76, gap: 42 }, { y: 202, s: 0.9, gap: 44 }, { y: 248, s: 1.06, gap: 46 }]
+const CELL_W = 42 // columnas a 51 unidades con vaivén de -4 a 4: dos vecinas quedan a 43 o más, 42 no se encima
 const STARS = [[30, 22], [74, 40], [118, 16], [168, 34], [214, 14], [262, 42], [300, 20], [330, 52]]
 
 function Garden({ data, today, started, picked, onPick }: { data: AppData; today: string; started: string; picked: string; onPick: (d: string) => void }) {
   const monday = shiftDay(today, -((new Date(`${today}T12:00:00`).getDay() + 6) % 7))
   const weeks = [3, 2, 1, 0].map(w => Array.from({ length: 7 }, (_, d) => shiftDay(monday, -w * 7 + d)))
-  return <svg className="d-scene" viewBox="0 0 360 232" role="img" aria-label="Tu jardín de las últimas 4 semanas">
-    <rect className="sc-sky" x="0" y="0" width="360" height="232" />
+  return <svg className="d-scene" viewBox="0 0 360 268" role="img" aria-label="Tu jardín de las últimas 4 semanas">
+    <rect className="sc-sky" x="0" y="0" width="360" height="268" />
     {STARS.map(([x, y], i) => <circle key={i} className="sc-star" cx={x} cy={y} r={i % 3 ? 1.2 : 1.8} />)}
     <circle className="sc-moon" cx="312" cy="38" r="14" />
     <circle className="sc-moon-cut" cx="318" cy="33" r="12" />
-    <path className="sc-hill back" d="M0 104 C60 78 120 90 180 84 C240 78 300 70 360 92 V232 H0Z" />
-    <path className="sc-hill mid" d="M0 128 C70 110 140 122 200 116 C260 110 310 104 360 118 V232 H0Z" />
-    <path className="sc-hill front" d="M0 160 C80 146 160 156 230 150 C290 145 330 144 360 150 V232 H0Z" />
+    <path className="sc-hill back" d="M0 106 C60 80 120 92 180 86 C240 80 300 72 360 94 V268 H0Z" />
+    <path className="sc-hill mid" d="M0 140 C70 122 140 134 200 128 C260 122 310 116 360 130 V268 H0Z" />
+    <path className="sc-hill front" d="M0 182 C80 168 160 178 230 172 C290 167 330 166 360 172 V268 H0Z" />
     {weeks.map((week, r) => week.map((day, i) => {
       const row = ROWS[r]
       const future = day > today, before = day < started
@@ -100,8 +103,9 @@ function Garden({ data, today, started, picked, onPick }: { data: AppData; today
       return <g key={day} className={`sc-plant ${future ? 'future' : ''} ${before ? 'before' : ''} ${day === today ? 'today' : ''} ${day === picked ? 'on' : ''}`}
         transform={`translate(${x} ${y}) scale(${row.s})`} role="button" tabIndex={future ? -1 : 0} aria-label={`${fmtDay(day)}: ${STAGE_NAME[lv]}`}
         onClick={() => !future && onPick(day)} onKeyDown={e => { if (!future && (e.key === 'Enter' || e.key === ' ')) onPick(day) }}>
-        <rect className="sc-hit" x="-4" y="-6" width="48" height="58" rx="10" />
+        <rect className="sc-hit" x={20 - CELL_W / 2 / row.s} y={48 - row.gap / row.s} width={CELL_W / row.s} height={row.gap / row.s} rx={4 / row.s} />
         {day === picked && <ellipse className="sc-pick" cx="20" cy="43" rx="18" ry="6.5" />}
+        <ellipse className="sc-focus" cx="20" cy="43" rx="21" ry="8.5" />
         {future ? <ellipse className="sc-spot" cx="20" cy="43" rx="10" ry="3.2" /> : <PlantShape level={lv} />}
         {day === today && <path className="sc-arrow" d="M14 -10 L20 -3 L26 -10Z" />}
       </g>
