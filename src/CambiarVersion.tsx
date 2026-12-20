@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { cambiarA, SOY, type Cual } from './lib/cual'
+import './cambiarVersion.css'
 
 const OPCIONES: { id: Cual; nombre: string; texto: string; icono: string }[] = [
   { id: 'kiki', nombre: 'Kiki', texto: 'Cámara, Garmin, finanzas y sesiones cortas', icono: '/kiki/icon.svg' },
