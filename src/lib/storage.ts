@@ -44,11 +44,30 @@ async function writeDatabase(data: AppData): Promise<void> {
     })
   } finally { db.close() }
 }
-function readLocal(): AppData {
+function rawLocal(): string | null {
   const owner = localStorage.getItem(LEGACY_OWNER_KEY) ?? localStorage.getItem(OWNER_LOCAL_KEY) ?? 'local'
   const canAdoptLegacy = owner === storageScope
-  const value = localStorage.getItem(currentKey()) ?? (canAdoptLegacy ? localStorage.getItem(CURRENT_KEY) ?? localStorage.getItem(LEGACY_KEY) : null)
+  return localStorage.getItem(currentKey()) ?? (canAdoptLegacy ? localStorage.getItem(CURRENT_KEY) ?? localStorage.getItem(LEGACY_KEY) : null)
+}
+function readLocal(): AppData {
+  const value = rawLocal()
   return value ? parseMirror(value) : EMPTY_DATA
+}
+/** Al abrir hay dos copias: IndexedDB y el espejo en localStorage, y gana la de savedAt más nuevo. Limpiar
+ *  (normalizeData) es lo caro con un año de datos, y antes se limpiaban LAS DOS solo para comparar. normalizeData
+ *  copia savedAt tal cual si es número (si no, 0), así que se compara crudo y se limpia solo la que gana.
+ *  Mismo resultado que antes, incluidos los errores: lo comprueba 'arranque con una sola limpieza' en los checks. */
+export function elegirAlAbrir(saved: unknown, mirrorRaw: string | null): AppData {
+  const hora = (v: unknown) => v !== null && typeof v === 'object' && !Array.isArray(v) && typeof (v as { savedAt?: unknown }).savedAt === 'number' ? (v as { savedAt: number }).savedAt : 0
+  // Una versión que no es la 2 lanza error, como cuando la copia de IndexedDB se limpiaba siempre primero.
+  const version = saved !== null && typeof saved === 'object' ? (saved as { version?: unknown }).version : undefined
+  if (version !== undefined && version !== 2) normalizeData(saved)
+  let mirror: unknown = null
+  if (mirrorRaw) { try { mirror = JSON.parse(mirrorRaw) } catch (error) { console.warn('Copia local ilegible; se ignora.', error) } }
+  if (mirror !== null && hora(mirror) > hora(saved)) {
+    try { return normalizeData(mirror) } catch (error) { console.warn('Copia local ilegible; se ignora.', error) }
+  }
+  return normalizeData(saved)
 }
 /** La copia en localStorage puede quedar cortada (iPhone sin espacio). Ilegible cuenta como vacía: así gana
  *  IndexedDB y la app no se queda en "cargando" para siempre (auditoría 28-nov). */
@@ -59,11 +78,7 @@ export async function loadAppData(): Promise<{ data: AppData; mode: StorageMode 
   if (!localStorage.getItem(LEGACY_OWNER_KEY)) localStorage.setItem(LEGACY_OWNER_KEY, await getLocalOwnerId() ?? 'local')
   try {
     const saved = await readDatabase()
-    if (saved) {
-      const database = normalizeData(saved)
-      const mirror = readLocal()
-      return { data: (mirror.savedAt ?? 0) > (database.savedAt ?? 0) ? mirror : database, mode: 'indexeddb' }
-    }
+    if (saved) return { data: elegirAlAbrir(saved, rawLocal()), mode: 'indexeddb' }
     let legacy = readLocal()
     // Only the recorded owner may adopt the old unscoped snapshot.
     const owner = localStorage.getItem(LEGACY_OWNER_KEY)
