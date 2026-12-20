@@ -3990,3 +3990,16 @@ async function otrasLigasChecks() {
   assert.equal(con([publica], { actividadPrivada: true }), 0, 'con la cuenta en solo para mí no sale ningún km')
   ok('actividades del reloj: segundos, nota y solo para ti se guardan, y lo privado no sale en el perfil')
 }
+{
+  // El selector de versión lo usan las dos versiones y /kiki/ no carga bambu.css: el componente trae su propio CSS,
+  // sin colores sueltos y solo con tokens que existen en las dos (20-dic: en /kiki/ salía sin estilo).
+  const leer = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')
+  assert.match(leer('src/CambiarVersion.tsx'), /import '\.\/cambiarVersion\.css'/, 'el selector carga su CSS')
+  const cv = leer('src/cambiarVersion.css').replace(/\/\*[\s\S]*?\*\//g, '')
+  assert.match(cv, /\.cv-opciones button \{/)
+  assert.equal((cv.match(/#[0-9a-fA-F]{3,8}\b/g) || []).length, 0, 'solo tokens')
+  assert.doesNotMatch(leer('src/bambu.css'), /\.cv-opciones/, 'una sola copia de las reglas')
+  const tokens = ['src/tokens.css', 'kiki/src/tokens.css'].map(leer)
+  for (const [, v] of cv.matchAll(/var\((--[\w-]+)/g)) tokens.forEach((t, i) => assert.ok(t.includes(v + ':'), `${v} no existe en ${['la de Gael', 'la de Ricardo'][i]}`))
+  ok('selector de versión: trae su CSS y se ve igual en las dos versiones')
+}
