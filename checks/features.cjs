@@ -3524,6 +3524,30 @@ async function registroChecks() {
   } finally { console.warn = warn }
   ok('arranque: copia local ilegible cuenta como vacía y gana IndexedDB')
 }
+{
+  // 20-dic: al abrir se limpiaba la copia de IndexedDB Y la del espejo solo para comparar savedAt. Ahora se limpia
+  // solo la que gana. Tiene que dar EXACTAMENTE lo mismo que la forma vieja, también cuando algo truena.
+  const { elegirAlAbrir, parseMirror } = moduleOf('storage')
+  const M = moduleOf('model')
+  const vieja = (saved, raw) => { const database = M.normalizeData(saved); const mirror = raw ? parseMirror(raw) : M.EMPTY_DATA; return (mirror.savedAt ?? 0) > (database.savedAt ?? 0) ? mirror : database }
+  const corre = f => { try { return { ok: f() } } catch (e) { return { error: e.message } } }
+  const base = (savedAt, extra = {}) => ({ ...EMPTY_DATA, savedAt, profile: { name: 'Gael', onboardingComplete: true }, reading: [{ id: 'r' + savedAt, day: '2026-12-01', minutes: 10, note: '' }], ...extra })
+  const guardadas = [base(100), base(200), base(150), base(undefined), base(NaN), { version: 3, savedAt: 999 }, { savedAt: 300 }, base(100, { savedAt: '500' })]
+  const espejos = [null, '', JSON.stringify(base(150)), JSON.stringify(base(100)), JSON.stringify(base(50)), '{"reading":[{"id":"r1","day":"2026-11-2', JSON.stringify({ version: 9, savedAt: 9999 }), '5', JSON.stringify(base(1e12)), 'null', JSON.stringify(base(150, { savedAt: NaN }))]
+  const warn = console.warn; console.warn = () => {}
+  let casos = 0
+  try {
+    for (const g of guardadas) for (const e of espejos) {
+      const a = corre(() => vieja(g, e)), b = corre(() => elegirAlAbrir(g, e))
+      assert.deepEqual(b, a, `guardada ${JSON.stringify(g).slice(0, 40)} con espejo ${String(e).slice(0, 40)}`)
+      casos++
+    }
+  } finally { console.warn = warn }
+  assert.equal(casos, guardadas.length * espejos.length)
+  const src = fs.readFileSync(path.join(__dirname, '../src/lib/storage.ts'), 'utf8')
+  assert.match(src, /if \(saved\) return \{ data: elegirAlAbrir\(saved, rawLocal\(\)\)/, 'loadAppData usa la elección de una sola limpieza')
+  ok(`arranque con una sola limpieza: ${casos} combinaciones dan lo mismo que antes, errores incluidos`)
+}
 
 // v14: la barra de abajo de Ricardo (4 y Más, tú eliges cuántos) y Finanzas con el formato de Ricardo.
 {
@@ -3989,28 +4013,4 @@ async function otrasLigasChecks() {
   assert.equal(con([corrida, publica]), 3, 'la que es solo para ti no suma')
   assert.equal(con([publica], { actividadPrivada: true }), 0, 'con la cuenta en solo para mí no sale ningún km')
   ok('actividades del reloj: segundos, nota y solo para ti se guardan, y lo privado no sale en el perfil')
-}
-{
-  // 20-dic: al abrir se limpiaba la copia de IndexedDB Y la del espejo solo para comparar savedAt. Ahora se limpia
-  // solo la que gana. Tiene que dar EXACTAMENTE lo mismo que la forma vieja, también cuando algo truena.
-  const { elegirAlAbrir, parseMirror } = moduleOf('storage')
-  const M = moduleOf('model')
-  const vieja = (saved, raw) => { const database = M.normalizeData(saved); const mirror = raw ? parseMirror(raw) : M.EMPTY_DATA; return (mirror.savedAt ?? 0) > (database.savedAt ?? 0) ? mirror : database }
-  const corre = f => { try { return { ok: f() } } catch (e) { return { error: e.message } } }
-  const base = (savedAt, extra = {}) => ({ ...EMPTY_DATA, savedAt, profile: { name: 'Gael', onboardingComplete: true }, reading: [{ id: 'r' + savedAt, day: '2026-12-01', minutes: 10, note: '' }], ...extra })
-  const guardadas = [base(100), base(200), base(150), base(undefined), base(NaN), { version: 3, savedAt: 999 }, { savedAt: 300 }, base(100, { savedAt: '500' })]
-  const espejos = [null, '', JSON.stringify(base(150)), JSON.stringify(base(100)), JSON.stringify(base(50)), '{"reading":[{"id":"r1","day":"2026-11-2', JSON.stringify({ version: 9, savedAt: 9999 }), '5', JSON.stringify(base(1e12)), 'null', JSON.stringify(base(150, { savedAt: NaN }))]
-  const warn = console.warn; console.warn = () => {}
-  let casos = 0
-  try {
-    for (const g of guardadas) for (const e of espejos) {
-      const a = corre(() => vieja(g, e)), b = corre(() => elegirAlAbrir(g, e))
-      assert.deepEqual(b, a, `guardada ${JSON.stringify(g).slice(0, 40)} con espejo ${String(e).slice(0, 40)}`)
-      casos++
-    }
-  } finally { console.warn = warn }
-  assert.equal(casos, guardadas.length * espejos.length)
-  const src = fs.readFileSync(path.join(__dirname, '../src/lib/storage.ts'), 'utf8')
-  assert.match(src, /if \(saved\) return \{ data: elegirAlAbrir\(saved, rawLocal\(\)\)/, 'loadAppData usa la elección de una sola limpieza')
-  ok(`arranque con una sola limpieza: ${casos} combinaciones dan lo mismo que antes, errores incluidos`)
 }
