@@ -619,7 +619,8 @@ button.d-card { box-shadow: 0 4px 0 var(--d-line); }
 .sc-spot { fill: var(--d-spot); }
 .sc-pick { fill: none; stroke: var(--d-gold); stroke-width: 2.5; }
 .sc-arrow { fill: var(--d-gold); animation: d-bob 1.4s ease-in-out infinite; }
-.sc-plant:focus-visible .sc-hit { stroke: var(--d-blue); stroke-width: 2; }
+.sc-focus { fill: none; stroke: none; pointer-events: none; }
+.sc-plant:focus-visible .sc-focus { stroke: var(--d-blue); stroke-width: 2.5; stroke-dasharray: 5 3; }
 .d-scene-day { display: flex; align-items: center; gap: 12px; padding: 14px 16px 6px; }
 .d-scene-day > div { display: grid; gap: 2px; min-width: 0; }
 .d-scene-day b { font-size: 18px; font-weight: 900; }
