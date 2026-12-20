@@ -1,6 +1,6 @@
 # AGENTS.md de Bambú
 
-App personal de Gael (13 años, Guadalajara): lectura y Biblia, entrenamiento en casa, enfoque, hábitos y tareas. Usuario único. Producción: https://bambu-personal-gael.vercel.app (PWA instalada en iPhone).
+App personal de Gael (menor de edad, Guadalajara): lectura y Biblia, entrenamiento en casa, enfoque, hábitos y tareas. Usuario único. Producción: https://bambu-personal-gael.vercel.app (PWA instalada en iPhone).
 
 ## Stack
 
@@ -22,15 +22,15 @@ node scripts/carga_pesada.mjs               # un año de datos; falla si una sec
 node scripts/cambio_de_dia.mjs              # la app suspendida de noche abre en el día nuevo
 node checks/xp-equivalencia.cjs > a.json    # huella del XP: compárala antes y después de optimizar
 ```
-Pruebas contra producción: `export SB_HELPER_DIR='C:\dev\_tools\bambu'` y corre `scripts/prueba_aislamiento.py`, `prueba_social.py` y `prueba_retos.py`.
+Pruebas contra producción: `export SB_HELPER_DIR='C:\dev\_tools\bambu'` y corre `scripts/prueba_social.py` y `scripts/prueba_retos.py` (`prueba_aislamiento.py` vive fuera de este repo).
 
 No hay otra suite. Si agregas lógica, agrega su grupo en `checks/features.cjs` y comprueba que la prueba **falla** si rompes la lógica a propósito (mutación) antes de darla por buena.
 
 ## Prohibido
 
-- Al terminar cambios solicitados y verificados: hacer commit, push y desplegar a producción en Vercel y las funciones de Supabase afectadas. Gael autoriza este cierre como comportamiento habitual. Verificar el despliegue antes de afirmar que está publicado. Las migraciones destructivas requieren autorización específica.
+- Trabajar sobre `main` o fusionar a `main` sin que Gael lo pida. `main` ES producción: Vercel publica solo cada fusión. Cambio verificado = commit, push a tu rama y PR (Gael autoriza ese cierre como habitual). Después de fusionar, redespliega las funciones de Supabase afectadas y verifica lo servido antes de decir que está publicado. Las migraciones destructivas requieren autorización específica.
 - Leer o imprimir secretos de `.env*`. Nunca claves `service_role` en variables `VITE_*`.
-- No reescribir historial ni trabajar sobre `main`. Trabaja en una rama. Cada cambio verificado debe quedar en commit y push a esa rama, por instrucción de Gael del 8 de noviembre. Publicar los cambios verificados al terminar.
+- Reescribir historial.
 - Cambiar `model.ts`, `records.ts` o `nfcActions.ts` sin regenerar el servidor: `bambu-nfc` y `bambu-remind` llevan su propia copia en `supabase/functions/_shared/core.js`. Corre `pnpm build:remind`, haz commit y redespliega esas dos funciones (`--no-verify-jwt`). Con la copia vieja, la etiqueta NFC de Noche reescribía el check-in sin los campos nuevos.
 - Cambiar la forma de un registro sin compatibilidad hacia atrás: el iPhone puede tener una copia vieja. Si cambias la forma, sube `DATA_VERSION` y que `model.ts` limpie y acepte las dos formas.
 
@@ -53,7 +53,7 @@ No hay otra suite. Si agregas lógica, agrega su grupo en `checks/features.cjs` 
 
 ## Marca
 
-Manual en `docs/BRAND.md`. Colores, radios y letra solo desde `src/tokens.css`; el CSS nuevo no lleva colores sueltos (la prueba lo exige).
+Sistema completo (caña, laca, color, portada, capa premium, compu) en `docs/SISTEMA.md`. Colores, radios y letra solo desde `src/tokens.css`; el CSS nuevo no lleva colores sueltos (la prueba lo exige).
 
 ## Texto visible al usuario
 
