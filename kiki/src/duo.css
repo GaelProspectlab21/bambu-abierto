@@ -370,6 +370,7 @@ select.d-input { appearance: none; cursor: pointer; }
   .d-auth-lado p { margin: 0; max-width: 36ch; font-size: 18px; line-height: 1.45; font-weight: 700; color: var(--d-dim); }
   .d-auth.partida .d-auth-card .d-auth-brand { display: none; }
   .d-auth.partida .d-auth-card { justify-self: start; }
+  .d-auth.partida .d-auth-brote { display: none; }
 }
 .ob-sky { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(120% 70% at 50% 110%, var(--d-green-light), transparent 60%); transition: background 1.2s ease; }
 .ob-sky i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: var(--d-star); opacity: .7; animation: ob-twinkle 2.8s ease-in-out infinite; transition: opacity 1.2s ease, transform 1.2s ease; }
@@ -1161,6 +1162,19 @@ button.d-card { box-shadow: 0 4px 0 var(--d-line); }
 }
 .d-auth-or { display: flex; align-items: center; gap: 12px; color: var(--d-faint); font-size: 14px; font-weight: 800; }
 .d-auth-or::before, .d-auth-or::after { content: ''; flex: 1; height: 2px; background: var(--d-line); }
+.d-auth.ligera { place-items: center; }
+.d-auth.ligera .d-auth-card { gap: 14px; text-align: center; }
+.d-auth.ligera .d-auth-card h1 { font-size: 34px; text-wrap: balance; }
+.d-auth.ligera .d-auth-copy { font-size: 17px; }
+.d-auth.ligera .d-auth-form { text-align: left; animation: ob-revela .35s cubic-bezier(.2, .8, .2, 1) both; }
+.d-auth-brote { justify-self: center; display: block; margin: -4px 0 -8px; }
+.d-auth-otros { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 8px; }
+.ob-amigos { display: grid; gap: 12px; margin-top: 18px; text-align: left; animation: ob-revela .35s cubic-bezier(.2, .8, .2, 1) both; }
+.ob-amigos .d-field { font-size: 17px; }
+.ob-res { display: grid; gap: 10px; scroll-margin-bottom: 132px; }
+.ob-res:empty { display: none; }
+.ob-hallados { display: grid; padding: 4px 12px; border: 2px solid var(--d-line); border-radius: 18px; background: var(--d-surface); }
+.d-auth-sin { justify-self: center; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--d-faint); font: inherit; font-size: 15px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .duo-amigos { --ia: var(--d-blue); --ib: var(--d-bg); --ic: var(--d-green); }
 .d-am-me { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; padding: 18px; border: 2px solid var(--d-line); border-radius: var(--d-radius-l); background: var(--d-bg); box-shadow: 0 4px 0 var(--d-line); }
 .d-am-me-info { display: grid; gap: 2px; min-width: 0; }

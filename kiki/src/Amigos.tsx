@@ -2,7 +2,8 @@ import { localStorage } from './lib/almacen'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { dateKey, type AppData } from './lib/model'
 import { boards, buildPerfil, ranking, type Dir } from './lib/perfil'
-import { buscarPorApodo, buscarPorCodigo, cuenta, cuentaActiva, pedirAmistad, setLocalOnly } from './lib/nube'
+import { cuenta, cuentaActiva, pedirAmistad, setLocalOnly } from './lib/nube'
+import { buscarPersonas, type Hallado } from './lib/buscarAmigos'
 import { Avatar, FollowButton, Join, PerfilView, RankList, type Commit } from './Tablas'
 import { alternar, relDe, responder, useSocial } from './useSocial'
 import { Sheet } from './Sheet'
@@ -15,16 +16,6 @@ export { AMIGO_KEY }
 const TablaPuntos = lazy(() => import('./TablaPuntos'))
 const LIGA = ['puntos', 'xpSemana', 'reps', 'racha', 'xp'] as const
 const LIGA_LABEL: Record<(typeof LIGA)[number], string> = { puntos: 'Puntos', xpSemana: 'XP semana', reps: 'Reps semana', racha: 'Racha', xp: 'Nivel' }
-
-type Hallado = { apodo: string; avatar: number; codigo: string }
-async function buscarPersonas(q: string): Promise<Hallado[]> {
-  const codigo = q.trim().toUpperCase()
-  if (/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/.test(codigo)) {
-    const r = await buscarPorCodigo(codigo)
-    if (r) return [{ ...r, codigo }]
-  }
-  return buscarPorApodo(q)
-}
 
 function activo(ts?: string): string {
   if (!ts) return ''

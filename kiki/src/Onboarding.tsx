@@ -16,6 +16,9 @@ import { WEEK_DAYS } from './lib/rutina'
 import { XP } from './lib/xp'
 import { Ayuda, AYUDA, VisualInicio, textoLibres } from './InicioVisual'
 import { DuoIcon, type DuoIconName } from './DuoIcons'
+import { MONSTERS } from './lib/aventura'
+import { Avatar } from './Tablas'
+import { buscarPersonas, type Hallado } from './lib/buscarAmigos'
 
 type Linea = [DuoIconName, string]
 
@@ -23,9 +26,9 @@ export type FinanzasInicio = { proteger: 'clave' | 'google' | 'nada'; clave?: Cl
 export type OnboardingResult = {
   name: string; modules: Modules; habits: HabitDef[]; firstVotes: string[]; competir: boolean; age?: number; finanzas?: FinanzasInicio
   wake?: string; deporteFijo?: { id: string; dias: number[] }; garmin?: boolean; garminModo?: 'solas' | 'no'; actividadPrivada?: boolean
-  entreno?: { deadline: string; lock: boolean }; minLibres?: number; sinAmigos?: boolean; rutina?: { quien: Arma; week: (Routine | null)[]; equipo?: string[] }
+  entreno?: { deadline: string; lock: boolean }; minLibres?: number; sinAmigos?: boolean; tablas?: { apodo: string; avatar: number }; pedir?: string[]; rutina?: { quien: Arma; week: (Routine | null)[]; equipo?: string[] }
 }
-type Props = { initialName: string; onComplete: (result: OnboardingResult) => void; nota?: string; onYaTengoCuenta?: () => void }
+type Props = { initialName: string; onComplete: (result: OnboardingResult) => void; nota?: string; onYaTengoCuenta?: () => void; conCuenta?: boolean }
 
 const LIBRES_INICIO = [15, 30, 60, 90, 120]
 const CATALOG: { id: string; label: string; mark: string }[] = [
@@ -49,7 +52,7 @@ export function festejarInicio(r: OnboardingResult) {
   }, 600)
 }
 
-export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respuestas se quedan en este teléfono.', onYaTengoCuenta }: Props) {
+export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respuestas se quedan en este teléfono.', onYaTengoCuenta, conCuenta = false }: Props) {
   const [step, setStep] = useState<Paso>('wake')
   const [mood, setMood] = useState<Mood>('sueno')
   const [name, setName] = useState(initialName)
@@ -71,6 +74,21 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
   const [libres, setLibres] = useState(60)
   const [trasEntreno, setTrasEntreno] = useState<'si' | 'no' | null>(null)
   const [amigos, setAmigos] = useState<'si' | 'despues' | null>(null)
+  const [apodo, setApodo] = useState(initialName.trim().slice(0, 24))
+  const [avatar, setAvatar] = useState(0)
+  const [busca, setBusca] = useState('')
+  const [hallados, setHallados] = useState<Hallado[] | null>(null)
+  const [pedir, setPedir] = useState<Hallado[]>([])
+  useEffect(() => {
+    const b = busca.trim()
+    if (!conCuenta || b.length < 2) { setHallados(null); return }
+    let vivo = true
+    setHallados(null)
+    const t = window.setTimeout(() => { buscarPersonas(b).then(r => { if (vivo) setHallados(r) }).catch(() => { if (vivo) setHallados([]) }) }, 350)
+    return () => { vivo = false; window.clearTimeout(t) }
+  }, [busca, conCuenta])
+  const resRef = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (hallados) resRef.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' }) }, [hallados, pedir.length])
   const [quiereFin, setQuiereFin] = useState<'si' | 'no' | null>(null)
   const [arma, setArma] = useState<Arma | null>(null)
   const [cuando, setCuando] = useState<'ahora' | 'luego' | null>(null)
@@ -145,6 +163,7 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
       deporteFijo: fijo, rutina,
       entreno: !competir && modules.training ? { deadline: limite, lock: redes === 'si' && trasEntreno === 'si' } : undefined,
       ...(!competir && redes === 'si' ? { minLibres: libres } : {}), ...(sinAmigos ? { sinAmigos: true } : {}),
+      ...(!competir && amigos === 'si' && apodo.trim() ? { tablas: { apodo: apodo.trim().slice(0, 24), avatar }, pedir: pedir.map(h => h.codigo) } : {}),
       ...(modules.training ? { garmin: garmin === 'si', actividadPrivada: quien === 'yo' || sinAmigos, ...(garmin === 'si' && modoG === 'solas' ? { garminModo: modoG } : {}) } : {}) })
   }
   function apretar() {
@@ -174,7 +193,7 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
     redes !== 'si' ? '' : ['candado', `Redes: ${textoLibres(libres)} libre al día${trasEntreno === 'si' ? `, se cierran a las ${limite} si no entrenas` : ''}`],
     lineaFin,
     ['check', `${habits().length} ${habits().length === 1 ? 'hábito' : 'hábitos'} de cada día`],
-    competir ? '' : ['amigos', amigos === 'si' ? 'Amigos: los agregas en la pestaña Amigos' : 'Amigos: para después'],
+    competir ? '' : ['amigos', amigos === 'si' ? pedir.length ? `Amigos: solicitud a ${pedir.length === 1 ? pedir[0].apodo : `${pedir.length} amigos`}` : `Amigos: eres ${apodo.trim() || 'tú'}` : 'Amigos: para después'],
   ] as (Linea | '')[]).filter((x): x is Linea => !!x)
   const resumen: Linea[] = competir ? ([['trofeo', 'Modo competir: sin racha obligatoria'], ['amigos', 'Tu perfil para la liga: créalo en Amigos'], lineaFin, lineaGarmin] as (Linea | '')[]).filter((x): x is Linea => !!x)
     : [...(propias.length < 3 && metas.length ? [['planta', `${metas.length} ${metas.length === 1 ? 'meta' : 'metas'} en marcha`] as Linea] : []), ...propias]
@@ -198,7 +217,7 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
     {despierto && mood !== 'susto' && <Ayuda texto={AYUDA.wake} titulo="¿Qué es Bambú?" />}
   </main>
 
-  const puedeSeguir = step === 'metas' ? metas.length > 0 || competir : step === 'edad' ? edadOk : step === 'redes' ? redes === 'no' || (redes === 'si' && !!trasEntreno) : step === 'amigos' ? !!amigos : step === 'rutina' ? arma === 'bambu' || (arma === 'yo' && (cuando === 'luego' || (cuando === 'ahora' && misDias.length > 0 && misEj.length > 0))) : step === 'deporte' ? deporte === 'no' || (deporte === 'si' && !!dep && dias.length > 0) : step === 'reloj' ? garmin === 'no' || (garmin === 'si' && !!modoG && (sinAmigos || !!quien)) : step === 'finanzas' ? !!quiereFin : true
+  const puedeSeguir = step === 'metas' ? metas.length > 0 || competir : step === 'edad' ? edadOk : step === 'redes' ? redes === 'no' || (redes === 'si' && !!trasEntreno) : step === 'amigos' ? amigos === 'despues' || (amigos === 'si' && !!apodo.trim()) : step === 'rutina' ? arma === 'bambu' || (arma === 'yo' && (cuando === 'luego' || (cuando === 'ahora' && misDias.length > 0 && misEj.length > 0))) : step === 'deporte' ? deporte === 'no' || (deporte === 'si' && !!dep && dias.length > 0) : step === 'reloj' ? garmin === 'no' || (garmin === 'si' && !!modoG && (sinAmigos || !!quien)) : step === 'finanzas' ? !!quiereFin : true
   const listaDeportes = verTodos ? DEPORTES : DEPORTES_INICIO.flatMap(id => DEPORTES.filter(d => d.id === id))
   const visual = <VisualInicio paso={step} libres={libres} habitos={habits().map(h => h.label)} raices={resumen.map(([i]) => i)} firme={firme} />
   return <main key="pasos" className="ob ob-fondo con-visual">
@@ -230,9 +249,25 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
         <h1 className="ob-q">¿Quieres usar Bambú con amigos?</h1>
         <p className="ob-copy">Ven cómo van, compiten en la liga y se retan.</p>
         <div className="ob-options ob-dos ob-grande">
-          <button type="button" className={`ob-option ${amigos === 'si' ? 'on' : ''}`} aria-pressed={amigos === 'si'} onClick={() => yYa(() => setAmigos('si'))}><strong>Sí, agregar amigos</strong></button>
+          <button type="button" className={`ob-option ${amigos === 'si' ? 'on' : ''}`} aria-pressed={amigos === 'si'} onClick={() => { haptic(8); setAmigos('si'); if (!apodo.trim()) setApodo(name.trim().slice(0, 24)); bajar() }}><strong>Sí, agregar amigos</strong></button>
           <button type="button" className={`ob-option ${amigos === 'despues' ? 'on' : ''}`} aria-pressed={amigos === 'despues'} onClick={() => yYa(() => setAmigos('despues'))}><strong>Para después</strong></button>
         </div>
+        {amigos === 'si' && <div data-revela className="ob-amigos">
+          <label className="d-field">Tu usuario<input className="d-input" maxLength={24} value={apodo} onChange={e => setApodo(e.target.value)} placeholder="Cómo te van a ver" autoCapitalize="none" autoComplete="nickname" /></label>
+          <span className="d-field">Tu monstruo</span>
+          <div className="d-tb-avas">{MONSTERS.map((m, i) => <button key={m.id} type="button" className={avatar === i ? 'on' : ''} aria-pressed={avatar === i} onClick={() => { haptic(6); setAvatar(i) }} aria-label={m.name}><Avatar n={i} size={46} /></button>)}</div>
+          {conCuenta ? <>
+            <label className="d-field">Busca a tus amigos<input className="d-input" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Su usuario o su código" autoCapitalize="none" /></label>
+            <div className="ob-res" ref={resRef}>{busca.trim().length >= 2 && (hallados === null ? <p className="ob-note">Buscando…</p> : hallados.length ? <div className="ob-hallados">{hallados.map(h => {
+              const va = pedir.some(x => x.codigo === h.codigo)
+              return <div className="d-am-row" key={h.codigo}>
+                <div className="d-am-who static"><Avatar n={h.avatar} size={44} /><span><b>{h.apodo}</b><small>{h.codigo}</small></span></div>
+                <button type="button" className={`d-btn small d-follow ${va ? 'white on' : 'blue'}`} aria-pressed={va} onClick={() => { haptic(8); setPedir(xs => va ? xs.filter(x => x.codigo !== h.codigo) : [...xs, h]) }}>{va ? 'Agregado' : 'Agregar'}</button>
+              </div>
+            })}</div> : <p className="ob-note">No encontramos a nadie así. Escribe su usuario completo.</p>)}
+            {pedir.length > 0 && <p className="ob-note">Al terminar les llega tu solicitud. Compiten cuando te acepten.</p>}</div>
+          </> : <p className="ob-note">Para buscar a tus amigos necesitas una cuenta. La creas cuando quieras en Ajustes.</p>}
+        </div>}
         <p className="ob-note">Lo cambias cuando quieras en Ajustes.</p>
       </>}
       {step === 'redes' && <>

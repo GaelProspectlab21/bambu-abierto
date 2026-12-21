@@ -1,3 +1,4 @@
+import { acomodaBotones, caras, LETRAS } from './reloj-caras.js'
 const AQUI = new URL('.', import.meta.url).href
 const MARCADO = `<div class="vista" data-e="como"><div class="tel camara guiada" id="guiada" data-paso="0" role="img" aria-label="Tu día se va llenando con lo que registras y al cumplirlo ganas minutos, racha y puntos">
       <div class="cm cm-dia"><header><p><b>Hoy</b><small id="cm-van">0 de 8</small></p><span><i id="cm-barra"></i></span></header><div class="cm-rollo"><ul><li style="--c:#1cb0f6"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5M7 7v10M17 7v10M20 9.5v5M7 12h10"/></svg></i><b>10 lagartijas</b><small>Con cámara</small></li><li style="--c:#ff9600"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v6a3 3 0 0 0 6 0V3M9 12v9M9 3v5"/><path d="M18 21V3c-2.4 1.6-3 5-3 9h3"/></svg></i><b>Desayuno</b><small>379 kcal</small></li><li style="--c:#ce82ff"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.8h2"/></svg></i><b>Instagram</b><small>5 min</small></li><li style="--c:#37cb69"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M14.6 9.4c-.6-.8-1.5-1.2-2.6-1.2-1.5 0-2.5.8-2.5 1.9s1 1.6 2.5 1.9 2.6.8 2.6 2-1.1 1.9-2.6 1.9c-1.2 0-2.2-.4-2.7-1.3M12 6.6v10.8"/></svg></i><b>Gastaste $85</b><small>Comida</small></li><li style="--c:#ffc800"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.6 4 5v13c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5ZM12 6.5v13"/></svg></i><b>Leíste</b><small>5 min</small></li><li style="--c:#4f9dff"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 6.500 1.700 1.700L9 5M4 13l1.700 1.700L9 11.500M13 7h7M13 13.500h7M13 19.500h7M5 19.500h3"/></svg></i><b>Entregar reporte</b><small>Lista</small></li><li style="--c:#2fd0b5"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.600"/><path d="m8.200 12.400 2.600 2.600 5-5.400"/></svg></i><b>Tender la cama</b><small>Cumplido</small></li><li style="--c:#ff6f59"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5.800"/><path d="M9.300 6.800 10 3h4l.7 3.800M9.300 17.200 10 21h4l.7-3.800M12 9.500V12l1.700 1.200"/></svg></i><b>Corriste</b><small>5.2 km</small></li></ul></div></div>
@@ -41,7 +42,7 @@ const MARCADO = `<div class="vista" data-e="como"><div class="tel camara guiada"
 <div class="vista" data-e="garmin"><div class="muneca" id="muneca">
       <svg class="vuelta" viewBox="0 0 600 600" aria-hidden="true"><path class="ruta-riel" d="M300 34C430 20 548 92 566 214S540 330 560 412 470 570 356 560 250 586 160 540 30 440 46 330 20 210 92 128 200 44 300 34Z"/><path class="ruta" id="ruta" pathLength="1" d="M300 34C430 20 548 92 566 214S540 330 560 412 470 570 356 560 250 586 160 540 30 440 46 330 20 210 92 128 200 44 300 34Z"/><circle class="ruta-punto" id="punto" r="13" cx="300" cy="34"/></svg>
       <div class="reloj"><i class="correa arriba"></i><i class="correa abajo"></i><i class="boton-reloj b1"></i><i class="boton-reloj b2"></i><i class="boton-reloj b3"></i>
-        <div class="reloj-caja" role="img" aria-label="Bambú en un reloj Garmin: rutina, hábitos, gastos y carrera"><div class="rj rj-abre"><img src="${AQUI}../icon.svg" alt=""><b>Bambú</b><small>Abriendo</small></div><img class="rj rj-real" data-f="inicio" src="${AQUI}reloj/inicio.webp" alt=""><img class="rj rj-real" data-f="rutina" src="${AQUI}reloj/rutina.webp" alt=""><img class="rj rj-real" data-f="ejercicio" src="${AQUI}reloj/ejercicio.webp" alt=""><img class="rj rj-real" data-f="descanso" src="${AQUI}reloj/descanso.webp" alt=""><img class="rj rj-real" data-f="fin" src="${AQUI}reloj/fin.webp" alt=""><img class="rj rj-real" data-f="habitos" src="${AQUI}reloj/habitos.webp" alt=""><img class="rj rj-real" data-f="gasto" src="${AQUI}reloj/gasto.webp" alt=""><img class="rj rj-real" data-f="resumen" src="${AQUI}reloj/resumen.webp" alt=""><div class="cara-corre"><small>Correr</small><b id="r-km">0.00</b><small>km</small><b class="t" id="r-tiempo">0:00</b></div></div>
+        <div class="reloj-caja" role="img" aria-label="Bambú en un reloj Garmin: rutina, hábitos, gastos y carrera"><div class="rj rj-abre"><img src="${AQUI}../icon.svg" alt=""><b>Bambú</b><small>Abriendo</small></div>${caras(AQUI)}<div class="cara-corre"><small>Correr</small><b id="r-km">0.00</b><small>km</small><b class="t" id="r-tiempo">0:00</b></div></div>
       </div>
       <div class="llego tarjeta" id="llego"><img src="${AQUI}../icon.svg" width="46" height="46" alt=""><p><b id="ll-que">Lagartijas</b><small id="ll-dato">12 repeticiones</small></p><span class="sello"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 15 4l3.800-.3.9 3.700 3 2.300-1.600 3.500.9 3.800-3.600 1.400-1.800 3.400-3.800-.7L9 23.200l-2.600-2.900-3.800-.5-.1-3.900L0 12.900l2.400-3-.1-3.900 3.800-.8L8 1.800Z"/><path class="pal" d="m7.500 12.400 3 3 6-6.400"/></svg><span id="ll-sello">Desde el reloj</span></span></div>
     </div></div>
@@ -61,9 +62,11 @@ export function montar(host, avisa) {
   sr.innerHTML = `<link rel="stylesheet" href="${AQUI}escenas.css"><div class="raiz" data-estilo="kiki" data-tono="verde" style="visibility:hidden"><div class="capa"></div>${MARCADO}</div>`
   const R = sr.querySelector('.raiz'), capa = sr.querySelector('.capa'), $ = (s, c = sr) => c.querySelector(s), $$ = (s, c = sr) => [...c.querySelectorAll(s)]
   const fotos = [...sr.querySelectorAll('img')].map(i => i.decode().catch(() => undefined))
+  const brotes = [...new Set([...sr.querySelectorAll('image')].map(i => i.getAttribute('href')))].map(h => { const im = new Image(); im.src = h; return im.decode().catch(() => undefined) })
+  const letras = LETRAS.map(([familia, peso, estilo, archivo]) => { const f = new FontFace(familia, `url(${AQUI}fuentes/${archivo})`, { weight: peso, style: estilo }); document.fonts.add(f); return f.load().catch(() => undefined) })
   const css = new Promise(r => { sr.querySelector('link').onload = r; sr.querySelector('link').onerror = r })
   let listo = false
-  Promise.all([css, ...fotos]).then(() => { R.style.removeProperty('visibility'); listo = true })
+  Promise.all([css, ...fotos, ...brotes, ...letras]).then(() => { acomodaBotones(sr); R.style.removeProperty('visibility'); listo = true })
   let vivo = true
   const calmado = matchMedia('(prefers-reduced-motion: reduce)').matches, G = null
   const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mez = (a, b, t) => a + (b - a) * t, tramo = (p, a, b) => lim((p - a) / (b - a))
@@ -143,10 +146,11 @@ export function montar(host, avisa) {
   }
   const ruta = $('#ruta'), punto = $('#punto'), largo = ruta.getTotalLength?.() ?? 0, caras = $$('.reloj-caja > *'), llego = $('#llego'), muneca = $('#muneca')
   const reloj = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
-  const verCara = c => caras.forEach(e => e.classList.toggle('on', e === c))
+  const verCara = c => { caras.forEach(e => e.classList.toggle('on', e === c)); if (c) acomodaBotones(c) }
   const llega = (on, que, dato, sello = 'Desde el reloj') => { llego.classList.toggle('on', on); if (on) { pon($('#ll-que'), que); pon($('#ll-dato'), dato); pon($('#ll-sello'), sello) } }
   const enReloj = (f, toca, ll) => q => {
     muneca.classList.remove('corre'); verCara($(`.rj-real[data-f="${f}"]`)); muneca.classList.toggle('pica', !!toca && q > .5 && q < .66)
+    $(`.rj-real[data-f="${f}"]`).classList.toggle('hecho', q > .58)
     llega(!!ll && q > .58, ...(ll ?? []))
   }
   const abre = q => {

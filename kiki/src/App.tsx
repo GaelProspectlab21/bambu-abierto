@@ -22,6 +22,7 @@ import { SyncEngine, type SyncStatus } from './lib/sync'
 import { ajustesVistos, cuenta, cuentaActiva as cloudConfigured, remoto, reportarFallo, type Sesion } from './lib/nube'
 import { logAuth, setAuthLogOwner } from './lib/authLog'
 import { usePublicarPerfil } from './Tablas'
+import { guardarPedidos } from './lib/pedirLuego'
 import { usePublicarEstado, useReloj } from './Widget'
 import { useFelicitar } from './Felicitar'
 import { OCULTAS_EN_COMPETIR, esCompetir, inicioDe } from './lib/modo'
@@ -552,7 +553,7 @@ export default function App() {
   if (cloudConfigured && !cloudReady && cloudError) return <ProblemScreen tone="offline" title="No llegamos a la nube." text="Revisa tu señal. Lo de este teléfono sigue intacto y se sube solo cuando vuelva la conexión."><button className="primary-button" onClick={() => setAttempt(a => a + 1)}>Reintentar</button><button className="quiet-button" onClick={signOut}>Cerrar sesión</button></ProblemScreen>
   if (cloudConfigured && !cloudReady) return <LoadingScreen text="Sincronizando tu espacio privado." />
   if (mostrarLegal && cloudConfigured && userId && !legalAceptado(data.settings)) return <Consentimiento onAceptar={salud => aceptar(commit, salud)} onSalir={() => void signOut()} />
-  if (!data.profile.onboardingComplete) return pendiente ? <LoadingScreen text="Guardando tu bambú." /> : <Onboarding initialName={data.profile.name} nota={session ? 'Gratis. Lo que contestes se guarda en tu cuenta.' : undefined} onComplete={r => { commit(d => aplicarInicio(d, r, dateKey())); festejarInicio(r) }} />
+  if (!data.profile.onboardingComplete) return pendiente ? <LoadingScreen text="Guardando tu bambú." /> : <Onboarding initialName={data.profile.name} conCuenta={!!session} nota={session ? 'Gratis. Lo que contestes se guarda en tu cuenta.' : undefined} onComplete={r => { guardarPedidos(r.pedir ?? []); commit(d => aplicarInicio(d, r, dateKey())); festejarInicio(r) }} />
   if (candado) return <Suspense fallback={<Cargando />}><CandadoPage data={data} commit={commit} app={candado} onSalir={to => { try { sessionStorage.removeItem(CANDADO_KEY) } catch { void 0 } setCandado(null); if (to) go(to) }} /></Suspense>
 
   const syncText = !cloudConfigured ? 'Guardado en este dispositivo' : !status ? 'Conectando' : status.phase === 'synced' ? 'Nube al día' : status.phase === 'offline' ? `Sin conexión · ${status.pending} por subir` : `Subiendo ${status.pending || ''}`.trim()
