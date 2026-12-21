@@ -1714,7 +1714,7 @@ ok('rutina armada por Bambú: días, tiempo, nivel y equipo, sin repetir ejercic
   assert.ok(ob.includes('const equipoB = equipoTotal(respB)') && ob.includes('const semanaB = armarSemana(respB)'), 'el inicio arma y guarda con el lugar')
   const ar = fs.readFileSync(path.join(__dirname, '../src/ArmarRutina.tsx'), 'utf8')
   assert.ok(ar.includes('separarEquipo(equipoDe(data))') && ar.includes('LUGARES.map') && ar.includes('¿Qué hay en tu gym?'), 'en Entrenar también se elige dónde entrenas')
-  assert.ok(fs.readFileSync(path.join(__dirname, '../src/MiRutina.tsx'), 'utf8').includes('equipment: equipoTotal(r)'), 'Entrenar guarda el equipo de casa y del gym')
+  assert.ok(fs.readFileSync(path.join(__dirname, '../src/MiRutina.tsx'), 'utf8').includes('commit(d => conArmado(d, week, r))') && fs.readFileSync(path.join(__dirname, '../src/lib/armar.ts'), 'utf8').includes('equipment: equipoTotal(r), armado: armadoDe(r)'), 'Entrenar guarda el equipo de casa y del gym')
 }
 ok('dónde entrenas: casa, gym o mixto, con pesas, máquinas, remo y calentamiento; principiante en máquina, avanzado con barra')
 
@@ -1759,6 +1759,7 @@ ok('dónde entrenas: casa, gym o mixto, con pesas, máquinas, remo y calentamien
   assert.equal(b.to, 11); assert.equal(b.kg, undefined, 'abajo del tope primero suben las repeticiones')
   b = idea([it(pm, 12, 20)], series(pm, 12, [20, 20]), pm)
   assert.equal(b.kg, 22.5); assert.equal(b.to, 10); assert.equal(b.text, `${pm}: sube a 22.5 kg y vuelve a 10 reps`)
+  assert.equal(b.antes, 20, 'la tarjeta enseña de cuánto a cuánto')
   assert.equal(idea([it(pm, 12, 20)], series(pm, 12, [17.5, 20]), pm), null, 'una sesión con menos peso no cuenta')
   assert.equal(idea([it(pm, 12, 20)], series(pm, 11, [20, 20]), pm), null, 'sin llegar al tope no sube')
   assert.equal(idea([it(pm, 12)], series(pm, 12, [0, 0]), pm), null, 'sin peso anotado no inventa uno')
@@ -1791,9 +1792,35 @@ ok('dónde entrenas: casa, gym o mixto, con pesas, máquinas, remo y calentamien
   for (const n of conGuia) { const g = G.guiaDe(n); assert.ok(g && g.length >= 2, `${n} tiene guía`); for (const t of g) assert.ok(!/—|…| - |\w\/\w/.test(t), `${n}: ${t}`) }
   assert.equal(G.guiaDe('Ranita')[0], G.guiaDe('ranita')[0], 'las guías de antes siguen')
   const mr = fs.readFileSync(path.join(__dirname, '../src/MiRutina.tsx'), 'utf8')
-  for (const s of ['!sinCamara(item.name) && <BotonCamara', 'conKg(d, hecho, item.name, peso)', 'applyBump(plan, b.item.name, b.to, b.kg)', 'inputMode="decimal"', 'ponerKg(planOf(conPeso), item.name, peso)']) assert.ok(mr.includes(s), s)
+  for (const s of ['!sinCamara(item.name) && <BotonCamara', 'conKg(d, hecho, item.name, peso)', 'applyBump(plan, b.item.name, b.to, b.kg)', 'inputMode="decimal"', 'ponerKg(planOf(conPeso), item.name, peso)', 'Cuando hagas ${carga.range[1]} en todas, te digo cuánto subir.', '<s>{kgTexto(b.antes ?? 0)}</s>', '<strong>{kgTexto(b.kg)}</strong>', 'Con el peso nuevo vuelves a {b.to} reps']) assert.ok(mr.includes(s), s)
   assert.ok(!/eslint-disable/.test(fs.readFileSync(path.join(__dirname, '../src/lib/pesas.ts'), 'utf8')))
   ok('pesas: anotas el peso, primero suben las repeticiones y al llegar al tope el peso (2.5 kg, 5 en pierna, 2 en mancuernas); guías del gym y sin cámara en máquinas')
+}
+{
+  const A = moduleOf('armar'), I = moduleOf('inicio')
+  const { toRecords: aReg, applyRecords: deReg } = moduleOf('records')
+  const r = { equipo: ['nada', 'discos', 'mancuernas', 'maquinas', 'poleas'], gym: ['discos', 'mancuernas', 'maquinas', 'poleas'], lugar: 'gym', dias: 4, minutos: 45, nivel: 'empiezo' }
+  const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true } })
+  const d = A.conArmado(base, A.armarSemana(r), r)
+  assert.deepEqual(d.settings.armado, { lugar: 'gym', dias: 4, minutos: 45, nivel: 'empiezo' })
+  assert.deepEqual(d.settings.equipment, A.equipoTotal(r)); assert.equal(d.settings.train.week.filter(Boolean).length, 4)
+  assert.equal(A.textoArmado(d.settings.armado), 'En el gym, 4 días de 45 min. Nivel: Empiezo')
+  assert.equal(A.textoArmado({ lugar: 'mixto', dias: 3, minutos: 30, nivel: 'avanzado' }), 'Mixto, 3 días de 30 min. Nivel: Avanzado')
+  assert.deepEqual(normalizeData(d).settings.armado, d.settings.armado, 'se guarda al recargar')
+  assert.deepEqual(deReg({ ...EMPTY_DATA }, aReg(normalizeData(d))).settings.armado, d.settings.armado, 'viaja a la nube')
+  for (const malo of [{ lugar: 'playa', dias: 4, minutos: 45, nivel: 'empiezo' }, { lugar: 'gym', dias: 9, minutos: 45, nivel: 'empiezo' }, { lugar: 'gym', dias: 4, minutos: 20, nivel: 'empiezo' }, 'gym'])
+    assert.equal(normalizeData({ ...d, settings: { ...d.settings, armado: malo } }).settings.armado, undefined, JSON.stringify(malo))
+  const res = { name: 'Ana', modules: { reading: false, bible: false, training: true, focus: false, food: false, money: false }, habits: [], firstVotes: [], competir: false, rutina: { quien: 'bambu', week: A.armarSemana(r), equipo: A.equipoTotal(r), armado: A.armadoDe(r) } }
+  assert.deepEqual(I.aplicarInicio(normalizeData({ ...EMPTY_DATA }), res, '2026-12-21').settings.armado, { lugar: 'gym', dias: 4, minutos: 45, nivel: 'empiezo' }, 'el inicio deja guardado dónde entrenas')
+  const src = n => fs.readFileSync(path.join(__dirname, '../src', n), 'utf8')
+  const aj = src('AjustesSimple.tsx'), ar = src('ArmarRutina.tsx'), mr = src('MiRutina.tsx'), ob = src('Onboarding.tsx'), app = src('App.tsx')
+  assert.ok(aj.includes('<Elegiste data={data}') && aj.indexOf('<Elegiste') < aj.indexOf('<h2>Perfil</h2>'), 'Ajustes abre con lo que elegiste al empezar')
+  for (const t of ["titulo: 'Tu rutina'", "titulo: 'Qué registras'", "titulo: 'Otro deporte'", "titulo: 'Reloj Garmin'", "titulo: 'Tus redes'", "titulo: 'Finanzas'", "titulo: 'Tu lista de cada día'", "titulo: 'Amigos'", "titulo: 'Tu edad'"]) assert.ok(aj.includes(t), t)
+  assert.ok(aj.includes('onUsar={(week, r) => { commit(d => conArmado(d, week, r))') && mr.includes('commit(d => conArmado(d, week, r))'), 'Ajustes y Entrenar guardan igual')
+  assert.ok(ar.includes("useState<Lugar>(previo?.lugar ?? inicial.lugar)") && ar.includes('useState(previo?.dias ?? 3)') && ar.includes("useState<Nivel>(previo?.nivel ?? 'empiezo')"), 'al cambiarla abre con lo que ya tenías')
+  assert.ok(ob.includes('armado: armadoDe(respB)') && app.includes('onIr={go}'))
+  assert.ok(aj.includes('id="aj-perfil"') && aj.includes('id="aj-entreno"') && src('Candado.tsx').includes('d-candado-setup'), 'cada fila lleva a su lugar')
+  ok('ajustes: lo que elegiste al empezar se ve y se cambia (dónde entrenas, días, minutos y nivel se guardan)')
 }
 
 {

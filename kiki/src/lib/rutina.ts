@@ -172,7 +172,7 @@ export function undoLast(data: AppData, day: string, name: string): AppData {
   return { ...data, sets, activeWorkout: sets.some(x => x.day === day) ? data.activeWorkout : null }
 }
 
-export type Bump = { item: RoutineItem; dayIndex: number; to: number; text: string; kg?: number }
+export type Bump = { item: RoutineItem; dayIndex: number; to: number; text: string; kg?: number; antes?: number }
 function valueOf(set: TrainingSet, kind: RoutineKind): number { return kind === 'seconds' ? set.seconds ?? 0 : set.reps ?? 0 }
 function completas(data: AppData, rt: Routine, item: RoutineItem, today: string, pide: (s: TrainingSet) => boolean): boolean {
   const days = [...new Set(data.sets.filter(x => x.exercise === item.name && x.day < today && !GAME_NOTE.test(x.note ?? '') && (!item.quiet || x.day > item.quiet)).map(x => x.day))].sort().slice(-2)
@@ -210,7 +210,7 @@ export function bumps(data: AppData, today: string): Bump[] {
     seen.add(item.name)
     const unit = item.kind === 'seconds' ? 's' : ''
     const kg = carga?.kg
-    out.push({ item, dayIndex, to, ...(kg ? { kg } : {}), text: kg ? `${item.name}: sube a ${kgTexto(kg)} y vuelve a ${to} reps` : `${item.name}: ${item.target}${unit} a ${to}${unit}` })
+    out.push({ item, dayIndex, to, ...(kg ? { kg, antes: kgDe(data, item) } : {}), text: kg ? `${item.name}: sube a ${kgTexto(kg)} y vuelve a ${to} reps` : `${item.name}: ${item.target}${unit} a ${to}${unit}` })
   }))
   return out
 }

@@ -10,7 +10,7 @@ import { DuoIcon } from './DuoIcons'
 import { LibrePage } from './Libre'
 import { AventuraCard, AventuraPage } from './Aventura'
 import { ArmarSheet, CambiarSheet, ElegirRutina } from './ArmarRutina'
-import { cambiarEnSemana, equipoTotal, minutosDe, quitarDeSemana, recortable, recortar, type Tiempo } from './lib/armar'
+import { cambiarEnSemana, conArmado, minutosDe, quitarDeSemana, recortable, recortar, type Tiempo } from './lib/armar'
 import { Progreso } from './Progreso'
 import { RedesPage } from './Candado'
 import { DuelosPage, useDuelosToca } from './Duelos'
@@ -201,10 +201,10 @@ function Runner({ data, commit, rt, today, start, rest, onClose, corta = 0, falt
       </div>}
       {carga && <div className="d-kg">
         <button type="button" className="d-btn white" disabled={!!feedback || kg <= 0} onClick={() => cambiaKg(-carga.paso)} aria-label={`Menos ${carga.paso} kg`}>−</button>
-        <label className="d-kg-val"><span><input type="number" inputMode="decimal" min={0} max={300} step={carga.paso} value={kg || ''} placeholder="0" disabled={!!feedback} onChange={e => fijaKg(Number(e.target.value))} aria-label="Peso en kilos" />kg</span><small>{kg > 0 ? carga.como : 'Anota el peso que usas'}</small></label>
+        <label className="d-kg-val"><span><input type="number" inputMode="decimal" min={0} max={300} step={carga.paso} value={kg || ''} placeholder="0" disabled={!!feedback} onChange={e => fijaKg(Number(e.target.value))} aria-label="Peso en kilos" />kg</span><small>{kg > 0 ? carga.como : 'Toca + o escribe el peso'}</small></label>
         <button type="button" className="d-btn white" disabled={!!feedback} onClick={() => cambiaKg(carga.paso)} aria-label={`Más ${carga.paso} kg`}>+</button>
       </div>}
-      {carga && kg === 0 && !feedback && <p className="d-hint">Usa un peso que te deje 2 o 3 repeticiones de sobra.</p>}
+      {carga && !feedback && <p className="d-hint">{kg === 0 ? 'Usa un peso que te deje 2 o 3 repeticiones de sobra.' : `Cuando hagas ${carga.range[1]} en todas, te digo cuánto subir.`}</p>}
       {item.kind === 'reps' && item.target > 0 && !adjust && <>
         <button type="button" className="d-dial green tap" disabled={!!feedback} onClick={() => save(item.target)} aria-label={`Hice las ${item.target}`}>
           <Ring total={1} left={1} />
@@ -398,7 +398,7 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
   const sheets = <>
     {depEditar && <EditarDeporte act={depEditar} commit={commit} onClose={() => setEditarDep(null)} onMessage={onMessage} />}
     {deporte && <DeporteSheet data={data} commit={commit} onClose={() => setDeporte(false)} onMessage={onMessage} inicial={fijoHoy?.id} />}
-    {armar && <ArmarSheet data={data} reemplaza={!vacia} onClose={() => setArmar(false)} onUsar={(week, r) => { commit(d => ({ ...d, settings: { ...d.settings, equipment: equipoTotal(r), train: { ...planOf(d), week } } })); setArmar(false); setElegir(false); onMessage('Tu rutina está lista. Si un ejercicio no te gusta o no puedes, toca Cambiar.') }} />}
+    {armar && <ArmarSheet data={data} reemplaza={!vacia} onClose={() => setArmar(false)} onUsar={(week, r) => { commit(d => conArmado(d, week, r)); setArmar(false); setElegir(false); onMessage('Tu rutina está lista. Si un ejercicio no te gusta o no puedes, toca Cambiar.') }} />}
     {cambiar && <CambiarSheet data={data} nombre={cambiar.name} kind={cambiar.kind} onClose={() => setCambiar(null)} onCambiar={o => { savePlan(cambiarEnSemana(plan, cambiar.name, o)); onMessage(`${cambiar.name} cambió por ${o.name} en todos tus días.`); setCambiar(null) }} onQuitar={() => { savePlan(quitarDeSemana(plan, cambiar.name)); onMessage(`${cambiar.name} ya no está en tu rutina.`); setCambiar(null) }} />}
   </>
   if ((vacia && !manual && !editing) || elegir) return <section className="d-page">
@@ -467,7 +467,11 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
         <div className="d-card-head"><h2>¡Ya puedes subir!</h2><DuoIcon name="estrella" size={34} /></div>
         <p className="d-hint left">Te salieron completas 2 veces seguidas.</p>
         {ideas.map(b => <div className="d-bump" key={b.item.name}>
-          <b>{b.text}</b>
+          {b.kg ? <div className="d-bump-kg">
+            <b>{b.item.name}</b>
+            <span><s>{kgTexto(b.antes ?? 0)}</s><i aria-hidden="true">→</i><strong>{kgTexto(b.kg)}</strong></span>
+            <small>Hiciste {b.item.target} en todas. Con el peso nuevo vuelves a {b.to} reps y subes poco a poco.</small>
+          </div> : <b>{b.text}</b>}
           <div className="d-row2">
             <button type="button" className="d-btn white small" onClick={() => savePlan(quietBump(plan, b.item.name, today))}>Todavía no</button>
             <button type="button" className="d-btn gold small" onClick={() => { savePlan(applyBump(plan, b.item.name, b.to, b.kg)); onMessage(b.kg ? `${b.item.name} sube a ${kgTexto(b.kg)}.` : `${b.item.name} sube a ${b.to}.`) }}>Subir</button>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { makeId, type HabitDef, type Modules, type Routine } from './lib/model'
+import { makeId, type HabitDef, type Modules, type Routine, type Settings } from './lib/model'
 import { BroteArt } from './Brote'
 import { haptic } from './lib/haptic'
 import { celebrate } from './ui'
@@ -10,7 +10,7 @@ import { LogoGoogle } from './LogoGoogle'
 import { hayGoogle } from './lib/confirmarGoogle'
 import { DEPORTES, deportePorId } from './lib/deportes'
 import { DEPORTES_INICIO, DIAS, METAS, MIS_EJERCICIOS, diasTexto, habitosDe, modulosDe, pasosDe, semanaMia, type Arma, type Meta, type Paso } from './lib/bienvenida'
-import { armarSemana, EQUIPO_CASA, EQUIPO_GYM, equipoTotal, LUGARES, NIVELES, type Lugar, type Minutos, type Nivel } from './lib/armar'
+import { armadoDe, armarSemana, EQUIPO_CASA, EQUIPO_GYM, equipoTotal, LUGARES, NIVELES, type Lugar, type Minutos, type Nivel } from './lib/armar'
 import type { Equipment } from './lib/exercises'
 import { WEEK_DAYS } from './lib/rutina'
 import { XP } from './lib/xp'
@@ -24,7 +24,7 @@ export type FinanzasInicio = { proteger: 'clave' | 'google' | 'nada'; clave?: Cl
 export type OnboardingResult = {
   name: string; modules: Modules; habits: HabitDef[]; firstVotes: string[]; competir: boolean; age?: number; finanzas?: FinanzasInicio
   wake?: string; deporteFijo?: { id: string; dias: number[] }; garmin?: boolean; garminModo?: 'solas' | 'no'; actividadPrivada?: boolean
-  entreno?: { deadline: string; lock: boolean }; minLibres?: number; sinAmigos?: boolean; rutina?: { quien: Arma; week: (Routine | null)[]; equipo?: string[] }
+  entreno?: { deadline: string; lock: boolean }; minLibres?: number; sinAmigos?: boolean; rutina?: { quien: Arma; week: (Routine | null)[]; equipo?: string[]; armado?: Settings['armado'] }
 }
 type Props = { initialName: string; onComplete: (result: OnboardingResult) => void; nota?: string; onYaTengoCuenta?: () => void; conCuenta?: boolean; onCuenta?: (result: OnboardingResult, google: boolean) => void }
 
@@ -117,7 +117,7 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
   const equipoB = equipoTotal(respB)
   const conPesas = (lugar === 'casa' ? enCasa : lugar === 'gym' ? equipoGym : [...enCasa, ...equipoGym]).some(e => ['mancuernas', 'discos', 'maquinas', 'poleas'].includes(e))
   const conRutina = !competir && metas.includes('fuerte')
-  const rutina = conRutina && arma ? { quien: arma, week: arma === 'bambu' ? semanaB : cuando === 'ahora' ? semanaMia(misDias, misEj) : [], ...(arma === 'bambu' ? { equipo: equipoB } : {}) } : undefined
+  const rutina = conRutina && arma ? { quien: arma, week: arma === 'bambu' ? semanaB : cuando === 'ahora' ? semanaMia(misDias, misEj) : [], ...(arma === 'bambu' ? { equipo: equipoB, armado: armadoDe(respB) } : {}) } : undefined
   const primero = name.trim().split(/\s+/)[0] || ''
 
   const sugeridos = habitosDe(metas)

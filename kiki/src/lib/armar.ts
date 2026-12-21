@@ -1,6 +1,6 @@
 import { EXERCISES, type Equipment } from './exercises'
-import type { Routine, RoutineItem, TrainPlan } from './model'
-import { roundsOf } from './rutina'
+import type { AppData, Routine, RoutineItem, Settings, TrainPlan } from './model'
+import { planOf, roundsOf } from './rutina'
 import { CARGA, PESAS as LISTA } from './pesas'
 
 export type Nivel = 'empiezo' | 'entreno' | 'avanzado'
@@ -218,4 +218,15 @@ export function cambiarEnSemana(plan: TrainPlan, nombre: string, opcion: Opcion,
 
 export function quitarDeSemana(plan: TrainPlan, nombre: string): TrainPlan {
   return { ...plan, week: plan.week.map(rt => { if (!rt) return rt; const items = rt.items.filter(i => i.name !== nombre); return items.length ? { ...rt, items } : null }) }
+}
+
+export function armadoDe(r: Respuestas): NonNullable<Settings['armado']> {
+  return { lugar: r.lugar ?? 'casa', dias: Math.max(2, Math.min(6, Math.round(r.dias))), minutos: r.minutos, nivel: r.nivel }
+}
+export function conArmado(d: AppData, week: TrainPlan['week'], r: Respuestas): AppData {
+  return { ...d, settings: { ...d.settings, equipment: equipoTotal(r), armado: armadoDe(r), train: { ...planOf(d), week } } }
+}
+export function textoArmado(a: NonNullable<Settings['armado']>): string {
+  const donde = LUGARES.find(l => l.id === a.lugar)?.label ?? 'En casa'
+  return `${donde}, ${a.dias} días de ${a.minutos} min. Nivel: ${NIVELES.find(n => n.id === a.nivel)?.label ?? 'Empiezo'}`
 }

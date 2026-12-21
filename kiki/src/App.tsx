@@ -592,7 +592,7 @@ export default function App() {
           {page === 'Finanzas' && <FinanzasPage data={data} commit={commit} onMessage={message} />}
           {page === 'Historial' && <JardinPage data={data} />}
           {page === 'Amigos' && <AmigosPage data={data} commit={commit} onMessage={message} />}
-          {page === 'Ajustes' && <AjustesSimple data={data} commit={commit} onMessage={message} cloud={cloudConfigured} onExport={exportBackup} onImport={f => void importBackup(f)} onSignOut={() => void signOut()} onDelete={deleteEverything} />}
+          {page === 'Ajustes' && <AjustesSimple data={data} commit={commit} onMessage={message} cloud={cloudConfigured} onExport={exportBackup} onImport={f => void importBackup(f)} onSignOut={() => void signOut()} onDelete={deleteEverything} onIr={go} />}
           </Suspense>
         </div></Guard>}
         <footer className="foot">Lo que repites echa raíces.</footer>

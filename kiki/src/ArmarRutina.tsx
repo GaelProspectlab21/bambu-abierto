@@ -31,12 +31,13 @@ const equipoDe = (data: AppData): Equipment[] => {
 
 export function ArmarSheet({ data, reemplaza, onClose, onUsar }: { data: AppData; reemplaza: boolean; onClose: () => void; onUsar: (week: TrainPlan['week'], r: Respuestas) => void }) {
   const [inicial] = useState(() => separarEquipo(equipoDe(data)))
-  const [lugar, setLugar] = useState<Lugar>(inicial.lugar)
+  const previo = data.settings.armado
+  const [lugar, setLugar] = useState<Lugar>(previo?.lugar ?? inicial.lugar)
   const [equipo, setEquipo] = useState<Equipment[]>(inicial.casa)
   const [gym, setGym] = useState<Equipment[]>(inicial.gym)
-  const [dias, setDias] = useState(3)
-  const [minutos, setMinutos] = useState<Minutos>(30)
-  const [nivel, setNivel] = useState<Nivel>('empiezo')
+  const [dias, setDias] = useState(previo?.dias ?? 3)
+  const [minutos, setMinutos] = useState<Minutos>(previo?.minutos ?? 30)
+  const [nivel, setNivel] = useState<Nivel>(previo?.nivel ?? 'empiezo')
   const [ver, setVer] = useState(false)
   const r = useMemo<Respuestas>(() => ({ equipo: lugar === 'gym' ? gym : equipo.includes('nada') ? equipo : ['nada', ...equipo], gym, lugar, dias, minutos, nivel }), [equipo, gym, lugar, dias, minutos, nivel])
   const semana = useMemo(() => armarSemana(r), [r])

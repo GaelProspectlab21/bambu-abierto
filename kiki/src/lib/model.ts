@@ -103,6 +103,7 @@ export type Settings = {
   minLibres?: number
   sinUsoImportante?: boolean
   sinAmigos?: boolean
+  armado?: { lugar: 'casa' | 'gym' | 'mixto'; dias: number; minutos: 15 | 30 | 45; nivel: 'empiezo' | 'entreno' | 'avanzado' }
   legal?: { version: string; fecha: string; salud: boolean }
   walkDaily?: boolean
   cardioSetup?: boolean
@@ -565,6 +566,14 @@ function cleanTablas(value: unknown): Settings['tablas'] {
   const apodo = cleanText(value.apodo, 24)
   return apodo ? { apodo, avatar: int(value.avatar, 0, 9) ?? 0, ...(typeof value.privada === 'boolean' ? { privada: value.privada } : {}) } : undefined
 }
+function cleanArmado(value: unknown): Settings['armado'] {
+  if (!isRecord(value)) return undefined
+  const lugar = (['casa', 'gym', 'mixto'] as const).find(x => x === value.lugar)
+  const minutos = ([15, 30, 45] as const).find(x => x === value.minutos)
+  const nivel = (['empiezo', 'entreno', 'avanzado'] as const).find(x => x === value.nivel)
+  const dias = int(value.dias, 2, 6)
+  return lugar && minutos && nivel && dias ? { lugar, dias, minutos, nivel } : undefined
+}
 export function cleanSettings(value: unknown): Settings {
   const v = isRecord(value) ? value : {}
   const labels = isRecord(v.leverageLabels) ? v.leverageLabels : {}
@@ -636,6 +645,7 @@ export function cleanSettings(value: unknown): Settings {
     minLibres: int(v.minLibres, 0, 240),
     sinUsoImportante: v.sinUsoImportante === true ? true : undefined,
     sinAmigos: v.sinAmigos === true ? true : undefined,
+    armado: cleanArmado(v.armado),
     legal: isRecord(v.legal) && typeof v.legal.version === 'string' && /^\d{4}-\d\d-\d\d$/.test(v.legal.version) && typeof v.legal.fecha === 'string' && v.legal.fecha.length <= 40 ? { version: v.legal.version, fecha: v.legal.fecha, salud: v.legal.salud === true } : undefined,
   }) as Settings
 }

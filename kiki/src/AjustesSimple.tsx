@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react'
 import { modoGarmin } from './lib/reloj'
 import { DEPORTES } from './lib/deportes'
 import { DIAS } from './lib/bienvenida'
+import { conArmado, textoArmado } from './lib/armar'
+import { ArmarSheet } from './ArmarRutina'
+import type { Section } from './secciones'
 import { supabase } from './lib/supabase'
 import { correoVerificado, cuenta, errorDeCuenta, mandarVerificacion, revisarVerificacion, setLocalOnly } from './lib/nube'
 import { readScope } from './lib/storage'
@@ -20,6 +23,7 @@ type Commit = (update: (d: AppData) => AppData) => void
 type Props = {
   data: AppData; commit: Commit; onMessage: (t: string) => void; cloud: boolean
   onExport: () => void; onImport: (file?: File) => void; onSignOut: () => void; onDelete: (password?: string) => Promise<void>
+  onIr?: (s: Section) => void
 }
 
 const MODS: [keyof Modules, string, DuoIconName][] = [['training', 'Entreno', 'pesa'], ['focus', 'Tareas', 'lista'], ['reading', 'Lectura', 'libro'], ['bible', 'Biblia', 'estrella'], ['food', 'Comida', 'plato'], ['money', 'Finanzas', 'dinero']]
@@ -34,7 +38,8 @@ function nfcPath(action: NfcAction): string {
   return action.tag === 'habit' ? `?nfc=habit&h=${encodeURIComponent(action.habit ?? '')}` : `?nfc=${action.tag}`
 }
 
-export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImport, onSignOut, onDelete }: Props) {
+export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImport, onSignOut, onDelete, onIr }: Props) {
+  const [armar, setArmar] = useState(false)
   const [name, setName] = useState(data.profile.name)
   const [key, setKey] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -101,7 +106,8 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
     <h1 className="d-title">Ajustes</h1>
 
     <TarjetaVersion conCuenta={cloud} />
-    <div className="d-card">
+    <Elegiste data={data} onRutina={() => setArmar(true)} onIr={onIr} />
+    <div className="d-card" id="aj-perfil">
       <h2>Perfil</h2>
       <label className="d-field">Tu nombre<input className="d-input" value={name} maxLength={40} onChange={e => setName(e.target.value)} onBlur={saveName} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} /></label>
       <label className="d-field">Cómo usas Bambú</label>
@@ -115,7 +121,7 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
       {mods.food && <label className="d-field">Tu edad (opcional, solo para Comida)<input className="d-input num" type="number" inputMode="numeric" min={8} max={99} placeholder="Opcional" value={data.settings.sinEdad ? '' : data.settings.age} onChange={e => { const n = Number(e.target.value); if (n >= 8 && n <= 99) set({ age: n, sinEdad: undefined }) }} /></label>}
     </div>
 
-    {mods.training && <div className="d-card">
+    {mods.training && <div className="d-card" id="aj-entreno">
       <h2>Entreno</h2>
       <label className="d-field">Hora límite para entrenar<input className="d-input" type="time" value={plan.deadline} onChange={e => e.target.value && setPlan({ deadline: e.target.value })} /></label>
       <Toggle on={plan.lock} onClick={() => setPlan({ lock: !plan.lock })} title="Candado de redes" text="Si a esa hora no has entrenado, Instagram y TikTok no se abren hasta que lo hagas." />
@@ -206,5 +212,48 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
         </div>
       </>}
     </div>
+    {armar && <ArmarSheet data={data} reemplaza={plan.week.some(Boolean)} onClose={() => setArmar(false)} onUsar={(week, r) => { commit(d => conArmado(d, week, r)); setArmar(false); onMessage('Listo: tu rutina nueva ya está en Entrenar.') }} />}
   </section>
+}
+
+function ir(selector: string) {
+  const el = document.querySelector(selector)
+  if (!el) return
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  el.classList.add('d-brilla')
+  window.setTimeout(() => el.classList.remove('d-brilla'), 1800)
+}
+
+function Elegiste({ data, onRutina, onIr }: { data: AppData; onRutina: () => void; onIr?: (s: Section) => void }) {
+  const st = data.settings
+  const mods = modulesOf(st)
+  const plan = planOf(data)
+  const dias = plan.week.filter(Boolean).length
+  const fijo = st.deporteFijo
+  const nombreDep = fijo ? DEPORTES.find(d => d.id === fijo.id)?.name ?? 'Otro deporte' : ''
+  const habitos = activeHabits(st).map(h => h.label)
+  const modo = modoGarmin(data)
+  const usa = MODS.filter(([k]) => mods[k]).map(([, l]) => l)
+  const filas: { icon: DuoIconName; titulo: string; valor: string; accion: () => void; donde: string }[] = [
+    { icon: 'lista', titulo: 'Qué registras', valor: usa.length ? usa.join(', ') : 'Nada todavía', accion: () => ir('#aj-perfil'), donde: 'Cambiar' },
+    ...(mods.training ? [
+      { icon: 'pesa' as DuoIconName, titulo: 'Tu rutina', valor: st.armado ? `Bambú la arma: ${textoArmado(st.armado)}` : dias ? `La armaste tú: ${dias} ${dias === 1 ? 'día' : 'días'} a la semana` : 'Sin rutina todavía', accion: onRutina, donde: 'Cambiar' },
+      { icon: 'tenis' as DuoIconName, titulo: 'Otro deporte', valor: fijo ? `${nombreDep}${fijo.dias.length ? `, ${DIAS.filter(([d]) => fijo.dias.includes(d)).map(([, l]) => l).join(' y ')}` : ''}` : 'Ninguno', accion: () => ir('#aj-entreno'), donde: 'Cambiar' },
+      { icon: 'reloj' as DuoIconName, titulo: 'Reloj Garmin', valor: !st.garmin ? 'No lo uso' : modo === 'preguntar' ? 'Sí, me pregunta antes de contar' : modo === 'solas' ? 'Sí, se registran solas' : 'Sí, sin registrar actividades', accion: () => ir('#aj-entreno'), donde: 'Cambiar' },
+      { icon: 'candado' as DuoIconName, titulo: 'Tus redes', valor: st.minLibres !== undefined ? `${st.minLibres} min libres al día${plan.lock ? `, se bloquean si a las ${plan.deadline} no has entrenado` : ''}` : plan.lock ? `Se bloquean si a las ${plan.deadline} no has entrenado` : 'Sin control', accion: () => ir('.d-candado-setup'), donde: 'Cambiar' },
+    ] : []),
+    ...(mods.food ? [{ icon: 'plato' as DuoIconName, titulo: 'Tu edad', valor: st.sinEdad || !st.age ? 'No la diste' : `${st.age} años`, accion: () => ir('#aj-perfil'), donde: 'Cambiar' }] : []),
+    ...(mods.money ? [{ icon: 'dinero' as DuoIconName, titulo: 'Finanzas', valor: st.finanzasClave ? 'Se abre con tu contraseña' : st.finanzasGoogle ? 'Se abre con Google' : 'Sin proteger', accion: () => onIr?.('Finanzas'), donde: 'Ir' }] : []),
+    { icon: 'estrella', titulo: 'Tu lista de cada día', valor: habitos.length ? `${habitos.slice(0, 2).join(', ')}${habitos.length > 2 ? ` y ${habitos.length - 2} más` : ''}` : 'Vacía', accion: () => onIr?.('Hoy'), donde: 'Ir' },
+    { icon: 'amigos', titulo: 'Amigos', valor: st.sinAmigos ? 'Para después' : 'Sí', accion: () => ir('#aj-perfil'), donde: 'Cambiar' },
+  ]
+  return <div className="d-card d-elegiste">
+    <h2>Lo que elegiste al empezar</h2>
+    <p className="d-hint left">Toca cualquiera para cambiarlo.</p>
+    <ul>{filas.map(f => <li key={f.titulo}><button type="button" onClick={f.accion}>
+      <DuoIcon name={f.icon} size={34} />
+      <span><b>{f.titulo}</b><small>{f.valor}</small></span>
+      <i>{f.donde}</i>
+    </button></li>)}</ul>
+  </div>
 }
