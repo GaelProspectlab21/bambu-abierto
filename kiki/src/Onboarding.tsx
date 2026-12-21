@@ -151,7 +151,6 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
     {!despierto ? <>
       <h1 className="ob-title">Toca para despertar</h1>
       <span className="ob-tap" aria-hidden="true" />
-      {onYaTengoCuenta && <button type="button" className="ob-ya ob-ya-abajo" onClick={e => { e.stopPropagation(); onYaTengoCuenta() }}>Ya tengo cuenta</button>}
     </> : mood === 'susto' ? <h1 className="ob-title">¡Ay!</h1> : <div className="ob-hola">
       <h1 className="ob-title">¡Hola! Soy Brote.</h1>
       <p className="ob-copy">Te ayudo a ver qué haces con tus días, sin llenar formularios. ¿Cómo te llamas?</p>

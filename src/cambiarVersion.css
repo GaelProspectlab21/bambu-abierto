@@ -32,6 +32,4 @@
 .cv-grandes small { color: var(--d-dim); font-size: 15px; font-weight: 700; line-height: 1.35; }
 .cv-grandes em { flex: none; font-style: normal; font-size: 24px; font-weight: 900; color: var(--d-green); }
 .cv-nota { margin: 0; color: var(--d-dim); font-size: 14px; font-weight: 700; line-height: 1.4; }
-.cv-entrar { justify-self: center; min-height: 48px; padding: 10px 18px; border: 0; background: none; color: var(--d-blue); font: inherit; font-size: 16px; font-weight: 900; cursor: pointer; }
-.cv-entrar:focus-visible { outline: 3px solid var(--d-blue); outline-offset: 2px; border-radius: 12px; }
 @media (prefers-reduced-motion: reduce) { .cv-grandes button { transition: none; } }

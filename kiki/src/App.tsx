@@ -2,7 +2,7 @@ import { alCambiarVersion, anotarSeccion, elegida } from '../../src/lib/cual'
 import { localStorage } from './lib/almacen'
 import { borrarLaOtra } from '../../src/lib/otraCopia'
 import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { AuthScreen } from './AuthScreen'
+import { AuthScreen, EntrarONuevo } from './AuthScreen'
 import { AudioMiniPlayer } from './BinauralAudio'
 import { festejarInicio, Onboarding } from './Onboarding'
 import { ElegirVersion } from '../../src/CambiarVersion'
@@ -294,7 +294,7 @@ export default function App() {
 
   const userId = session?.uid
   const [elegir, setElegir] = useState(() => !elegida())
-  const [entrar, setEntrar] = useState(yaTuvoCuenta)
+  const [entrar, setEntrar] = useState<'elegir' | 'entrar' | 'nuevo'>(() => yaTuvoCuenta() ? 'entrar' : 'elegir')
   const [pendiente, setPendiente] = useState(leerInicio)
   useEffect(() => { if (userId) anotarCuenta() }, [userId])
   useEffect(() => {
@@ -547,10 +547,11 @@ export default function App() {
   if (loadFailed) return <ProblemScreen tone="error" title="No pudimos abrir tus datos." text="No los vamos a reemplazar por una lista vacía. Siguen guardados en este teléfono."><button className="primary-button" onClick={() => window.location.reload()}>Intentar otra vez</button></ProblemScreen>
   if (!ready || (cloudConfigured && !authReady)) return <LoadingScreen text="Abriendo tu espacio." />
   if (quick && parseNfc(quick)?.tag === 'pause') return <PauseQuick search={quick} local={data} />
-  if (elegir && !session && !data.profile.onboardingComplete && !pendiente) return <ElegirVersion onListo={ya => { setElegir(false); setEntrar(ya) }} />
+  if (elegir && !session && !data.profile.onboardingComplete && !pendiente) return <ElegirVersion onListo={() => setElegir(false)} />
   if (cloudConfigured && !session) return pendiente ? <AuthScreen inicio nombre={pendiente.name} />
-    : entrar ? <AuthScreen onVolver={() => setEntrar(false)} />
-    : <Onboarding initialName="" nota="Gratis. Al final lo guardas en tu cuenta." onYaTengoCuenta={() => setEntrar(true)} onComplete={r => { guardarInicio(r); setPendiente(r) }} />
+    : entrar === 'entrar' ? <AuthScreen onVolver={() => setEntrar('elegir')} />
+    : entrar === 'nuevo' ? <Onboarding initialName="" nota="Gratis. Al final lo guardas en tu cuenta." onYaTengoCuenta={() => setEntrar('entrar')} onComplete={r => { guardarInicio(r); setPendiente(r) }} />
+    : <EntrarONuevo onEntrar={() => setEntrar('entrar')} onNuevo={() => setEntrar('nuevo')} />
   if (cloudConfigured && !cloudReady && cloudError) return <ProblemScreen tone="offline" title="No llegamos a la nube." text="Revisa tu señal. Lo de este teléfono sigue intacto y se sube solo cuando vuelva la conexión."><button className="primary-button" onClick={() => setAttempt(a => a + 1)}>Reintentar</button><button className="quiet-button" onClick={signOut}>Cerrar sesión</button></ProblemScreen>
   if (cloudConfigured && !cloudReady) return <LoadingScreen text="Sincronizando tu espacio privado." />
   if (mostrarLegal && cloudConfigured && userId && !legalAceptado(data.settings)) return <Consentimiento onAceptar={salud => aceptar(commit, salud)} onSalir={() => void signOut()} />

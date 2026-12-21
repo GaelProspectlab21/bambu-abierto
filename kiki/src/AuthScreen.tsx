@@ -93,3 +93,16 @@ export function AuthScreen({ inicio = false, nombre = '', onVolver }: { inicio?:
     </section>
   </main>
 }
+
+export function EntrarONuevo({ onEntrar, onNuevo }: { onEntrar: () => void; onNuevo: () => void }) {
+  return <main className="ob ob-fondo d-inicio">
+    <Cielo />
+    <div className="d-inicio-marca"><img src="icon.svg" width="64" height="64" alt="" /><img src="logo-nombre.png" width="180" height="52" alt="bambú" /></div>
+    <BroteArt mood="feliz" size={180} salta={false} />
+    <h1 className="ob-title">¿Ya tienes cuenta?</h1>
+    <div className="d-inicio-botones">
+      <button type="button" className="d-btn green wide" onClick={onEntrar}>Iniciar sesión</button>
+      <button type="button" className="d-btn white wide" onClick={onNuevo}>Soy nuevo</button>
+    </div>
+  </main>
+}

@@ -3304,7 +3304,8 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
     assert.equal(I.aplicarInicio(normalizeData({ ...EMPTY_DATA }), { ...r, competir: true }, '2026-12-21').settings.train.lock, false, 'en competir no hay candado')
     assert.equal(I.aplicarInicio(normalizeData({ ...EMPTY_DATA }), { ...r, entreno: undefined }, '2026-12-21').settings.train.deadline, '19:00')
     const app = fs.readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8')
-    assert.ok(app.includes('<ElegirVersion') && app.includes('guardarInicio(r); setPendiente(r)') && app.includes('<AuthScreen inicio nombre={pendiente.name}') && app.indexOf('<ElegirVersion') < app.indexOf('<AuthScreen inicio'), 'primero la versión, luego el inicio y la cuenta al final')
+    assert.ok(app.includes('<ElegirVersion') && app.includes('guardarInicio(r); setPendiente(r)') && app.includes('<AuthScreen inicio nombre={pendiente.name}') && app.indexOf('<ElegirVersion') < app.indexOf('<AuthScreen inicio') && app.includes('<EntrarONuevo onEntrar='), 'primero la versión, luego Iniciar sesión o Soy nuevo, el inicio y la cuenta al final')
+    assert.ok(!fs.readFileSync(path.join(__dirname, '../../src/CambiarVersion.tsx'), 'utf8').includes('31 de enero'), 'sin fecha de fin a la vista')
     assert.ok(app.includes('if (!data.profile.onboardingComplete) { commit(d => aplicarInicio(d, pendiente, dateKey()))') && app.includes('borrarInicio(); setPendiente(null)'), 'lo que contestaste entra a la cuenta solo si es nueva')
   }
   assert.deepEqual(B.modulosDe(['fuerte', 'dios', 'dinero']), { training: true, reading: true, bible: true, focus: false, food: false, money: true })
