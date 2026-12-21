@@ -1,6 +1,7 @@
 import { EXERCISES, type Equipment } from './exercises'
 import type { Routine, RoutineItem, TrainPlan } from './model'
 import { roundsOf } from './rutina'
+import { CARGA, PESAS as LISTA } from './pesas'
 
 export type Nivel = 'empiezo' | 'entreno' | 'avanzado'
 export type Minutos = 15 | 30 | 45
@@ -20,39 +21,7 @@ const EXTRA: Opcion[] = [
   { name: 'Elevaciones de piernas colgado', hueco: 'core', level: 5, kind: 'reps', range: [5, 12], equipo: ['barra'] },
   { name: 'Wall sit', hueco: 'pierna', level: 0.5, kind: 'seconds', range: [20, 60], equipo: ['pared'] },
 ]
-const pesa = (name: string, hueco: Hueco, level: number, equipo: Equipment, range: [number, number] = [10, 12]): Opcion => ({ name, hueco, level, kind: 'reps', range, equipo: [equipo] })
-const PESAS: Opcion[] = [
-  pesa('Press de pecho en máquina', 'empuje', 1, 'maquinas'),
-  pesa('Press de pecho con mancuernas', 'empuje', 2, 'mancuernas'),
-  pesa('Press de banca con barra', 'empuje', 3, 'discos', [8, 10]),
-  pesa('Press de hombro en máquina', 'hombro', 1, 'maquinas'),
-  pesa('Press de hombro con mancuernas', 'hombro', 2, 'mancuernas'),
-  pesa('Elevaciones laterales con mancuernas', 'hombro', 2.2, 'mancuernas', [12, 15]),
-  pesa('Press militar con barra', 'hombro', 3, 'discos', [8, 10]),
-  pesa('Remo con liga', 'jalon', 0.8, 'ligas', [12, 15]),
-  pesa('Remo sentado en polea', 'jalon', 1, 'poleas'),
-  pesa('Remo con mancuernas', 'jalon', 2, 'mancuernas'),
-  pesa('Remo con barra', 'jalon', 3, 'discos', [8, 10]),
-  pesa('Jalón al pecho en polea', 'dominada', 0.4, 'poleas'),
-  pesa('Dominadas asistidas en máquina', 'dominada', 1.6, 'maquinas', [6, 10]),
-  pesa('Extensión de tríceps en polea', 'fondo', 0.8, 'poleas', [12, 15]),
-  pesa('Extensión de tríceps con mancuerna', 'fondo', 1.8, 'mancuernas', [12, 15]),
-  pesa('Curl con liga', 'biceps', 0.8, 'ligas', [12, 15]),
-  pesa('Curl en polea', 'biceps', 1, 'poleas', [12, 15]),
-  pesa('Curl con mancuernas', 'biceps', 2, 'mancuernas'),
-  pesa('Curl con barra', 'biceps', 3, 'discos'),
-  pesa('Prensa de pierna', 'pierna', 1, 'maquinas'),
-  pesa('Sentadilla goblet', 'pierna', 2, 'mancuernas'),
-  pesa('Desplantes con mancuernas', 'pierna', 2.5, 'mancuernas'),
-  pesa('Sentadilla con barra', 'pierna', 3, 'discos', [8, 10]),
-  pesa('Curl femoral en máquina', 'bisagra', 1, 'maquinas'),
-  pesa('Peso muerto rumano con mancuernas', 'bisagra', 2, 'mancuernas'),
-  pesa('Peso muerto rumano con barra', 'bisagra', 3, 'discos', [8, 10]),
-  pesa('Hip thrust con barra', 'bisagra', 3.2, 'discos'),
-  pesa('Pantorrilla en máquina', 'pantorrilla', 1, 'maquinas', [12, 15]),
-  pesa('Elevación de talones con mancuernas', 'pantorrilla', 2, 'mancuernas', [12, 15]),
-  pesa('Crunch en polea', 'core', 3, 'poleas', [12, 15]),
-]
+const PESAS: Opcion[] = LISTA.map(o => ({ name: o.name, hueco: o.hueco as Hueco, level: o.level, kind: 'reps', range: o.range, equipo: [o.equipo] }))
 export const OPCIONES: Opcion[] = [
   ...EXERCISES.flatMap(e => { const h = DE_GAEL[e.slot]; return h ? [{ name: e.name, hueco: h, level: e.level, kind: e.mode, range: e.range, equipo: e.equipment }] : [] }),
   ...EXTRA,
@@ -106,7 +75,6 @@ function meta(o: Opcion, nivel: Nivel): number {
   const [lo, hi] = o.range
   return Math.round(lo + (hi - lo) * PUNTO[nivel] * 0.6)
 }
-const CARGA: Equipment[] = ['discos', 'mancuernas', 'maquinas', 'poleas']
 const CON_PESO: Hueco[] = ['empuje', 'hombro', 'jalon', 'biceps', 'pierna', 'bisagra', 'pantorrilla']
 function elegir(hueco: Hueco, r: Respuestas, usados: Set<string>, otra: boolean): Opcion | null {
   const todas = escalera(hueco, r.equipo).filter(o => !usados.has(o.name))

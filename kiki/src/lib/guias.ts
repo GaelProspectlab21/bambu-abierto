@@ -108,7 +108,181 @@ const GUIAS: [RegExp, string[]][] = [
   ]],
 ]
 
+const GYM: Record<string, string[]> = {
+  'Press de pecho en máquina': [
+    'Ajusta el asiento para que las manijas queden a la altura del pecho.',
+    'Espalda pegada al respaldo y pies firmes en el piso.',
+    'Empuja hasta casi estirar los brazos, sin trabar los codos.',
+    'Regresa lento, en 2 o 3 segundos.',
+  ],
+  'Press de pecho con mancuernas': [
+    'Acuéstate en la banca con una mancuerna en cada mano, a la altura del pecho.',
+    'Junta un poco los omóplatos y deja los pies firmes en el piso.',
+    'Empuja hacia arriba hasta casi estirar los brazos.',
+    'Baja lento, con los codos un poco abiertos y no pegados a la cabeza.',
+  ],
+  'Press de banca con barra': [
+    'Acuéstate con los ojos debajo de la barra y tómala un poco más abierta que tus hombros.',
+    'Junta los omóplatos, pies firmes, y saca la barra con los brazos estirados.',
+    'Baja lento hasta rozar el pecho y empuja hacia arriba.',
+    'Si vas a subir mucho peso, pide a alguien que te cuide.',
+  ],
+  'Press de hombro en máquina': [
+    'Ajusta el asiento para que las manijas queden a la altura de los hombros.',
+    'Espalda pegada al respaldo.',
+    'Empuja hacia arriba sin trabar los codos y baja lento hasta la altura de las orejas.',
+  ],
+  'Press de hombro con mancuernas': [
+    'Sentado o de pie, sube las mancuernas a la altura de los hombros con las palmas al frente.',
+    'Aprieta el abdomen para no arquear la espalda.',
+    'Empuja hacia arriba hasta casi juntar las mancuernas y baja lento.',
+  ],
+  'Elevaciones laterales con mancuernas': [
+    'De pie, una mancuerna en cada mano a los lados, con los codos un poco doblados.',
+    'Sube los brazos hacia los lados hasta la altura de los hombros.',
+    'Baja lento. Si tienes que balancearte, es demasiado peso.',
+  ],
+  'Press militar con barra': [
+    'De pie, toma la barra un poco más abierta que tus hombros, apoyada arriba del pecho.',
+    'Aprieta glúteos y abdomen.',
+    'Empuja la barra hacia arriba, pasando cerca de tu cara, hasta tenerla arriba de tu cabeza.',
+    'Baja lento al pecho.',
+  ],
+  'Remo con liga': [
+    'Amarra la liga a algo firme a la altura del pecho.',
+    'Con la espalda recta, jala hacia tu abdomen llevando los codos atrás.',
+    'Junta los omóplatos un instante y regresa lento.',
+  ],
+  'Remo sentado en polea': [
+    'Siéntate con los pies en los apoyos y las rodillas un poco dobladas.',
+    'Con la espalda recta, jala la manija hacia tu abdomen llevando los codos atrás.',
+    'Junta los omóplatos un instante y regresa lento sin encorvarte.',
+  ],
+  'Remo con mancuernas': [
+    'Apoya una mano y una rodilla en la banca, con la espalda recta y paralela al piso.',
+    'Con la otra mano jala la mancuerna hacia tu cadera.',
+    'Baja lento hasta estirar el brazo. Haz las mismas con cada brazo.',
+  ],
+  'Remo con barra': [
+    'Toma la barra con las manos a la anchura de los hombros.',
+    'Dobla un poco las rodillas e inclínate desde la cadera con la espalda recta.',
+    'Jala la barra hacia tu ombligo y baja lento.',
+    'Si se te redondea la espalda, baja el peso.',
+  ],
+  'Jalón al pecho en polea': [
+    'Ajusta el rodillo para que sujete tus muslos.',
+    'Toma la barra más abierta que tus hombros.',
+    'Jala la barra hacia la parte de arriba del pecho, llevando los codos hacia abajo.',
+    'Sube lento hasta estirar los brazos.',
+  ],
+  'Dominadas asistidas en máquina': [
+    'Elige el peso de ayuda: más peso es más fácil.',
+    'Rodillas o pies sobre la plataforma y manos en las manijas.',
+    'Sube hasta que la barbilla pase las manos y baja lento.',
+    'Cuando te salgan fáciles, baja el peso de ayuda.',
+  ],
+  'Extensión de tríceps en polea': [
+    'De pie frente a la polea, toma la barra o la cuerda con los codos pegados al cuerpo.',
+    'Empuja hacia abajo hasta estirar los brazos.',
+    'Regresa lento sin despegar los codos.',
+  ],
+  'Extensión de tríceps con mancuerna': [
+    'Sentado, toma una mancuerna con las dos manos detrás de tu cabeza.',
+    'Codos apuntando al techo.',
+    'Estira los brazos hacia arriba y baja lento detrás de la cabeza.',
+  ],
+  'Curl con liga': [
+    'Pisa la liga y toma las puntas con las palmas al frente.',
+    'Con los codos pegados al cuerpo, sube las manos hacia los hombros.',
+    'Baja lento hasta estirar los brazos.',
+  ],
+  'Curl en polea': [
+    'Frente a la polea baja, toma la barra con las palmas hacia arriba.',
+    'Con los codos pegados al cuerpo, sube hacia los hombros.',
+    'Baja lento sin mover los codos.',
+  ],
+  'Curl con mancuernas': [
+    'De pie, una mancuerna en cada mano con las palmas al frente.',
+    'Con los codos pegados al cuerpo, sube las mancuernas hacia los hombros.',
+    'Baja lento. Si tienes que balancearte, es demasiado peso.',
+  ],
+  'Curl con barra': [
+    'De pie, toma la barra a la anchura de los hombros con las palmas hacia arriba.',
+    'Con los codos pegados al cuerpo, sube la barra hacia el pecho.',
+    'Baja lento sin mover la espalda.',
+  ],
+  'Prensa de pierna': [
+    'Espalda pegada al respaldo y pies en la plataforma a la anchura de los hombros.',
+    'Quita los seguros y baja lento hasta que las rodillas queden cerca del pecho, sin despegar la cadera.',
+    'Empuja con todo el pie sin trabar las rodillas.',
+    'Al terminar, pon los seguros.',
+  ],
+  'Sentadilla goblet': [
+    'Toma una mancuerna con las dos manos, pegada al pecho.',
+    'Pies un poco más abiertos que la cadera y puntas un poco hacia afuera.',
+    'Baja como si te sentaras, con el pecho arriba y las rodillas hacia donde apuntan los pies.',
+    'Sube empujando con todo el pie.',
+  ],
+  'Desplantes con mancuernas': [
+    'De pie, una mancuerna en cada mano.',
+    'Da un paso largo al frente y baja hasta que la rodilla de atrás casi toque el piso.',
+    'Empuja con el pie de adelante para regresar y cambia de pierna.',
+  ],
+  'Sentadilla con barra': [
+    'Apoya la barra en la parte alta de la espalda, no en el cuello, y sácala del rack con dos pasos atrás.',
+    'Pies a la anchura de los hombros.',
+    'Baja con el pecho arriba hasta que la cadera quede a la altura de las rodillas.',
+    'Sube empujando con todo el pie. Usa los seguros del rack.',
+  ],
+  'Curl femoral en máquina': [
+    'Ajusta la máquina para que el rodillo quede arriba de tus talones.',
+    'Dobla las rodillas llevando los talones hacia los glúteos.',
+    'Regresa lento sin que el peso choque.',
+  ],
+  'Peso muerto rumano con mancuernas': [
+    'De pie, una mancuerna en cada mano frente a tus muslos, con las rodillas un poco dobladas.',
+    'Lleva la cadera hacia atrás y baja las mancuernas pegadas a las piernas, con la espalda recta.',
+    'Cuando sientas que se estira la parte de atrás de las piernas, sube apretando los glúteos.',
+  ],
+  'Peso muerto rumano con barra': [
+    'De pie, toma la barra a la anchura de los hombros, con las rodillas un poco dobladas.',
+    'Lleva la cadera hacia atrás y baja la barra pegada a las piernas, con la espalda recta.',
+    'Cuando sientas que se estira la parte de atrás de las piernas, sube apretando los glúteos.',
+    'Si se te redondea la espalda, baja el peso.',
+  ],
+  'Hip thrust con barra': [
+    'Siéntate en el piso con la espalda alta apoyada en una banca y la barra sobre la cadera, con un cojín.',
+    'Pies firmes a la anchura de la cadera.',
+    'Sube la cadera hasta que tu cuerpo quede recto de hombros a rodillas y aprieta los glúteos.',
+    'Baja lento.',
+  ],
+  'Pantorrilla en máquina': [
+    'Pon las puntas de los pies en el escalón con los talones afuera.',
+    'Sube lo más alto que puedas y aguanta un instante.',
+    'Baja lento hasta sentir que se estira la pantorrilla.',
+  ],
+  'Elevación de talones con mancuernas': [
+    'De pie con una mancuerna en cada mano y, si tienes, las puntas en un escalón.',
+    'Sube en puntas lo más alto que puedas y aguanta un instante.',
+    'Baja lento hasta abajo.',
+  ],
+  'Crunch en polea': [
+    'Hincado frente a la polea alta, toma la cuerda y llévala junto a tu cabeza.',
+    'Dobla el tronco hacia el piso apretando el abdomen, sin mover la cadera.',
+    'Regresa lento.',
+  ],
+  'Calentamiento: 5 min de remo': [
+    'Ritmo cómodo: puedes hablar sin ahogarte.',
+    'Empuja primero con las piernas, luego inclínate un poco atrás y al final jala con los brazos.',
+    'Regresa al revés: brazos, cuerpo y piernas.',
+  ],
+  'Calentamiento: 5 min de caminadora o bici': [
+    'Ritmo cómodo: puedes hablar sin ahogarte.',
+    'En el último minuto sube un poco la velocidad.',
+  ],
+}
+
 export function guiaDe(nombre: string): string[] | null {
   const n = nombre.trim()
-  return GUIAS.find(([re]) => re.test(n))?.[1] ?? null
+  return GUIAS.find(([re]) => re.test(n))?.[1] ?? GYM[n] ?? null
 }

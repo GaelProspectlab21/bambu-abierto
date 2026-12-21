@@ -70,7 +70,7 @@ export type HabitAuto = 'bible' | 'reading' | 'training' | 'focus'
 export type HabitDef = { id: string; label: string; mark: string; archived?: boolean; auto?: HabitAuto; when?: 'manana' }
 export type ChecklistItem = { id: string; label: string; enabled: boolean }
 export type RoutineKind = 'reps' | 'seconds' | 'free'
-export type RoutineItem = { id: string; name: string; kind: RoutineKind; target: number; rounds?: number; when?: 'before' | 'after'; quiet?: string; sides?: boolean }
+export type RoutineItem = { id: string; name: string; kind: RoutineKind; target: number; rounds?: number; when?: 'before' | 'after'; quiet?: string; sides?: boolean; kg?: number }
 export type Routine = { title: string; rounds: number; items: RoutineItem[] }
 export type TrainPlan = { week: (Routine | null)[]; deadline: string; lock: boolean; restSeconds: number }
 /** Horas de los recordatorios (HH:MM, vacío = apagado). La lógica de cuándo suenan vive en reminders.ts. */
@@ -533,7 +533,7 @@ function cleanRoutineItem(value: unknown, i: number): RoutineItem | null {
   if (!name) return null
   const kind = (['reps', 'seconds', 'free'] as const).find(k => k === value.kind) ?? 'reps'
   const when = value.when === 'before' || value.when === 'after' ? value.when : undefined
-  return compact({ id: cleanText(value.id, 40) || `i${i}`, name, kind, target: int(value.target, 0, 3600) ?? 0, rounds: int(value.rounds, 1, 10), when, quiet: isDay(value.quiet) ? value.quiet : undefined, sides: value.sides === true ? true : undefined }) as RoutineItem
+  return compact({ id: cleanText(value.id, 40) || `i${i}`, name, kind, target: int(value.target, 0, 3600) ?? 0, rounds: int(value.rounds, 1, 10), when, quiet: isDay(value.quiet) ? value.quiet : undefined, sides: value.sides === true ? true : undefined, kg: num(value.kg, 0.5, 300) }) as RoutineItem
 }
 function cleanRoutine(value: unknown): Routine | null {
   if (!isRecord(value) || !Array.isArray(value.items)) return null

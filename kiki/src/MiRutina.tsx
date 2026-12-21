@@ -1,7 +1,7 @@
 import { localStorage } from './lib/almacen'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { dateKey, type AppData, type Routine, type RoutineItem, type RoutineKind, type TrainPlan } from './lib/model'
-import { applyBump, avanceRutina, bumps, CATALOG, clockOf, conCorta, conHoyNo, cortaDe, doneCount, hoyNoDe, label, lockActive, logSet, minutosRutina, newItem, nextStep, planOf, quietBump, roundsOf, routineFor, routineProgress, setsNeeded, setsOn, stepsOf, undoLast, weekIndex, WEEK_DAYS, WEEK_SHORT, type Step } from './lib/rutina'
+import { applyBump, avanceRutina, bumps, conKg, kgDe, ponerKg, CATALOG, clockOf, conCorta, conHoyNo, cortaDe, doneCount, hoyNoDe, label, lockActive, logSet, minutosRutina, newItem, nextStep, planOf, quietBump, roundsOf, routineFor, routineProgress, setsNeeded, setsOn, stepsOf, undoLast, weekIndex, WEEK_DAYS, WEEK_SHORT, type Step } from './lib/rutina'
 import { XP } from './lib/xp'
 import { chime, useNow, useWakeLock } from './ui'
 import { haptic } from './lib/haptic'
@@ -19,6 +19,7 @@ import { selloActividad, selloSerie } from '../../src/lib/sello'
 import { BotonCamara, CamaraValor } from './Candado'
 import { conCamara } from './lib/minutos'
 import { guiaDe } from './lib/guias'
+import { cargaDe, kgTexto, sinCamara } from './lib/pesas'
 import { faseDe, intervaloDe, textoIntervalo } from './lib/intervalos'
 import { Sheet } from './Sheet'
 import { DeporteSheet } from './DeporteSheet'
@@ -73,10 +74,15 @@ function Runner({ data, commit, rt, today, start, rest, onClose, corta = 0, falt
   const [cam, setCam] = useState(false)
   const [hecho, setHecho] = useState<{ nombre: string; valor: string; xp: number } | null>(null)
   const [guia, setGuia] = useState<string | null>(null)
+  const [kgPor, setKgPor] = useState<Record<string, number>>({})
   const steps = useMemo(() => stepsOf(rt), [rt])
   const pending = steps.filter(st => doneCount(data, today, st.item) < st.slot)
   const step: Step | null = (focus && pending.find(st => st.item.id === focus)) || nextStep(data, today, rt)
   const item = step?.item
+  const carga = item && item.kind === 'reps' ? cargaDe(item.name) : null
+  const kg = item ? kgPor[item.name] ?? kgDe(data, item) : 0
+  const fijaKg = (v: number) => { if (item) setKgPor(m => ({ ...m, [item.name]: Number.isFinite(v) ? Math.max(0, Math.min(300, Math.round(v * 2) / 2)) : 0 })) }
+  const cambiaKg = (paso: number) => { haptic(8); fijaKg(kg === 0 && paso > 0 && carga ? carga.inicio : kg + paso) }
   const running = timer.startedAt !== null
   const now = useNow(running || restUntil !== null || prepUntil !== null, 200)
   const elapsed = timer.before + (timer.startedAt ? (now - timer.startedAt) / 1000 : 0)
@@ -122,11 +128,16 @@ function Runner({ data, commit, rt, today, start, rest, onClose, corta = 0, falt
     haptic([15, 30, 15])
     const before = step
     setTimer(t => ({ startedAt: null, before: t.before }))
-    commit(d => camara ? conCamara(d, today, item.name, item.kind === 'seconds' ? 'seconds' : 'reps', value, Date.now(), false, true) : logSet(d, today, item, value))
+    const peso = carga ? kg : 0
+    commit(d => {
+      const hecho = camara ? conCamara(d, today, item.name, item.kind === 'seconds' ? 'seconds' : 'reps', value, Date.now(), false, true) : logSet(d, today, item, value)
+      const conPeso = conKg(d, hecho, item.name, peso)
+      return carga && peso !== (item.kg ?? 0) ? { ...conPeso, settings: { ...conPeso.settings, train: ponerKg(planOf(conPeso), item.name, peso) } } : conPeso
+    })
     const after = steps.find(st => doneCount(data, today, st.item) + (st.item.name === item.name ? 1 : 0) < st.slot)
     const xp = XP.set + (after || contada ? 0 : XP.routine)
     setEarned(e => e + xp)
-    const texto = `${item.kind === 'seconds' ? `${Math.round(value)} s` : item.kind === 'free' ? 'hecho' : `${value} reps`}${before.side ? before.side === 1 ? ', lado izquierdo' : ', lado derecho' : ''}`
+    const texto = `${item.kind === 'seconds' ? `${Math.round(value)} s` : item.kind === 'free' ? 'hecho' : `${value} reps${peso > 0 ? ` con ${kgTexto(peso)}` : ''}`}${before.side ? before.side === 1 ? ', lado izquierdo' : ', lado derecho' : ''}`
     setFeedback({ name: item.name, value: texto, xp, side: before.side, rest: !!after && rest > 0 && before.phase === 'circuit' && after.phase === 'circuit' && after.round > before.round })
     if ((item.kind === 'seconds' || camara) && item.target > 0 && value >= item.target) setHecho({ nombre: item.name, valor: texto, xp })
     setFocus(before.side === 1 ? item.id : null)
@@ -188,6 +199,12 @@ function Runner({ data, commit, rt, today, start, rest, onClose, corta = 0, falt
         {guiaDe(item.name) && <button type="button" className="d-link" onClick={() => setGuia(item.name)}>¿Cómo se hace?</button>}
         {doneCount(data, today, item) === 0 && <button type="button" className="d-link gris" onClick={() => { haptic(10); setFocus(null); commit(d => conHoyNo(d, today, item.name)) }}>Hoy no</button>}
       </div>}
+      {carga && <div className="d-kg">
+        <button type="button" className="d-btn white" disabled={!!feedback || kg <= 0} onClick={() => cambiaKg(-carga.paso)} aria-label={`Menos ${carga.paso} kg`}>−</button>
+        <label className="d-kg-val"><span><input type="number" inputMode="decimal" min={0} max={300} step={carga.paso} value={kg || ''} placeholder="0" disabled={!!feedback} onChange={e => fijaKg(Number(e.target.value))} aria-label="Peso en kilos" />kg</span><small>{kg > 0 ? carga.como : 'Anota el peso que usas'}</small></label>
+        <button type="button" className="d-btn white" disabled={!!feedback} onClick={() => cambiaKg(carga.paso)} aria-label={`Más ${carga.paso} kg`}>+</button>
+      </div>}
+      {carga && kg === 0 && !feedback && <p className="d-hint">Usa un peso que te deje 2 o 3 repeticiones de sobra.</p>}
       {item.kind === 'reps' && item.target > 0 && !adjust && <>
         <button type="button" className="d-dial green tap" disabled={!!feedback} onClick={() => save(item.target)} aria-label={`Hice las ${item.target}`}>
           <Ring total={1} left={1} />
@@ -216,7 +233,7 @@ function Runner({ data, commit, rt, today, start, rest, onClose, corta = 0, falt
         <strong>{Math.ceil(left)}</strong><small>{running || elapsed === 0 ? 'segundos' : 'en pausa'}</small>
       </button>}
       {item.kind === 'free' && <div className="d-dial gold"><DuoIcon name="estrella" size={96} /></div>}
-      {item.kind !== 'free' && !iv && !feedback && !running && prepUntil === null && <BotonCamara ej={item.name} kind={item.kind} onClick={() => setCam(true)} />}
+      {item.kind !== 'free' && !iv && !feedback && !running && prepUntil === null && !sinCamara(item.name) && <BotonCamara ej={item.name} kind={item.kind} onClick={() => setCam(true)} />}
       {cam && <CamaraValor ej={item.name} kind={item.kind} sinMinutos meta={item.target > 0 ? item.target : undefined} paraEnMeta onCerrar={() => setCam(false)} onValor={v => { setCam(false); save(v, true) }} />}
     </div>
     if (!feedback) footer = item.kind === 'reps'
@@ -453,7 +470,7 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
           <b>{b.text}</b>
           <div className="d-row2">
             <button type="button" className="d-btn white small" onClick={() => savePlan(quietBump(plan, b.item.name, today))}>Todavía no</button>
-            <button type="button" className="d-btn gold small" onClick={() => { savePlan(applyBump(plan, b.item.name, b.to)); onMessage(`${b.item.name} sube a ${b.to}.`) }}>Subir</button>
+            <button type="button" className="d-btn gold small" onClick={() => { savePlan(applyBump(plan, b.item.name, b.to, b.kg)); onMessage(b.kg ? `${b.item.name} sube a ${kgTexto(b.kg)}.` : `${b.item.name} sube a ${b.to}.`) }}>Subir</button>
           </div>
         </div>)}
       </div>}
@@ -467,7 +484,7 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
           return <li key={it.id} className="con-cambiar">
             <button type="button" className={`d-ex-row ${full ? 'done' : ''}`} disabled={!isToday || full} onClick={() => { if (cortaLista) setTiempo(0); setRun({ start: it.id }) }}>
               <span className={`d-ex-icon ${it.kind}`}><DuoIcon name={full ? 'check' : it.kind === 'seconds' ? 'reloj' : it.kind === 'free' ? 'estrella' : 'pesa'} size={30} /></span>
-              <span className="d-ex-text"><b>{it.name}</b><small>{label(it)}{it.when === 'before' ? ' · antes' : it.when === 'after' ? ' · al final' : roundsOf(rt, it) !== rt.rounds ? ` · ${roundsOf(rt, it)} veces` : ''}{isToday && setsOn(data, today, it.name).some(s => selloSerie(s)) && <Sello tipo="camara" />}</small></span>
+              <span className="d-ex-text"><b>{it.name}</b><small>{label(it)}{it.kg ? ` · ${kgTexto(it.kg)}` : ''}{it.when === 'before' ? ' · antes' : it.when === 'after' ? ' · al final' : roundsOf(rt, it) !== rt.rounds ? ` · ${roundsOf(rt, it)} veces` : ''}{isToday && setsOn(data, today, it.name).some(s => selloSerie(s)) && <Sello tipo="camara" />}</small></span>
               <span className="d-dots">{Array.from({ length: n }, (_, k) => <i key={k} className={k < d ? 'on' : ''} />)}</span>
             </button>
             <button type="button" className="d-ex-cambiar" aria-label={`Cambiar ${it.name}`} title="Cambiar" onClick={() => setCambiar({ name: it.name, kind: it.kind })}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h13l-4-4M20 16H7l4 4" /></svg></button>

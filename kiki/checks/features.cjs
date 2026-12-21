@@ -1719,6 +1719,84 @@ ok('rutina armada por Bambú: días, tiempo, nivel y equipo, sin repetir ejercic
 ok('dónde entrenas: casa, gym o mixto, con pesas, máquinas, remo y calentamiento; principiante en máquina, avanzado con barra')
 
 {
+  const Rl = moduleOf('reloj')
+  const dia = '2026-12-18', at = 1797600000
+  const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, garminModo: 'solas' } })
+  const carril = { name: 'c1', id: `${at}001`, tipo: 'deporte', cantidad: 612, nota: 'correr', extra: '1240~3 x 100 m, mejor 14.2 s, récord', dia, hora: '07:00' }
+  const garmin = { name: 'c2', id: `${at + 1}000`, tipo: 'deporte', cantidad: 612, nota: 'correr', extra: '1238', dia, hora: '07:00' }
+  const cindy = { name: 'c3', id: `${at + 3600}001`, tipo: 'deporte', cantidad: 1200, nota: 'crossfit', extra: '3640~cindy + 1 km: 3 rondas + 640 m', dia, hora: '08:00' }
+  const d = Rl.aplicarReloj(base, [carril, cindy])
+  assert.equal(d.activities[0].nota, '3 x 100 m, mejor 14.2 s, récord')
+  assert.equal(d.activities[0].km, 1.24)
+  assert.equal(d.activities[1].deporte, 'crossfit')
+  assert.equal(d.activities[1].nota, 'cindy + 1 km: 3 rondas + 640 m')
+  assert.deepEqual(normalizeData(d).activities, d.activities, 'la nota del reloj se guarda en la nube')
+  assert.equal(Rl.aplicarReloj(d, [garmin, carril, cindy]), d, 'la misma salida contada por Garmin no se duplica')
+  const alReves = Rl.aplicarReloj(Rl.aplicarReloj(base, [garmin]), [carril])
+  assert.equal(alReves.activities.length, 1, 'primero Garmin y luego Carril: una sola')
+  assert.equal(alReves.activities[0].nota, carril.extra.split('~')[1], 'y se queda con el resultado')
+  const preg = { ...base, settings: { ...base.settings, garminModo: 'preguntar' } }
+  const p = Rl.aplicarReloj(Rl.aplicarReloj(preg, [garmin]), [carril])
+  assert.equal(Rl.pendientesReloj(p).length, 1)
+  assert.equal(Rl.pendientesReloj(p)[0].nota, carril.extra.split('~')[1])
+  const no = Rl.confirmarReloj(p, `reloj-${at + 1}000`, 'no')
+  assert.equal(Rl.pendientesReloj(Rl.aplicarReloj(no, [carril])).length, 0, 'lo que dijiste que no, no vuelve')
+  const otra = { ...carril, id: `${at + 900}001` }
+  assert.equal(Rl.aplicarReloj(d, [otra]).activities.length, 3, 'otra salida el mismo día sí cuenta')
+  ok('Carril a Bambú: carreras y desafíos llegan con su resultado y no se duplican con lo de Garmin')
+}
+{
+  const R = moduleOf('rutina'), P = moduleOf('pesas'), G = moduleOf('guias')
+  const { toRecords: aReg, applyRecords: deReg } = moduleOf('records')
+  const it = (name, target, kg) => ({ id: name.slice(0, 8), name, kind: 'reps', target, ...(kg ? { kg } : {}) })
+  const plan = items => ({ week: [{ title: 'Torso', rounds: 3, items }, null, null, { title: 'Torso', rounds: 3, items }, null, null, null], deadline: '19:00', lock: false, restSeconds: 60 })
+  const series = (name, reps, kgs) => ['2026-12-14', '2026-12-17'].flatMap((d, j) => [0, 1, 2].map(k => ({ id: `s${j}${k}${name.length}`, day: d, at: Date.parse(`${d}T18:00:00Z`) + k, exercise: name, reps, ...(kgs[j] ? { loadKg: kgs[j] } : {}) })))
+  const con = (items, sets) => normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, train: plan(items) }, sets })
+  const hoy = '2026-12-21'
+  const idea = (items, sets, name) => R.bumps(con(items, sets), hoy).find(b => b.item.name === name) ?? null
+  const pm = 'Press de pecho en máquina'
+  let b = idea([it(pm, 10, 20)], series(pm, 10, [20, 20]), pm)
+  assert.equal(b.to, 11); assert.equal(b.kg, undefined, 'abajo del tope primero suben las repeticiones')
+  b = idea([it(pm, 12, 20)], series(pm, 12, [20, 20]), pm)
+  assert.equal(b.kg, 22.5); assert.equal(b.to, 10); assert.equal(b.text, `${pm}: sube a 22.5 kg y vuelve a 10 reps`)
+  assert.equal(idea([it(pm, 12, 20)], series(pm, 12, [17.5, 20]), pm), null, 'una sesión con menos peso no cuenta')
+  assert.equal(idea([it(pm, 12, 20)], series(pm, 11, [20, 20]), pm), null, 'sin llegar al tope no sube')
+  assert.equal(idea([it(pm, 12)], series(pm, 12, [0, 0]), pm), null, 'sin peso anotado no inventa uno')
+  assert.equal(idea([it(pm, 11)], series(pm, 11, [0, 0]), pm).to, 12)
+  assert.equal(idea([it(pm, 12)], series(pm, 12, [20, 20]), pm).kg, 22.5, 'toma el peso de la última serie')
+  assert.equal(idea([it('Prensa de pierna', 12, 60)], series('Prensa de pierna', 12, [60, 60]), 'Prensa de pierna').kg, 65, 'pierna sube 5 kg')
+  assert.equal(idea([it('Curl con mancuernas', 12, 8)], series('Curl con mancuernas', 12, [8, 8]), 'Curl con mancuernas').kg, 10, 'mancuernas suben 2 kg')
+  b = idea([it('Press de banca con barra', 10, 40)], series('Press de banca con barra', 10, [40, 40]), 'Press de banca con barra')
+  assert.deepEqual([b.kg, b.to], [42.5, 8])
+  assert.equal(idea([it('Lagartijas', 15)], series('Lagartijas', 15, [0, 0]), 'Lagartijas').to, 16, 'sin pesas sigue igual')
+  assert.equal(idea([it('Remo con liga', 15)], series('Remo con liga', 15, [0, 0]), 'Remo con liga').to, 16)
+  const d = con([it(pm, 12, 20)], series(pm, 12, [20, 20]))
+  const subido = R.applyBump(d.settings.train, pm, 10, 22.5)
+  assert.deepEqual([subido.week[0].items[0].kg, subido.week[3].items[0].target], [22.5, 10])
+  const conPlan = normalizeData({ ...d, settings: { ...d.settings, train: subido } })
+  assert.equal(conPlan.settings.train.week[3].items[0].kg, 22.5, 'el peso se guarda en la rutina')
+  assert.equal(normalizeData({ ...d, settings: { ...d.settings, train: R.ponerKg(subido, pm, 0) } }).settings.train.week[0].items[0].kg, undefined)
+  const nueva = R.conKg(d, R.logSet(d, hoy, conPlan.settings.train.week[0].items[0], 10), pm, 22.5)
+  assert.equal(nueva.sets.at(-1).loadKg, 22.5); assert.equal(nueva.sets.filter(x => x.loadKg === 22.5).length, 1, 'solo la serie nueva')
+  assert.equal(R.kgDe(nueva, { ...conPlan.settings.train.week[0].items[0], kg: undefined }), 22.5)
+  const vuelta = deReg({ ...EMPTY_DATA }, aReg(normalizeData({ ...nueva, settings: conPlan.settings })))
+  assert.equal(vuelta.settings.train.week[0].items[0].kg, 22.5, 'el peso de la rutina viaja a la nube')
+  assert.equal(vuelta.sets.find(x => x.day === hoy).loadKg, 22.5, 'el peso de cada serie viaja a la nube')
+  assert.deepEqual(P.cargaDe('Press de banca con barra'), { range: [8, 10], paso: 2.5, sube: 2.5, como: 'en total, con la barra', inicio: 20 })
+  assert.deepEqual(P.cargaDe('Curl con mancuernas'), { range: [10, 12], paso: 1, sube: 2, como: 'por mancuerna', inicio: 4 })
+  assert.equal(P.cargaDe('Remo con liga'), null); assert.equal(P.cargaDe('Dominadas asistidas en máquina'), null); assert.equal(P.cargaDe('Lagartijas'), null)
+  assert.deepEqual(['Prensa de pierna', 'Jalón al pecho en polea', 'Dominadas asistidas en máquina', 'Curl con mancuernas', 'Sentadilla con barra', 'Lagartijas'].map(P.sinCamara), [true, true, true, false, false, false])
+  assert.equal(P.kgTexto(22.5), '22.5 kg'); assert.equal(P.kgTexto(20), '20 kg')
+  const conGuia = [...P.PESAS.map(x => x.name), 'Calentamiento: 5 min de remo', 'Calentamiento: 5 min de caminadora o bici']
+  for (const n of conGuia) { const g = G.guiaDe(n); assert.ok(g && g.length >= 2, `${n} tiene guía`); for (const t of g) assert.ok(!/—|…| - |\w\/\w/.test(t), `${n}: ${t}`) }
+  assert.equal(G.guiaDe('Ranita')[0], G.guiaDe('ranita')[0], 'las guías de antes siguen')
+  const mr = fs.readFileSync(path.join(__dirname, '../src/MiRutina.tsx'), 'utf8')
+  for (const s of ['!sinCamara(item.name) && <BotonCamara', 'conKg(d, hecho, item.name, peso)', 'applyBump(plan, b.item.name, b.to, b.kg)', 'inputMode="decimal"', 'ponerKg(planOf(conPeso), item.name, peso)']) assert.ok(mr.includes(s), s)
+  assert.ok(!/eslint-disable/.test(fs.readFileSync(path.join(__dirname, '../src/lib/pesas.ts'), 'utf8')))
+  ok('pesas: anotas el peso, primero suben las repeticiones y al llegar al tope el peso (2.5 kg, 5 en pierna, 2 en mancuernas); guías del gym y sin cámara en máquinas')
+}
+
+{
   const A = moduleOf('armar')
   const L = moduleOf('lectura')
   const R = moduleOf('rutina')
