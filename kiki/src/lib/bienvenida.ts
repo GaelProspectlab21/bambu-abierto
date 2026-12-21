@@ -2,14 +2,14 @@ import type { Modules } from './model'
 
 export type Meta = 'fuerte' | 'cel' | 'leer' | 'dios' | 'tareas' | 'comer' | 'dinero' | 'dormir'
 export const METAS: { id: Meta; label: string; text: string }[] = [
-  { id: 'fuerte', label: 'Ponerme fuerte', text: 'Rutina con cámara' },
-  { id: 'cel', label: 'Soltar el cel', text: 'Redes tras entrenar' },
-  { id: 'leer', label: 'Leer más', text: 'Cinco minutos al día' },
-  { id: 'dios', label: 'Acercarme a Dios', text: 'Tu avance en la Biblia' },
-  { id: 'tareas', label: 'Ordenar mi día', text: 'Lista de pendientes' },
-  { id: 'comer', label: 'Comer mejor', text: 'Registra en segundos' },
-  { id: 'dinero', label: 'Cuidar mi dinero', text: 'Cuentas y gastos' },
-  { id: 'dormir', label: 'Dormir mejor', text: 'Despierta a tu hora' },
+  { id: 'fuerte', label: 'Ejercicio', text: 'La cámara cuenta tus repeticiones' },
+  { id: 'comer', label: 'Comida', text: 'Calorías y proteína' },
+  { id: 'cel', label: 'Uso del cel', text: 'Tus redes esperan a que entrenes' },
+  { id: 'dinero', label: 'Dinero', text: 'Gastos y cuentas' },
+  { id: 'leer', label: 'Lectura', text: 'Cuánto lees al día' },
+  { id: 'tareas', label: 'Pendientes', text: 'Tu lista del día' },
+  { id: 'dormir', label: 'Sueño', text: 'Tu hora de despertar' },
+  { id: 'dios', label: 'Biblia', text: 'Tu avance capítulo por capítulo' },
 ]
 
 export function modulosDe(metas: Meta[]): Modules {

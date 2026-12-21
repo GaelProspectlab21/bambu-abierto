@@ -158,8 +158,9 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
       <h1 className="ob-title">Toca para despertar</h1>
       <span className="ob-tap" aria-hidden="true" />
     </> : mood === 'susto' ? <h1 className="ob-title">¡Ay!</h1> : <div className="ob-hola">
-      <h1 className="ob-title">¡Hola! Soy Brote.</h1>
-      <p className="ob-copy">Te ayudo a ver qué haces con tus días, sin llenar formularios. ¿Cómo te llamas?</p>
+      <h1 className="ob-title">Bienvenido a Bambú</h1>
+      <p className="ob-copy ob-que-es">Es para registrar cada aspecto de tu vida.</p>
+      <p className="ob-copy">¿Cómo te llamas?</p>
       <input className="text-input ob-input" value={name} onChange={e => setName(e.target.value)} maxLength={40} placeholder="Tu nombre" aria-label="Tu nombre" onKeyDown={e => { if (e.key === 'Enter' && name.trim()) forward() }} />
       <button type="button" className="primary-button ob-cta" disabled={!name.trim()} onClick={forward}>Continuar <span>→</span></button>
       <p className="ob-note">{nota}</p>
@@ -178,8 +179,8 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
     <section className="ob-body" key={step}>
       {step === 'metas' && <>
         <span className="ob-mini"><BroteArt mood="feliz" size={84} /></span>
-        <h1 className="ob-q">¿Qué quieres lograr?</h1>
-        <p className="ob-copy">Elige todas las que quieras.</p>
+        <h1 className="ob-q">¿Qué quieres registrar?</h1>
+        <p className="ob-copy">Elige todo lo que quieras.</p>
         <div className="ob-options ob-metas">{METAS.map(m => <button key={m.id} type="button" className={`ob-option big ${metas.includes(m.id) ? 'on' : ''}`} aria-pressed={metas.includes(m.id)} onClick={() => { haptic(8); toggleMeta(m.id) }}>
           <strong>{m.label}</strong><small>{m.text}</small></button>)}</div>
         <button type="button" role="switch" aria-checked={competir} className={`ob-switch ${competir ? 'on' : ''}`} onClick={() => { haptic(10); setCompetir(c => !c) }}>
@@ -280,7 +281,7 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
         <input className="text-input ob-propio" value={custom} onChange={e => setCustom(e.target.value)} maxLength={60} placeholder="¿Alguno propio? Ej. Tocar guitarra" />
       </>}
       {step === 'final' && <>
-        <span className="ob-mini"><BroteArt mood="orgulloso" size={60} /></span>
+        <span className="ob-mini"><BroteArt mood="orgulloso" size={96} /></span>
         <h1 className="ob-q">Así queda tu bambú{primero ? `, ${primero}` : ''}</h1>
         <ul className="ob-checklist ob-resumen">{resumen.map(c => <li key={c} className="done"><i aria-hidden="true">✓</i>{c}</li>)}</ul>
       </>}

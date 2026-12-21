@@ -3291,6 +3291,8 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
   const ob = fs.readFileSync(path.join(__dirname, '../src/Onboarding.tsx'), 'utf8')
   const css = fs.readFileSync(path.join(__dirname, '../src/duo.css'), 'utf8')
   assert.equal(B.METAS.length, 8)
+  assert.ok(ob.includes('Bienvenido a Bambú') && ob.includes('Es para registrar cada aspecto de tu vida.') && ob.includes('¿Qué quieres registrar?'), 'el inicio dice qué es Bambú y pregunta qué quieres registrar')
+  assert.deepEqual(B.METAS.map(m => m.label), ['Ejercicio', 'Comida', 'Uso del cel', 'Dinero', 'Lectura', 'Pendientes', 'Sueño', 'Biblia'])
   assert.deepEqual(B.pasosDe([], true), ['wake', 'metas', 'reloj', 'final'], 'solo competir: nombre, metas, reloj y entras')
   assert.deepEqual(B.pasosDe(['leer'], false), ['wake', 'metas', 'habitos', 'final'], 'lo mínimo: nombre, metas, hábitos y entras')
   assert.deepEqual(B.pasosDe(['fuerte', 'comer', 'dormir', 'dinero'], false), ['wake', 'metas', 'redes', 'dia', 'reloj', 'edad', 'finanzas', 'habitos', 'final'], 'primero si quieres bloquear redes, luego las horas; hábitos en su propia pantalla')
