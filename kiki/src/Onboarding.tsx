@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { makeId, type HabitDef, type Modules } from './lib/model'
+import { DEFAULT_SETTINGS, makeId, type HabitDef, type Modules } from './lib/model'
 import { BroteArt } from './Brote'
 import { haptic } from './lib/haptic'
 import { celebrate } from './ui'
@@ -11,7 +11,9 @@ import { hayGoogle } from './lib/confirmarGoogle'
 import { DEPORTES, deportePorId } from './lib/deportes'
 import { DEPORTES_INICIO, DIAS, METAS, diasTexto, habitosDe, modulosDe, pasosDe, type Meta, type Paso } from './lib/bienvenida'
 import { Ayuda, AYUDA, VisualInicio, textoLibres } from './InicioVisual'
-import { DuoIcon } from './DuoIcons'
+import { DuoIcon, type DuoIconName } from './DuoIcons'
+
+type Linea = [DuoIconName, string]
 
 export type FinanzasInicio = { proteger: 'clave' | 'google' | 'nada'; clave?: ClaveFin }
 export type OnboardingResult = {
@@ -147,19 +149,21 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
   }
   useEffect(() => () => clearInterval(firmeT.current), [])
 
-  const lineaFin = !modules.money ? '' : proteger === 'clave' ? 'Finanzas con contraseña' : proteger === 'google' ? 'Finanzas: confirma con Google al entrar' : 'Finanzas lista'
-  const lineaGarmin = garmin !== 'si' ? '' : modoG === 'solas' ? 'Tu Garmin pasa solo a Bambú' : 'Te pregunto antes de registrar lo de tu Garmin'
-  const propias = [
-    !modules.training ? '' : fijo && dep ? `${dep.name} los ${diasTexto(fijo.dias)}` : 'Tu rutina la armas en Entrenar',
-    redes !== 'si' ? '' : `Redes: ${textoLibres(libres)} libre al día${trasEntreno === 'si' ? `, se cierran a las ${limite} si no entrenas` : ''}`,
-    competir ? '' : amigos === 'si' ? 'Amigos: los agregas en la pestaña Amigos' : 'Amigos: para después',
-    metas.includes('dormir') ? `Despiertas a las ${wake}` : '',
-    `${habits().length} ${habits().length === 1 ? 'hábito' : 'hábitos'} de cada día`,
-    lineaFin,
+  const lineaFin: Linea | '' = !modules.money ? '' : ['dinero', proteger === 'clave' ? 'Finanzas con contraseña' : proteger === 'google' ? 'Finanzas: confirma con Google al entrar' : 'Finanzas lista']
+  const lineaGarmin: Linea | '' = garmin !== 'si' ? '' : ['reloj', modoG === 'solas' ? 'Tu Garmin pasa solo a Bambú' : 'Te pregunto antes de registrar lo de tu Garmin']
+  const propias = ([
+    !modules.training ? '' : ['pesa', fijo && dep ? `${dep.name} los ${diasTexto(fijo.dias)}` : 'Tu rutina la armas en Entrenar'],
     lineaGarmin,
-  ].filter(Boolean)
-  const resumen = competir ? ['Modo competir: sin racha obligatoria', 'Tu perfil para la liga: créalo en Amigos', lineaFin, lineaGarmin].filter(Boolean)
-    : [...(propias.length < 3 && metas.length ? [`${metas.length} ${metas.length === 1 ? 'meta' : 'metas'} en marcha`] : []), ...propias]
+    modules.food && edadOk ? ['plato', `Comida a tu medida para ${age} años`] : '',
+    redes !== 'si' ? '' : ['candado', `Redes: ${textoLibres(libres)} libre al día${trasEntreno === 'si' ? `, se cierran a las ${limite} si no entrenas` : ''}`],
+    lineaFin,
+    metas.includes('dormir') ? ['sol', `Despiertas a las ${wake}`] : '',
+    ['check', `${habits().length} ${habits().length === 1 ? 'hábito' : 'hábitos'} de cada día`],
+    competir ? '' : ['amigos', amigos === 'si' ? 'Amigos: los agregas en la pestaña Amigos' : 'Amigos: para después'],
+  ] as (Linea | '')[]).filter((x): x is Linea => !!x)
+  const resumen: Linea[] = competir ? ([['trofeo', 'Modo competir: sin racha obligatoria'], ['amigos', 'Tu perfil para la liga: créalo en Amigos'], lineaFin, lineaGarmin] as (Linea | '')[]).filter((x): x is Linea => !!x)
+    : [...(propias.length < 3 && metas.length ? [['planta', `${metas.length} ${metas.length === 1 ? 'meta' : 'metas'} en marcha`] as Linea] : []), ...propias]
+
 
   if (step === 'wake') return <main key="wake" className={`ob ob-wake ${despierto ? 'awake' : 'asleep'}`} onClick={despierto ? undefined : despertar}>
     <Cielo />
@@ -179,9 +183,9 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
     {despierto && mood !== 'susto' && <Ayuda texto={AYUDA.wake} titulo="¿Qué es Bambú?" />}
   </main>
 
-  const puedeSeguir = step === 'metas' ? metas.length > 0 || competir : step === 'edad' ? edadOk : step === 'redes' ? redes === 'no' || (redes === 'si' && !!trasEntreno) : step === 'amigos' ? !!amigos : step === 'dia' ? !modules.training || deporte === 'no' || (deporte === 'si' && !!dep && dias.length > 0) : step === 'reloj' ? garmin === 'no' || (garmin === 'si' && !!modoG && (sinAmigos || !!quien)) : step === 'finanzas' ? !!quiereFin : true
+  const puedeSeguir = step === 'metas' ? metas.length > 0 || competir : step === 'edad' ? edadOk : step === 'redes' ? redes === 'no' || (redes === 'si' && !!trasEntreno) : step === 'amigos' ? !!amigos : step === 'deporte' ? deporte === 'no' || (deporte === 'si' && !!dep && dias.length > 0) : step === 'reloj' ? garmin === 'no' || (garmin === 'si' && !!modoG && (sinAmigos || !!quien)) : step === 'finanzas' ? !!quiereFin : true
   const listaDeportes = verTodos ? DEPORTES : DEPORTES_INICIO.flatMap(id => DEPORTES.filter(d => d.id === id))
-  const visual = <VisualInicio paso={step} metas={metas} amigos={amigos} libres={libres} trasEntreno={trasEntreno === 'si'} limite={limite} wake={metas.includes('dormir') ? wake : undefined} dias={deporte === 'si' ? dias : []} deporte={deporte === 'si' ? dep?.name : undefined} habitos={habits().map(h => h.label)} />
+  const visual = <VisualInicio paso={step} libres={libres} wake={wake} raices={resumen.map(([i]) => i)} firme={firme} />
   return <main key="pasos" className="ob ob-fondo con-visual">
     <Cielo dia />
     <header className="ob-top">
@@ -240,9 +244,9 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
         <span className="ob-mini"><BroteArt mood="animo" size={84} /></span>
         <h1 className="ob-q">¿Quieres usar tu Garmin para registrar actividades?</h1>
         <ul className="ob-puntos">
-          <li><DuoIcon name="tenis" size={30} />Corres, caminas o andas en bici y llega solo a Bambú</li>
-          <li><DuoIcon name="reloj" size={30} />Con tu tiempo, distancia y ritmo</li>
-          <li><DuoIcon name="pesa" size={30} />Te digo si ese día te conviene una rutina corta</li>
+          <li><DuoIcon name="reloj" size={30} />Bajas la app Bambú en tu reloj</li>
+          <li><DuoIcon name="pesa" size={30} />Haces tu rutina y marcas hábitos o gastos desde la muñeca</li>
+          <li><DuoIcon name="tenis" size={30} />Corres o andas en bici y llega solo con tiempo, distancia y ritmo</li>
         </ul>
         <div className="ob-options ob-dos ob-grande">
           <button type="button" className={`ob-option ${garmin === 'si' ? 'on' : ''}`} aria-pressed={garmin === 'si'} onClick={() => { haptic(8); setGarmin('si'); bajar() }}><strong>Sí</strong></button>
@@ -262,28 +266,31 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
           </div>}
         </div>}
       </>}
-      {step === 'dia' && <>
+      {step === 'deporte' && <>
         <span className="ob-mini"><BroteArt mood="animo" size={84} /></span>
-        <h1 className="ob-q">Tu día{primero ? `, ${primero}` : ''}</h1>
-        {metas.includes('dormir') && <label className="ob-hora-fila">¿A qué hora te quieres despertar?<input className="text-input ob-input ob-hora" type="time" value={wake} onChange={e => e.target.value && setWake(e.target.value)} /></label>}
-        {modules.training && <>
-          <h2 className="ob-sub">¿Haces otro deporte?</h2>
-          <div className="ob-options ob-dos ob-grande">
-            <button type="button" className={`ob-option ${deporte === 'si' ? 'on' : ''}`} aria-pressed={deporte === 'si'} onClick={() => { haptic(8); setDeporte('si'); bajar() }}><strong>Sí</strong></button>
-            <button type="button" className={`ob-option ${deporte === 'no' ? 'on' : ''}`} aria-pressed={deporte === 'no'} onClick={() => { haptic(8); setDeporte('no') }}><strong>No</strong></button>
+        <h1 className="ob-q">¿Haces otro deporte{primero ? `, ${primero}` : ''}?</h1>
+        <p className="ob-copy">Ese día te pregunto si jugaste y acomodo tu rutina.</p>
+        <div className="ob-options ob-dos ob-grande">
+          <button type="button" className={`ob-option ${deporte === 'si' ? 'on' : ''}`} aria-pressed={deporte === 'si'} onClick={() => { haptic(8); setDeporte('si'); bajar() }}><strong>Sí</strong></button>
+          <button type="button" className={`ob-option ${deporte === 'no' ? 'on' : ''}`} aria-pressed={deporte === 'no'} onClick={() => yYa(() => setDeporte('no'))}><strong>No</strong></button>
+        </div>
+        {deporte === 'si' && <div className="ob-revela" data-revela>
+          <h2 className="ob-sub">¿Cuál?</h2>
+          <div className="ob-chicos" role="group" aria-label="Deporte">
+            {listaDeportes.map(d => <button key={d.id} type="button" className={`chip ${depId === d.id ? 'on' : ''}`} aria-pressed={depId === d.id} onClick={() => { haptic(6); setDepId(d.id) }}>{d.name}</button>)}
+            {!verTodos && <button type="button" className="chip" onClick={() => { haptic(6); setVerTodos(true) }}>Otro</button>}
           </div>
-          {deporte === 'si' && <div className="ob-revela" data-revela>
-            <h2 className="ob-sub">¿Cuál?</h2>
-            <div className="ob-chicos" role="group" aria-label="Deporte">
-              {listaDeportes.map(d => <button key={d.id} type="button" className={`chip ${depId === d.id ? 'on' : ''}`} aria-pressed={depId === d.id} onClick={() => { haptic(6); setDepId(d.id) }}>{d.name}</button>)}
-              {!verTodos && <button type="button" className="chip" onClick={() => { haptic(6); setVerTodos(true) }}>Otro</button>}
-            </div>
-            <h2 className="ob-sub">¿Qué días?</h2>
-            <div className="ob-chicos ob-semana" role="group" aria-label="Días de deporte">
-              {DIAS.map(([d, l]) => <button key={d} type="button" className={`chip ${dias.includes(d) ? 'on' : ''}`} aria-pressed={dias.includes(d)} onClick={() => { haptic(6); setDias(x => x.includes(d) ? x.filter(y => y !== d) : [...x, d]) }}>{l}</button>)}
-            </div>
-          </div>}
-        </>}
+          <h2 className="ob-sub">¿Qué días?</h2>
+          <div className="ob-chicos ob-semana" role="group" aria-label="Días de deporte">
+            {DIAS.map(([d, l]) => <button key={d} type="button" className={`chip ${dias.includes(d) ? 'on' : ''}`} aria-pressed={dias.includes(d)} onClick={() => { haptic(6); setDias(x => x.includes(d) ? x.filter(y => y !== d) : [...x, d]) }}>{l}</button>)}
+          </div>
+        </div>}
+      </>}
+      {step === 'despertar' && <>
+        <span className="ob-mini"><BroteArt mood="calma" size={84} /></span>
+        <h1 className="ob-q">¿A qué hora te quieres despertar{primero ? `, ${primero}` : ''}?</h1>
+        <p className="ob-copy">Te aviso a qué hora dormirte para descansar {DEFAULT_SETTINGS.sleepTarget} horas.</p>
+        <input className="text-input ob-input ob-hora ob-hora-grande" type="time" value={wake} onChange={e => e.target.value && setWake(e.target.value)} aria-label="Hora de despertar" />
       </>}
       {step === 'finanzas' && <>
         <span className="ob-mini"><BroteArt mood="calma" size={84} /></span>
@@ -322,7 +329,7 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
       {step === 'final' && <>
         <span className="ob-mini"><BroteArt mood="orgulloso" size={96} /></span>
         <h1 className="ob-q">Así queda tu bambú{primero ? `, ${primero}` : ''}</h1>
-        <ul className="ob-checklist ob-resumen">{resumen.map(c => <li key={c} className="done"><i aria-hidden="true">✓</i>{c}</li>)}</ul>
+        <ul className="ob-checklist ob-resumen">{resumen.map(([, c]) => <li key={c} className="done"><i aria-hidden="true">✓</i>{c}</li>)}</ul>
       </>}
     </section>
     {visual}

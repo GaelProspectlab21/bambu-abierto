@@ -4,7 +4,7 @@ export type Meta = 'fuerte' | 'cel' | 'leer' | 'dios' | 'tareas' | 'comer' | 'di
 export const METAS: { id: Meta; label: string; text: string }[] = [
   { id: 'fuerte', label: 'Ejercicio', text: 'La cámara cuenta tus repeticiones' },
   { id: 'comer', label: 'Comida', text: 'Calorías y proteína' },
-  { id: 'cel', label: 'Uso del cel', text: 'Tus redes esperan a que entrenes' },
+  { id: 'cel', label: 'Redes', text: 'Tu tiempo en redes cada día' },
   { id: 'dinero', label: 'Dinero', text: 'Gastos y cuentas' },
   { id: 'leer', label: 'Lectura', text: 'Cuánto lees al día' },
   { id: 'tareas', label: 'Pendientes', text: 'Tu lista del día' },
@@ -37,16 +37,16 @@ export function diasTexto(dias: number[]): string {
   return xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`
 }
 
-export type Paso = 'wake' | 'metas' | 'amigos' | 'redes' | 'dia' | 'reloj' | 'edad' | 'finanzas' | 'habitos' | 'final'
+export type Paso = 'wake' | 'metas' | 'deporte' | 'reloj' | 'edad' | 'redes' | 'finanzas' | 'despertar' | 'habitos' | 'amigos' | 'final'
 export function pasosDe(metas: Meta[], competir: boolean): Paso[] {
-  const mods = modulosDe(metas)
+  const m = new Set(metas), mods = modulosDe(metas)
   return ['wake', 'metas',
-    ...(!competir ? ['amigos' as Paso] : []),
-    ...(!competir && mods.training ? ['redes' as Paso] : []),
-    ...(!competir && (mods.training || metas.includes('dormir')) ? ['dia' as Paso] : []),
-    ...(competir || mods.training ? ['reloj' as Paso] : []),
+    ...(!competir && m.has('fuerte') ? ['deporte' as Paso] : []),
+    ...(competir || m.has('fuerte') ? ['reloj' as Paso] : []),
     ...(mods.food ? ['edad' as Paso] : []),
+    ...(!competir && m.has('cel') ? ['redes' as Paso] : []),
     ...(mods.money ? ['finanzas' as Paso] : []),
-    ...(!competir ? ['habitos' as Paso] : []),
+    ...(!competir && m.has('dormir') ? ['despertar' as Paso] : []),
+    ...(!competir ? ['habitos' as Paso, 'amigos' as Paso] : []),
     'final']
 }
