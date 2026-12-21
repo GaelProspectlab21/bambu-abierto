@@ -3294,11 +3294,12 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
   assert.ok(ob.includes('Bienvenido a Bambú') && ob.includes('Es para registrar cada aspecto de tu vida.') && ob.includes('¿Qué quieres registrar?'), 'el inicio dice qué es Bambú y pregunta qué quieres registrar')
   assert.deepEqual(B.METAS.map(m => m.label), ['Ejercicio', 'Comida', 'Uso del cel', 'Dinero', 'Lectura', 'Pendientes', 'Sueño', 'Biblia'])
   assert.deepEqual(B.pasosDe([], true), ['wake', 'metas', 'reloj', 'final'], 'solo competir: nombre, metas, reloj y entras')
-  assert.deepEqual(B.pasosDe(['leer'], false), ['wake', 'metas', 'habitos', 'final'], 'lo mínimo: nombre, metas, hábitos y entras')
-  assert.deepEqual(B.pasosDe(['fuerte', 'comer', 'dormir', 'dinero'], false), ['wake', 'metas', 'redes', 'dia', 'reloj', 'edad', 'finanzas', 'habitos', 'final'], 'primero si quieres bloquear redes, luego las horas; hábitos en su propia pantalla')
-  assert.deepEqual(B.pasosDe(['fuerte'], false), ['wake', 'metas', 'redes', 'dia', 'reloj', 'habitos', 'final'])
+  assert.deepEqual(B.pasosDe(['leer'], false), ['wake', 'metas', 'amigos', 'habitos', 'final'], 'lo mínimo: nombre, metas, amigos, hábitos y entras')
+  assert.deepEqual(B.pasosDe(['fuerte', 'comer', 'dormir', 'dinero'], false), ['wake', 'metas', 'amigos', 'redes', 'dia', 'reloj', 'edad', 'finanzas', 'habitos', 'final'], 'primero si quieres bloquear redes, luego las horas; hábitos en su propia pantalla')
+  assert.deepEqual(B.pasosDe(['fuerte'], false), ['wake', 'metas', 'amigos', 'redes', 'dia', 'reloj', 'habitos', 'final'])
+  assert.ok(!B.pasosDe(['fuerte'], true).includes('amigos'), 'en competir no se pregunta por amigos: ya es para competir con ellos')
   assert.ok(!B.pasosDe(['fuerte'], true).includes('habitos') && !B.pasosDe(['fuerte'], true).includes('redes'), 'en competir no hay hábitos ni candado')
-  assert.ok(ob.includes("lock: bloqueo === 'si'") && ob.indexOf("step === 'redes'") > 0 && !ob.slice(ob.indexOf("{step === 'final'")).includes('Tus hábitos'), 'el candado sale de la pregunta y los hábitos ya no están en el resumen')
+  assert.ok(ob.includes("lock: redes === 'si' && trasEntreno === 'si'") && ob.includes('¿Quieres controlar tu uso de redes?') && !ob.includes('¿Hasta qué hora puedes entrenar?') && ob.includes('Cómo se pone') && ob.indexOf("step === 'redes'") > 0 && !ob.slice(ob.indexOf("{step === 'final'")).includes('Tus hábitos'), 'el candado sale de la pregunta y los hábitos ya no están en el resumen')
   assert.ok(!B.pasosDe(['fuerte', 'dormir'], true).includes('dia'), 'en competir no se pregunta deporte ni hora')
   {
     const I = moduleOf('inicio')
@@ -3307,6 +3308,15 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
     assert.deepEqual([hecho.profile, hecho.settings.train.deadline, hecho.settings.train.lock, hecho.settings.deporteFijo.id], [{ name: 'Ana', onboardingComplete: true }, '18:30', true, 'futbol'], 'la hora para entrenar y el candado salen del inicio')
     assert.equal(I.aplicarInicio(normalizeData({ ...EMPTY_DATA }), { ...r, competir: true }, '2026-12-21').settings.train.lock, false, 'en competir no hay candado')
     assert.equal(I.aplicarInicio(normalizeData({ ...EMPTY_DATA }), { ...r, entreno: undefined }, '2026-12-21').settings.train.deadline, '19:00')
+    const conRedes = normalizeData(I.aplicarInicio(normalizeData({ ...EMPTY_DATA }), { ...r, minLibres: 30, sinAmigos: true }, '2026-12-21')).settings
+    assert.deepEqual([conRedes.minLibres, conRedes.sinAmigos], [30, true], 'el tiempo libre y Amigos para después salen del inicio')
+    const sinRedes = normalizeData(I.aplicarInicio(normalizeData({ ...EMPTY_DATA }), r, '2026-12-21')).settings
+    assert.deepEqual([sinRedes.minLibres, sinRedes.sinAmigos], [undefined, undefined], 'sin contestar se queda como siempre')
+    assert.equal(normalizeData({ ...EMPTY_DATA, settings: { ...EMPTY_DATA.settings, sinAmigos: 'si' } }).settings.sinAmigos, undefined, 'solo true apaga Amigos')
+    const appK = fs.readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8')
+    const ajustes = fs.readFileSync(path.join(__dirname, '../src/AjustesSimple.tsx'), 'utf8')
+    assert.ok(appK.includes("id === 'Amigos' && !competir && data.settings.sinAmigos ? false"), 'Para después esconde la pestaña Amigos')
+    assert.ok(ajustes.includes("set({ sinAmigos: data.settings.sinAmigos ? undefined : true })") && ajustes.includes('<span>Amigos</span>'), 'Amigos se prende y apaga en Ajustes')
     const app = fs.readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8')
     assert.ok(app.includes('<ElegirVersion') && app.includes('guardarInicio(r); setPendiente(r)') && app.includes('<AuthScreen inicio nombre={pendiente.name}') && app.indexOf('<ElegirVersion') < app.indexOf('<AuthScreen inicio') && app.includes('<EntrarONuevo onEntrar='), 'primero la versión, luego Iniciar sesión o Soy nuevo, el inicio y la cuenta al final')
     assert.ok(!fs.readFileSync(path.join(__dirname, '../../src/CambiarVersion.tsx'), 'utf8').includes('31 de enero'), 'sin fecha de fin a la vista')
@@ -3322,7 +3332,16 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
   for (const id of B.DEPORTES_INICIO) assert.ok(D.deportePorId(id), `${id} existe en el catálogo de deportes`)
   assert.ok(ob.includes('¿Haces otro deporte?') && ob.includes('¿Cuál?') && ob.includes('¿Qué días?'), 'pregunta si haces otro deporte y, si sí, cuál y qué días')
   assert.ok(!ob.includes('en el cel al día'), 'no pregunta horas de celular')
-  assert.ok(ob.includes('Mantén presionado para entrar') && !ob.includes('Plantando tu bambú'), 'el cierre es el resumen con hábitos y entrar')
+  assert.ok(ob.includes('Mantén presionado para plantar tu semilla') && !ob.includes('Plantando tu bambú') && ob.includes("<Ayuda texto={AYUDA.final}"), 'el cierre planta la semilla y el ? explica por qué')
+  {
+    const vis = fs.readFileSync(path.join(__dirname, '../src/InicioVisual.tsx'), 'utf8')
+    const pasos = [...new Set(['wake', ...B.pasosDe(['fuerte', 'comer', 'dormir', 'dinero'], false)])]
+    for (const p of pasos) assert.ok(new RegExp(`^  ${p}: ['\\x60]`, 'm').test(vis), `el paso ${p} tiene su letrero ?`)
+    assert.ok(ob.includes('<Ayuda key={step} texto={AYUDA[step]} />') && ob.includes('<Ayuda texto={AYUDA.wake}'), 'el ? sale en cada pantalla del inicio')
+    for (const p of ['metas', 'amigos', 'redes', 'dia', 'reloj', 'edad', 'finanzas', 'habitos', 'final']) assert.ok(vis.includes(`if (paso === '${p}') return <figure`), `el paso ${p} tiene su dibujo en compu`)
+    assert.ok(/\.ob-visual \{ display: none; \}/.test(css) && /@media \(min-width: 1000px\) \{\n  \.ob\.ob-fondo\.con-visual/.test(css), 'en teléfono solo texto, el dibujo sale en compu')
+    assert.ok(ob.includes("setDeporte('si'); bajar()") && ob.includes("setGarmin('si'); bajar()") && ob.includes("setRedes('si'); bajar()") && ob.includes("setQuiereFin('si'); bajar()"), 'al tocar Sí baja solo a lo nuevo')
+  }
   const s = normalizeData({ ...EMPTY_DATA, settings: { ...EMPTY_DATA.settings, deporteFijo: { id: 'futbol', dias: [4, 2, 2, 9] } } }).settings
   assert.deepEqual(s.deporteFijo, { id: 'futbol', dias: [2, 4] })
   assert.equal(normalizeData({ ...EMPTY_DATA, settings: { ...EMPTY_DATA.settings, deporteFijo: { id: 'futbol', dias: [] } } }).settings.deporteFijo, undefined)

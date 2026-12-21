@@ -37,10 +37,11 @@ export function diasTexto(dias: number[]): string {
   return xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`
 }
 
-export type Paso = 'wake' | 'metas' | 'redes' | 'dia' | 'reloj' | 'edad' | 'finanzas' | 'habitos' | 'final'
+export type Paso = 'wake' | 'metas' | 'amigos' | 'redes' | 'dia' | 'reloj' | 'edad' | 'finanzas' | 'habitos' | 'final'
 export function pasosDe(metas: Meta[], competir: boolean): Paso[] {
   const mods = modulosDe(metas)
   return ['wake', 'metas',
+    ...(!competir ? ['amigos' as Paso] : []),
     ...(!competir && mods.training ? ['redes' as Paso] : []),
     ...(!competir && (mods.training || metas.includes('dormir')) ? ['dia' as Paso] : []),
     ...(competir || mods.training ? ['reloj' as Paso] : []),

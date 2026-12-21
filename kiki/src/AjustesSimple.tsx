@@ -111,7 +111,7 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
       </div>
       <p className="d-hint left">{data.settings.modo === 'competir' ? 'Sin racha obligatoria ni camino del día: solo tus zonas y Amigos.' : 'Camino del día, objetivos y racha.'}</p>
       <label className="d-field">Qué usas</label>
-      <div className="d-mods">{MODS.map(([k, l, icon]) => <button key={k} type="button" className={`d-mod ${mods[k] ? 'on' : ''}`} aria-pressed={mods[k]} onClick={() => set({ modules: { ...mods, [k]: !mods[k], ...(k === 'reading' && mods.reading ? { bible: false } : {}) } })}><DuoIcon name={icon} size={36} off={!mods[k]} /><span>{l}</span></button>)}</div>
+      <div className="d-mods">{MODS.map(([k, l, icon]) => <button key={k} type="button" className={`d-mod ${mods[k] ? 'on' : ''}`} aria-pressed={mods[k]} onClick={() => set({ modules: { ...mods, [k]: !mods[k], ...(k === 'reading' && mods.reading ? { bible: false } : {}) } })}><DuoIcon name={icon} size={36} off={!mods[k]} /><span>{l}</span></button>)}<button type="button" className={`d-mod ${data.settings.sinAmigos ? '' : 'on'}`} aria-pressed={!data.settings.sinAmigos} onClick={() => set({ sinAmigos: data.settings.sinAmigos ? undefined : true })}><DuoIcon name="amigos" size={36} off={!!data.settings.sinAmigos} /><span>Amigos</span></button></div>
       {mods.food && <label className="d-field">Tu edad (opcional, solo para Comida)<input className="d-input num" type="number" inputMode="numeric" min={8} max={99} placeholder="Opcional" value={data.settings.sinEdad ? '' : data.settings.age} onChange={e => { const n = Number(e.target.value); if (n >= 8 && n <= 99) set({ age: n, sinEdad: undefined }) }} /></label>}
     </div>
 
