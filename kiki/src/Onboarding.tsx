@@ -57,7 +57,9 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
   const [dias, setDias] = useState<number[]>([])
   const [garmin, setGarmin] = useState<'si' | 'no' | null>(null)
   const [quien, setQuien] = useState<'yo' | 'amigos' | null>(null)
-  const [modoG, setModoG] = useState<'preguntar' | 'solas' | 'no' | null>(null)
+  const [modoG, setModoG] = useState<'preguntar' | 'solas' | null>(null)
+  const [bloqueo, setBloqueo] = useState<'si' | 'no' | null>(null)
+  const [quiereFin, setQuiereFin] = useState<'si' | 'no' | null>(null)
   const [wake, setWake] = useState('06:30')
   const [limite, setLimite] = useState('19:00')
   const [proteger, setProteger] = useState<FinanzasInicio['proteger']>('clave')
@@ -69,12 +71,15 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
   const firmeT = useRef<ReturnType<typeof setInterval> | undefined>(undefined)
   const firmeN = useRef(0)
   const hecho = useRef(false)
-  const base = modulosDe(metas)
+  const elegidos = modulosDe(metas)
+  const sinDinero = { ...elegidos, money: false }
+  const base = quiereFin !== 'no' ? elegidos : Object.values(sinDinero).some(Boolean) ? sinDinero : modulosDe([])
   const modules: Modules = competir ? { ...base, training: true } : base
   const flow = pasosDe(metas, competir)
   const index = flow.indexOf(step)
   const go = (next: Paso) => { haptic(10); setStep(next) }
   const forward = () => go(flow[index + 1] ?? 'final')
+  const yYa = (f: () => void) => { haptic(8); f(); window.setTimeout(forward, 260) }
   const back = () => go(index > 0 ? flow[index - 1] : 'wake')
   const age = Number(edad)
   const edadOk = /^\d{1,2}$/.test(edad) && age >= 8 && age <= 99
@@ -100,7 +105,7 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
     ...(custom.trim() ? [{ id: customId, label: custom.trim().slice(0, 60), mark: custom.trim().charAt(0).toUpperCase() }] : []),
   ]
   async function seguirFinanzas() {
-    if (proteger === 'clave') {
+    if (quiereFin === 'si' && proteger === 'clave') {
       if (claveA.length < MIN_CLAVE) { setAviso(`La contraseña necesita al menos ${MIN_CLAVE} caracteres.`); return }
       if (claveA !== claveB) { setAviso('Las dos contraseñas no son iguales.'); return }
       setClaveFin(await crearClave(claveA))
@@ -113,8 +118,8 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
     onComplete({ name: name.trim(), modules, habits: competir ? [] : habits(), firstVotes: [], competir, age: modules.food && edadOk ? age : undefined,
       finanzas: modules.money ? { proteger, ...(proteger === 'clave' && claveFin ? { clave: claveFin } : {}) } : undefined,
       wake: !competir && metas.includes('dormir') ? wake : undefined, deporteFijo: fijo,
-      entreno: !competir && modules.training ? { deadline: limite, lock: metas.includes('cel') } : undefined,
-      ...(modules.training ? { garmin: garmin === 'si', actividadPrivada: quien === 'yo', ...(garmin === 'si' && (modoG === 'solas' || modoG === 'no') ? { garminModo: modoG } : {}) } : {}) })
+      entreno: !competir && modules.training ? { deadline: limite, lock: bloqueo === 'si' } : undefined,
+      ...(modules.training ? { garmin: garmin === 'si', actividadPrivada: quien === 'yo', ...(garmin === 'si' && modoG === 'solas' ? { garminModo: modoG } : {}) } : {}) })
   }
   function apretar() {
     clearInterval(firmeT.current)
@@ -134,11 +139,12 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
   useEffect(() => () => clearInterval(firmeT.current), [])
 
   const lineaFin = !modules.money ? '' : proteger === 'clave' ? 'Finanzas con contraseña' : proteger === 'google' ? 'Finanzas: confirma con Google al entrar' : 'Finanzas lista'
-  const lineaGarmin = garmin !== 'si' ? '' : modoG === 'solas' ? 'Tu Garmin pasa solo a Bambú' : modoG === 'no' ? 'Tu Garmin sin registrar actividades' : 'Te pregunto antes de registrar lo de tu Garmin'
+  const lineaGarmin = garmin !== 'si' ? '' : modoG === 'solas' ? 'Tu Garmin pasa solo a Bambú' : 'Te pregunto antes de registrar lo de tu Garmin'
   const propias = [
     !modules.training ? '' : fijo && dep ? `${dep.name} los ${diasTexto(fijo.dias)}` : 'Tu rutina la armas en Entrenar',
-    !modules.training ? '' : metas.includes('cel') ? `Entrenas antes de las ${limite}, si no, tus redes esperan` : `Entrenas antes de las ${limite}`,
+    !modules.training ? '' : bloqueo === 'si' ? `Entrenas antes de las ${limite}, si no, tus redes esperan` : `Entrenas antes de las ${limite}`,
     metas.includes('dormir') ? `Despiertas a las ${wake}` : '',
+    `${habits().length} ${habits().length === 1 ? 'hábito' : 'hábitos'} de cada día`,
     lineaFin,
     lineaGarmin,
   ].filter(Boolean)
@@ -161,7 +167,7 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
     </div>}
   </main>
 
-  const puedeSeguir = step === 'metas' ? metas.length > 0 || competir : step === 'edad' ? edadOk : step === 'dia' ? !modules.training || deporte === 'no' || (deporte === 'si' && !!dep && dias.length > 0) : step === 'reloj' ? !!garmin && !!quien && (garmin === 'no' || !!modoG) : true
+  const puedeSeguir = step === 'metas' ? metas.length > 0 || competir : step === 'edad' ? edadOk : step === 'redes' ? !!bloqueo : step === 'dia' ? !modules.training || deporte === 'no' || (deporte === 'si' && !!dep && dias.length > 0) : step === 'reloj' ? garmin === 'no' || (garmin === 'si' && !!modoG && !!quien) : step === 'finanzas' ? !!quiereFin : true
   const listaDeportes = verTodos ? DEPORTES : DEPORTES_INICIO.flatMap(id => DEPORTES.filter(d => d.id === id))
   return <main key="pasos" className="ob ob-fondo">
     <Cielo dia />
@@ -186,36 +192,46 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
         <p className="ob-copy">La uso solo para calcular tu comida. No sale de tu cuenta.</p>
         <input className="text-input ob-input ob-hora" inputMode="numeric" pattern="[0-9]*" value={edad} onChange={e => setEdad(e.target.value.replace(/\D/g, '').slice(0, 2))} placeholder="Tu edad" aria-label="Tu edad" autoFocus onKeyDown={e => { if (e.key === 'Enter' && edadOk) forward() }} />
       </>}
+      {step === 'redes' && <>
+        <span className="ob-mini"><BroteArt mood="animo" size={84} /></span>
+        <h1 className="ob-q">¿Bloqueamos tus redes hasta que entrenes?</h1>
+        <div className="ob-options ob-dos ob-grande">
+          <button type="button" className={`ob-option ${bloqueo === 'si' ? 'on' : ''}`} aria-pressed={bloqueo === 'si'} onClick={() => yYa(() => setBloqueo('si'))}><strong>Sí</strong></button>
+          <button type="button" className={`ob-option ${bloqueo === 'no' ? 'on' : ''}`} aria-pressed={bloqueo === 'no'} onClick={() => yYa(() => setBloqueo('no'))}><strong>No</strong></button>
+        </div>
+      </>}
       {step === 'reloj' && <>
         <span className="ob-mini"><BroteArt mood="animo" size={84} /></span>
-        <h1 className="ob-q">¿Tienes reloj Garmin?</h1>
-        <p className="ob-copy">{garmin === 'si' ? 'Al terminar de correr, caminar o andar en bici, llega a Bambú con tu tiempo, distancia y ritmo. Y te digo si ese día te conviene una rutina más corta.' : 'Si lo tienes, lo que hagas con él llega a Bambú.'}</p>
-        <div className="ob-options ob-dos">
+        <h1 className="ob-q">¿Quieres usar tu Garmin para registrar actividades?</h1>
+        <div className="ob-options ob-dos ob-grande">
           <button type="button" className={`ob-option ${garmin === 'si' ? 'on' : ''}`} aria-pressed={garmin === 'si'} onClick={() => { haptic(8); setGarmin('si') }}><strong>Sí</strong></button>
-          <button type="button" className={`ob-option ${garmin === 'no' ? 'on' : ''}`} aria-pressed={garmin === 'no'} onClick={() => { haptic(8); setGarmin('no') }}><strong>No</strong></button>
+          <button type="button" className={`ob-option ${garmin === 'no' ? 'on' : ''}`} aria-pressed={garmin === 'no'} onClick={() => yYa(() => setGarmin('no'))}><strong>No</strong></button>
         </div>
         {garmin === 'si' && <>
-          <h2 className="ob-sub">¿Registro tus actividades?</h2>
-          <div className="ob-options">
-            {([['preguntar', 'Pregúntame cada vez', 'Recomendada: así solo cuenta lo tuyo'], ['solas', 'Regístralas solas', 'Al terminar, sin preguntarte'], ['no', 'No las registres', 'Solo uso el reloj para mi rutina']] as const).map(([v, l, t]) => <button key={v} type="button" className={`ob-option ${modoG === v ? 'on' : ''}`} aria-pressed={modoG === v} onClick={() => { haptic(8); setModoG(v) }}><strong>{l}</strong><small>{t}</small></button>)}
+          <h2 className="ob-sub">Al terminar una actividad</h2>
+          <div className="ob-options ob-dos ob-grande">
+            {([['preguntar', 'Pregúntame'], ['solas', 'Guárdala sola']] as const).map(([v, l]) => <button key={v} type="button" className={`ob-option ${modoG === v ? 'on' : ''}`} aria-pressed={modoG === v} onClick={() => { haptic(8); setModoG(v) }}><strong>{l}</strong></button>)}
           </div>
+          {modoG && <>
+            <h2 className="ob-sub">¿Quién la ve?</h2>
+            <div className="ob-options ob-dos ob-grande">
+              <button type="button" className={`ob-option ${quien === 'yo' ? 'on' : ''}`} aria-pressed={quien === 'yo'} onClick={() => { haptic(8); setQuien('yo') }}><strong>Solo yo</strong></button>
+              <button type="button" className={`ob-option ${quien === 'amigos' ? 'on' : ''}`} aria-pressed={quien === 'amigos'} onClick={() => { haptic(8); setQuien('amigos') }}><strong>Mis amigos</strong></button>
+            </div>
+          </>}
         </>}
-        <h2 className="ob-sub">¿Quién ve tus actividades?</h2>
-        <div className="ob-options ob-dos">
-          <button type="button" className={`ob-option ${quien === 'yo' ? 'on' : ''}`} aria-pressed={quien === 'yo'} onClick={() => { haptic(8); setQuien('yo') }}><strong>Solo yo</strong><small>Nadie más las ve</small></button>
-          <button type="button" className={`ob-option ${quien === 'amigos' ? 'on' : ''}`} aria-pressed={quien === 'amigos'} onClick={() => { haptic(8); setQuien('amigos') }}><strong>Mis amigos</strong><small>Tus km cuentan en la liga</small></button>
-        </div>
       </>}
       {step === 'dia' && <>
         <span className="ob-mini"><BroteArt mood="animo" size={84} /></span>
         <h1 className="ob-q">Tu día{primero ? `, ${primero}` : ''}</h1>
-        {metas.includes('dormir') && <label className="ob-hora-fila">¿A qué hora te quieres despertar?<input className="text-input ob-input ob-hora" type="time" value={wake} onChange={e => e.target.value && setWake(e.target.value)} /></label>}
         {modules.training && <>
           <label className="ob-hora-fila">¿Hasta qué hora puedes entrenar?<input className="text-input ob-input ob-hora" type="time" value={limite} onChange={e => e.target.value && setLimite(e.target.value)} /></label>
-          {metas.includes('cel') && <p className="ob-copy">Si a esa hora no has entrenado, Instagram y TikTok esperan a que lo hagas.</p>}
-          <h2 className="ob-sub">¿Haces algún otro deporte?</h2>
-          {deporte !== 'si' && <p className="ob-copy">Fútbol, correr, nadar, el que sea. Ese día te pregunto si jugaste y ajusto tu rutina.</p>}
-          <div className="ob-options ob-dos">
+          {bloqueo === 'si' && <p className="ob-copy">Si a esa hora no has entrenado, tus redes esperan.</p>}
+        </>}
+        {metas.includes('dormir') && <label className="ob-hora-fila">¿A qué hora te quieres despertar?<input className="text-input ob-input ob-hora" type="time" value={wake} onChange={e => e.target.value && setWake(e.target.value)} /></label>}
+        {modules.training && <>
+          <h2 className="ob-sub">¿Haces otro deporte?</h2>
+          <div className="ob-options ob-dos ob-grande">
             <button type="button" className={`ob-option ${deporte === 'si' ? 'on' : ''}`} aria-pressed={deporte === 'si'} onClick={() => { haptic(8); setDeporte('si') }}><strong>Sí</strong></button>
             <button type="button" className={`ob-option ${deporte === 'no' ? 'on' : ''}`} aria-pressed={deporte === 'no'} onClick={() => { haptic(8); setDeporte('no') }}><strong>No</strong></button>
           </div>
@@ -234,27 +250,39 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
       </>}
       {step === 'finanzas' && <>
         <span className="ob-mini"><BroteArt mood="calma" size={84} /></span>
-        <h1 className="ob-q">Protege tus finanzas</h1>
-        <p className="ob-copy">Solo tú ves tus cuentas y gastos. Bambú no se conecta a tu banco. Al continuar aceptas que se guarden tus datos financieros.</p>
-        <div className="ob-options ob-tres">{([['clave', 'Con contraseña', 'Una solo para Finanzas'], ['google', 'Con Google', 'Confirmas con tu cuenta'], ['nada', 'Sin contraseña', 'Entras directo']] as [FinanzasInicio['proteger'], string, string][]).filter(([v]) => v !== 'google' || hayGoogle()).map(([v, l, t]) => <button key={v} type="button" className={`ob-option ${proteger === v ? 'on' : ''}`} aria-pressed={proteger === v} onClick={() => { haptic(6); setProteger(v); setAviso('') }}>{v === 'google' && <LogoGoogle size={22} />}<strong>{l}</strong><small>{t}</small></button>)}</div>
-        {proteger === 'clave' && <div className="ob-claves">
-          <input className="text-input" type="password" autoComplete="new-password" value={claveA} onChange={e => { setClaveA(e.target.value); setAviso('') }} placeholder={`Contraseña (mínimo ${MIN_CLAVE})`} />
-          <input className="text-input" type="password" autoComplete="new-password" value={claveB} onChange={e => { setClaveB(e.target.value); setAviso('') }} placeholder="Repítela" />
-        </div>}
-        {proteger === 'google' && <p className="ob-copy">Al entrar a Finanzas por primera vez te pedimos confirmar con Google.</p>}
+        <h1 className="ob-q">¿Quieres llevar tus finanzas aquí?</h1>
+        <p className="ob-copy">Solo tú las ves. No se conecta a tu banco.</p>
+        <div className="ob-options ob-dos ob-grande">
+          <button type="button" className={`ob-option ${quiereFin === 'si' ? 'on' : ''}`} aria-pressed={quiereFin === 'si'} onClick={() => { haptic(8); setQuiereFin('si') }}><strong>Sí, acepto</strong><small>Que se guarden mis datos financieros</small></button>
+          <button type="button" className={`ob-option ${quiereFin === 'no' ? 'on' : ''}`} aria-pressed={quiereFin === 'no'} onClick={() => yYa(() => setQuiereFin('no'))}><strong>Ahora no</strong></button>
+        </div>
+        {quiereFin === 'si' && (() => {
+          const formas = ([['clave', 'Con contraseña', 'Una solo para Finanzas'], ['google', 'Con Google', 'Confirmas con tu cuenta'], ['nada', 'Sin contraseña', 'Entras directo']] as [FinanzasInicio['proteger'], string, string][]).filter(([v]) => v !== 'google' || hayGoogle())
+          return <>
+            <h2 className="ob-sub">¿Cómo las protegemos?</h2>
+            <div className={`ob-options ${formas.length === 2 ? 'ob-dos' : 'ob-tres'}`}>{formas.map(([v, l, t]) => <button key={v} type="button" className={`ob-option ${proteger === v ? 'on' : ''}`} aria-pressed={proteger === v} onClick={() => { haptic(6); setProteger(v); setAviso('') }}>{v === 'google' && <LogoGoogle size={22} />}<strong>{l}</strong><small>{t}</small></button>)}</div>
+            {proteger === 'clave' && <div className="ob-claves">
+              <input className="text-input" type="password" autoComplete="new-password" value={claveA} onChange={e => { setClaveA(e.target.value); setAviso('') }} placeholder={`Contraseña (mínimo ${MIN_CLAVE})`} />
+              <input className="text-input" type="password" autoComplete="new-password" value={claveB} onChange={e => { setClaveB(e.target.value); setAviso('') }} placeholder="Repítela" />
+            </div>}
+            {proteger === 'google' && <p className="ob-copy">La primera vez que entres a Finanzas te pedimos confirmar con Google.</p>}
+          </>
+        })()}
         {aviso && <p className="ob-aviso" role="alert">{aviso}</p>}
+      </>}
+      {step === 'habitos' && <>
+        <span className="ob-mini"><BroteArt mood="feliz" size={84} /></span>
+        <h1 className="ob-q">Tus hábitos de cada día</h1>
+        <p className="ob-copy">Toca para quitar o agregar.</p>
+        <div className="ob-chicos ob-habitos" role="group" aria-label="Hábitos">
+          {CATALOG.map(h => <button key={h.id} type="button" className={`chip ${picked.includes(h.id) ? 'on' : ''}`} aria-pressed={picked.includes(h.id)} onClick={() => { haptic(6); setCambios(c => ({ ...c, [h.id]: !picked.includes(h.id) })) }}>{h.label}</button>)}
+        </div>
+        <input className="text-input ob-propio" value={custom} onChange={e => setCustom(e.target.value)} maxLength={60} placeholder="¿Alguno propio? Ej. Tocar guitarra" />
       </>}
       {step === 'final' && <>
         <span className="ob-mini"><BroteArt mood="orgulloso" size={60} /></span>
         <h1 className="ob-q">Así queda tu bambú{primero ? `, ${primero}` : ''}</h1>
         <ul className="ob-checklist ob-resumen">{resumen.map(c => <li key={c} className="done"><i aria-hidden="true">✓</i>{c}</li>)}</ul>
-        {!competir && <>
-          <h2 className="ob-sub">Tus hábitos de cada día <small>quita o agrega</small></h2>
-          <div className="ob-chicos" role="group" aria-label="Hábitos">
-            {CATALOG.map(h => <button key={h.id} type="button" className={`chip ${picked.includes(h.id) ? 'on' : ''}`} aria-pressed={picked.includes(h.id)} onClick={() => { haptic(6); setCambios(c => ({ ...c, [h.id]: !picked.includes(h.id) })) }}>{h.label}</button>)}
-          </div>
-          <input className="text-input ob-propio" value={custom} onChange={e => setCustom(e.target.value)} maxLength={60} placeholder="¿Alguno propio? Ej. Tocar guitarra" />
-        </>}
       </>}
     </section>
     <footer className="ob-foot">
