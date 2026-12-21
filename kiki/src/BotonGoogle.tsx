@@ -1,25 +1,37 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { googleProviderEnabled } from '../../src/lib/oauth'
 import { LogoGoogle } from './LogoGoogle'
 
-export function BotonGoogle({ onError }: { onError: (mensaje: string) => void }) {
+const AUTO = 'bambu.irGoogle'
+export function irAGoogleAlVolver(): void { try { sessionStorage.setItem(AUTO, '1') } catch { void 0 } }
+function tocaIrSolo(): boolean { try { const si = sessionStorage.getItem(AUTO) === '1'; sessionStorage.removeItem(AUTO); return si } catch { return false } }
+
+export function useHayGoogle(): boolean {
   const [hay, setHay] = useState(false)
-  const [busy, setBusy] = useState(false)
   useEffect(() => {
     const url = import.meta.env.VITE_SUPABASE_URL?.trim(), key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
-    if (!url || !key || !supabase) return
+    if (!url || !key) return
     const ctl = new AbortController(), t = window.setTimeout(() => ctl.abort(), 8000)
     fetch(`${url.replace(/\/$/, '')}/auth/v1/settings`, { headers: { apikey: key }, signal: ctl.signal })
       .then(r => r.ok ? r.json() : null).then(j => { if (j && googleProviderEnabled(j)) setHay(true) }).catch(() => undefined).finally(() => window.clearTimeout(t))
     return () => { ctl.abort(); window.clearTimeout(t) }
   }, [])
-  if (!hay) return null
+  return hay
+}
+
+export function BotonGoogle({ onError, onToca }: { onError?: (mensaje: string) => void; onToca?: () => void }) {
+  const hay = useHayGoogle()
+  const [busy, setBusy] = useState(false)
+  const solo = useRef(false), irRef = useRef<() => Promise<void>>(async () => undefined)
   async function ir() {
     if (!supabase || busy) return
     setBusy(true)
     const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: new URL('./', document.baseURI).href } })
-    if (error) { setBusy(false); onError('No pudimos abrir Google. Puedes entrar con tu correo y contraseña.') }
+    if (error) { setBusy(false); onError?.('No pudimos abrir Google. Puedes entrar con tu correo y contraseña.') }
   }
-  return <button type="button" className="d-google" disabled={busy} aria-busy={busy} onClick={() => void ir()}><LogoGoogle />{busy ? 'Abriendo Google' : 'Continuar con Google'}</button>
+  irRef.current = ir
+  useEffect(() => { if (hay && !onToca && !solo.current && tocaIrSolo()) { solo.current = true; void irRef.current() } }, [hay, onToca])
+  if (!hay || (!onToca && !supabase)) return null
+  return <button type="button" className="d-google" disabled={busy} aria-busy={busy} onClick={() => onToca ? onToca() : void ir()}><LogoGoogle />{busy ? 'Abriendo Google' : 'Continuar con Google'}</button>
 }

@@ -8,7 +8,7 @@
  */
 export type Muscle = 'pecho' | 'hombros' | 'triceps' | 'espalda' | 'biceps' | 'antebrazo' | 'cuello' | 'core' | 'cuadriceps' | 'gluteos' | 'isquios' | 'pantorrillas' | 'aductores'
 export type Slot = 'empuje' | 'hombro' | 'jalon' | 'jalon_ancho' | 'aduccion' | 'biceps' | 'cuello_flex' | 'cuello_ext' | 'pierna' | 'bisagra' | 'pantorrilla' | 'core' | 'antebrazo_flex' | 'antebrazo_ext' | 'agarre' | 'aductor' | 'nordico'
-export type Equipment = 'nada' | 'pared' | 'silla' | 'paralelas' | 'mochila' | 'libros' | 'toalla' | 'puerta' | 'mesa' | 'barra' | 'palo'
+export type Equipment = 'nada' | 'pared' | 'silla' | 'paralelas' | 'mochila' | 'libros' | 'toalla' | 'puerta' | 'mesa' | 'barra' | 'palo' | 'mancuernas' | 'ligas' | 'discos' | 'maquinas' | 'poleas' | 'remo' | 'cardio'
 
 export type Exercise = {
   id: string; name: string; slot: Slot; level: number; mode: 'reps' | 'seconds'

@@ -10,7 +10,7 @@ import { DuoIcon } from './DuoIcons'
 import { LibrePage } from './Libre'
 import { AventuraCard, AventuraPage } from './Aventura'
 import { ArmarSheet, CambiarSheet, ElegirRutina } from './ArmarRutina'
-import { cambiarEnSemana, minutosDe, quitarDeSemana, recortable, recortar, type Tiempo } from './lib/armar'
+import { cambiarEnSemana, equipoTotal, minutosDe, quitarDeSemana, recortable, recortar, type Tiempo } from './lib/armar'
 import { Progreso } from './Progreso'
 import { RedesPage } from './Candado'
 import { DuelosPage, useDuelosToca } from './Duelos'
@@ -381,7 +381,7 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
   const sheets = <>
     {depEditar && <EditarDeporte act={depEditar} commit={commit} onClose={() => setEditarDep(null)} onMessage={onMessage} />}
     {deporte && <DeporteSheet data={data} commit={commit} onClose={() => setDeporte(false)} onMessage={onMessage} inicial={fijoHoy?.id} />}
-    {armar && <ArmarSheet data={data} reemplaza={!vacia} onClose={() => setArmar(false)} onUsar={(week, r) => { commit(d => ({ ...d, settings: { ...d.settings, equipment: r.equipo, train: { ...planOf(d), week } } })); setArmar(false); setElegir(false); onMessage('Tu rutina está lista. Si un ejercicio no te gusta o no puedes, toca Cambiar.') }} />}
+    {armar && <ArmarSheet data={data} reemplaza={!vacia} onClose={() => setArmar(false)} onUsar={(week, r) => { commit(d => ({ ...d, settings: { ...d.settings, equipment: equipoTotal(r), train: { ...planOf(d), week } } })); setArmar(false); setElegir(false); onMessage('Tu rutina está lista. Si un ejercicio no te gusta o no puedes, toca Cambiar.') }} />}
     {cambiar && <CambiarSheet data={data} nombre={cambiar.name} kind={cambiar.kind} onClose={() => setCambiar(null)} onCambiar={o => { savePlan(cambiarEnSemana(plan, cambiar.name, o)); onMessage(`${cambiar.name} cambió por ${o.name} en todos tus días.`); setCambiar(null) }} onQuitar={() => { savePlan(quitarDeSemana(plan, cambiar.name)); onMessage(`${cambiar.name} ya no está en tu rutina.`); setCambiar(null) }} />}
   </>
   if ((vacia && !manual && !editing) || elegir) return <section className="d-page">

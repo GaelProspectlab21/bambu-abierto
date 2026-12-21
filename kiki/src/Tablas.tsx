@@ -9,7 +9,6 @@ import { MonsterArt } from './Aventura'
 import { Sheet } from './Sheet'
 import { DuoIcon } from './DuoIcons'
 import { alternar, relDe, useSocial } from './useSocial'
-import { mandarPedidos, pedidos } from './lib/pedirLuego'
 
 export type Commit = (update: (d: AppData) => AppData) => void
 const LAST_KEY = (uid: string) => `bambu.tablas.ultimo.${uid}`
@@ -30,12 +29,11 @@ export function usePublicarPerfil(data: AppData, uid: string | undefined) {
     const now = JSON.stringify([t.apodo, t.avatar])
     const before = last ? JSON.stringify([last.p.apodo, last.p.avatar]) : ''
     const urgent = now !== before
-    if (last && pedidos().length) void mandarPedidos(uid)
     if (!urgent && last && Date.now() - last.at < 60000) return
     const timer = window.setTimeout(() => {
       const mine = buildPerfil(data, uid)
       if (!mine || (last && sameStats(last.p, mine))) return
-      publicarPerfil(mine).then(() => { void mandarPedidos(uid); try { localStorage.setItem(LAST_KEY(uid), JSON.stringify({ at: Date.now(), p: mine })) } catch { return } }).catch(() => undefined)
+      publicarPerfil(mine).then(() => { try { localStorage.setItem(LAST_KEY(uid), JSON.stringify({ at: Date.now(), p: mine })) } catch { return } }).catch(() => undefined)
     }, urgent ? 600 : 4000)
     return () => window.clearTimeout(timer)
   }, [data, uid])

@@ -10,15 +10,13 @@ import { LogoGoogle } from './LogoGoogle'
 import { hayGoogle } from './lib/confirmarGoogle'
 import { DEPORTES, deportePorId } from './lib/deportes'
 import { DEPORTES_INICIO, DIAS, METAS, MIS_EJERCICIOS, diasTexto, habitosDe, modulosDe, pasosDe, semanaMia, type Arma, type Meta, type Paso } from './lib/bienvenida'
-import { armarSemana, EQUIPO, NIVELES, type Minutos, type Nivel } from './lib/armar'
+import { armarSemana, EQUIPO_CASA, EQUIPO_GYM, equipoTotal, LUGARES, NIVELES, type Lugar, type Minutos, type Nivel } from './lib/armar'
 import type { Equipment } from './lib/exercises'
 import { WEEK_DAYS } from './lib/rutina'
 import { XP } from './lib/xp'
-import { Ayuda, AYUDA, VisualInicio, textoLibres } from './InicioVisual'
+import { Ayuda, AYUDA, NOMBRE_RAIZ, VisualInicio, textoLibres } from './InicioVisual'
 import { DuoIcon, type DuoIconName } from './DuoIcons'
-import { MONSTERS } from './lib/aventura'
-import { Avatar } from './Tablas'
-import { buscarPersonas, type Hallado } from './lib/buscarAmigos'
+import { BotonGoogle } from './BotonGoogle'
 
 type Linea = [DuoIconName, string]
 
@@ -26,9 +24,9 @@ export type FinanzasInicio = { proteger: 'clave' | 'google' | 'nada'; clave?: Cl
 export type OnboardingResult = {
   name: string; modules: Modules; habits: HabitDef[]; firstVotes: string[]; competir: boolean; age?: number; finanzas?: FinanzasInicio
   wake?: string; deporteFijo?: { id: string; dias: number[] }; garmin?: boolean; garminModo?: 'solas' | 'no'; actividadPrivada?: boolean
-  entreno?: { deadline: string; lock: boolean }; minLibres?: number; sinAmigos?: boolean; tablas?: { apodo: string; avatar: number }; pedir?: string[]; rutina?: { quien: Arma; week: (Routine | null)[]; equipo?: string[] }
+  entreno?: { deadline: string; lock: boolean }; minLibres?: number; sinAmigos?: boolean; rutina?: { quien: Arma; week: (Routine | null)[]; equipo?: string[] }
 }
-type Props = { initialName: string; onComplete: (result: OnboardingResult) => void; nota?: string; onYaTengoCuenta?: () => void; conCuenta?: boolean }
+type Props = { initialName: string; onComplete: (result: OnboardingResult) => void; nota?: string; onYaTengoCuenta?: () => void; conCuenta?: boolean; onCuenta?: (result: OnboardingResult, google: boolean) => void }
 
 const LIBRES_INICIO = [15, 30, 60, 90, 120]
 const CATALOG: { id: string; label: string; mark: string }[] = [
@@ -39,6 +37,7 @@ const CATALOG: { id: string; label: string; mark: string }[] = [
   { id: 'aprender', label: 'Aprender algo nuevo', mark: 'N' },
 ]
 const ESTRELLAS = [[12, 18, 0], [26, 9, 1.1], [41, 22, 2.3], [58, 12, .6], [73, 25, 1.7], [86, 10, 2.9], [92, 30, .3], [18, 34, 2.1], [64, 36, 1.4], [35, 40, 3.2]]
+const ICONO_LUGAR: Record<Lugar, DuoIconName[]> = { casa: ['casa'], gym: ['pesa'], mixto: ['casa', 'pesa'] }
 /** El cielo de la bienvenida: estrellas de noche y, con dia, el amanecer que sale cuando despiertas a Brote. */
 export function Cielo({ dia = false }: { dia?: boolean }) {
   return <div className={`ob-sky ${dia ? 'dawn' : ''}`} aria-hidden="true">{ESTRELLAS.map(([x, y, d], i) => <i key={i} style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${d}s` }} />)}<b className="ob-sun" /></div>
@@ -52,7 +51,7 @@ export function festejarInicio(r: OnboardingResult) {
   }, 600)
 }
 
-export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respuestas se quedan en este teléfono.', onYaTengoCuenta, conCuenta = false }: Props) {
+export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respuestas se quedan en este teléfono.', onYaTengoCuenta, conCuenta = false, onCuenta }: Props) {
   const [step, setStep] = useState<Paso>('wake')
   const [mood, setMood] = useState<Mood>('sueno')
   const [name, setName] = useState(initialName)
@@ -74,27 +73,15 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
   const [libres, setLibres] = useState(60)
   const [trasEntreno, setTrasEntreno] = useState<'si' | 'no' | null>(null)
   const [amigos, setAmigos] = useState<'si' | 'despues' | null>(null)
-  const [apodo, setApodo] = useState(initialName.trim().slice(0, 24))
-  const [avatar, setAvatar] = useState(0)
-  const [busca, setBusca] = useState('')
-  const [hallados, setHallados] = useState<Hallado[] | null>(null)
-  const [pedir, setPedir] = useState<Hallado[]>([])
-  useEffect(() => {
-    const b = busca.trim()
-    if (!conCuenta || b.length < 2) { setHallados(null); return }
-    let vivo = true
-    setHallados(null)
-    const t = window.setTimeout(() => { buscarPersonas(b).then(r => { if (vivo) setHallados(r) }).catch(() => { if (vivo) setHallados([]) }) }, 350)
-    return () => { vivo = false; window.clearTimeout(t) }
-  }, [busca, conCuenta])
-  const resRef = useRef<HTMLDivElement>(null)
-  useEffect(() => { if (hallados) resRef.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' }) }, [hallados, pedir.length])
+  const [sinCuentaAun, setSinCuentaAun] = useState(false)
   const [quiereFin, setQuiereFin] = useState<'si' | 'no' | null>(null)
   const [arma, setArma] = useState<Arma | null>(null)
   const [cuando, setCuando] = useState<'ahora' | 'luego' | null>(null)
   const [misDias, setMisDias] = useState<number[]>([])
   const [misEj, setMisEj] = useState<string[]>([])
   const [equipo, setEquipo] = useState<Equipment[]>(['nada'])
+  const [lugar, setLugar] = useState<Lugar>('casa')
+  const [equipoGym, setEquipoGym] = useState<Equipment[]>(() => EQUIPO_GYM.map(e => e.id))
   const [diasB, setDiasB] = useState(3)
   const [minutos, setMinutos] = useState<Minutos>(30)
   const [nivel, setNivel] = useState<Nivel>('empiezo')
@@ -124,8 +111,11 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
   const edadOk = /^\d{1,2}$/.test(edad) && age >= 8 && age <= 99
   const dep = deportePorId(depId)
   const fijo = !competir && modules.training && arma === 'bambu' && deporte === 'si' && dep && dias.length ? { id: dep.id, dias: [...dias].sort() } : undefined
-  const equipoB: Equipment[] = equipo.includes('nada') ? equipo : ['nada', ...equipo]
-  const semanaB = armarSemana({ equipo: equipoB, dias: diasB, minutos, nivel })
+  const enCasa: Equipment[] = equipo.includes('nada') ? equipo : ['nada', ...equipo]
+  const respB = { equipo: lugar === 'gym' ? equipoGym : enCasa, gym: equipoGym, lugar, dias: diasB, minutos, nivel }
+  const semanaB = armarSemana(respB)
+  const equipoB = equipoTotal(respB)
+  const conPesas = (lugar === 'casa' ? enCasa : lugar === 'gym' ? equipoGym : [...enCasa, ...equipoGym]).some(e => ['mancuernas', 'discos', 'maquinas', 'poleas'].includes(e))
   const conRutina = !competir && metas.includes('fuerte')
   const rutina = conRutina && arma ? { quien: arma, week: arma === 'bambu' ? semanaB : cuando === 'ahora' ? semanaMia(misDias, misEj) : [], ...(arma === 'bambu' ? { equipo: equipoB } : {}) } : undefined
   const primero = name.trim().split(/\s+/)[0] || ''
@@ -158,24 +148,32 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
   function entrar() {
     if (hecho.current) return
     hecho.current = true
-    onComplete({ name: name.trim(), modules, habits: competir ? [] : habits(), firstVotes: [], competir, age: modules.food && edadOk ? age : undefined,
+    onComplete(resultado())
+  }
+  function crearCuenta(google: boolean) {
+    if (hecho.current || !onCuenta) return
+    hecho.current = true
+    haptic(10)
+    onCuenta(resultado(), google)
+  }
+  function resultado(): OnboardingResult {
+    return ({ name: name.trim(), modules, habits: competir ? [] : habits(), firstVotes: [], competir, age: modules.food && edadOk ? age : undefined,
       finanzas: modules.money ? { proteger, ...(proteger === 'clave' && claveFin ? { clave: claveFin } : {}) } : undefined,
       deporteFijo: fijo, rutina,
       entreno: !competir && modules.training ? { deadline: limite, lock: redes === 'si' && trasEntreno === 'si' } : undefined,
       ...(!competir && redes === 'si' ? { minLibres: libres } : {}), ...(sinAmigos ? { sinAmigos: true } : {}),
-      ...(!competir && amigos === 'si' && apodo.trim() ? { tablas: { apodo: apodo.trim().slice(0, 24), avatar }, pedir: pedir.map(h => h.codigo) } : {}),
       ...(modules.training ? { garmin: garmin === 'si', actividadPrivada: quien === 'yo' || sinAmigos, ...(garmin === 'si' && modoG === 'solas' ? { garminModo: modoG } : {}) } : {}) })
   }
   function apretar() {
     clearInterval(firmeT.current)
     haptic(10)
     firmeT.current = setInterval(() => {
-      const n = Math.min(100, firmeN.current + 5)
+      const antes = firmeN.current, n = Math.min(100, antes + 4), k = resumen.length
       firmeN.current = n
       setFirme(n)
-      if (n % 25 === 0) haptic(12)
-      if (n >= 100) { clearInterval(firmeT.current); window.setTimeout(entrar, 300) }
-    }, 80)
+      if (Math.floor(Math.min(1, n / 92) * k) > Math.floor(Math.min(1, antes / 92) * k)) haptic(12)
+      if (n >= 100) { clearInterval(firmeT.current); window.setTimeout(entrar, 1500) }
+    }, 90)
   }
   function soltar() {
     clearInterval(firmeT.current)
@@ -186,14 +184,14 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
   const lineaFin: Linea | '' = !modules.money ? '' : ['dinero', proteger === 'clave' ? 'Finanzas con contraseña' : proteger === 'google' ? 'Finanzas: confirma con Google al entrar' : 'Finanzas lista']
   const lineaGarmin: Linea | '' = garmin !== 'si' ? '' : ['reloj', modoG === 'solas' ? 'Tu Garmin pasa solo a Bambú' : 'Te pregunto antes de registrar lo de tu Garmin']
   const propias = ([
-    !modules.training ? '' : ['pesa', arma === 'bambu' ? `Rutina de Bambú: ${diasB} días de ${minutos} min` : rutina?.week.some(Boolean) ? `Tu rutina: ${diasTexto(misDias)}, ${misEj.length} ${misEj.length === 1 ? 'ejercicio' : 'ejercicios'}` : 'Tu rutina la armas en Entrenar'],
+    !modules.training ? '' : ['pesa', arma === 'bambu' ? `Rutina de Bambú ${lugar === 'casa' ? 'en casa' : lugar === 'gym' ? 'en el gym' : 'mixta'}: ${diasB} días de ${minutos} min` : rutina?.week.some(Boolean) ? `Tu rutina: ${diasTexto(misDias)}, ${misEj.length} ${misEj.length === 1 ? 'ejercicio' : 'ejercicios'}` : 'Tu rutina la armas en Entrenar'],
     fijo && dep ? ['trofeo', `${dep.name} los ${diasTexto(fijo.dias)}`] : '',
     lineaGarmin,
     modules.food && edadOk ? ['plato', `Comida a tu medida para ${age} años`] : '',
     redes !== 'si' ? '' : ['candado', `Redes: ${textoLibres(libres)} libre al día${trasEntreno === 'si' ? `, se cierran a las ${limite} si no entrenas` : ''}`],
     lineaFin,
     ['check', `${habits().length} ${habits().length === 1 ? 'hábito' : 'hábitos'} de cada día`],
-    competir ? '' : ['amigos', amigos === 'si' ? pedir.length ? `Amigos: solicitud a ${pedir.length === 1 ? pedir[0].apodo : `${pedir.length} amigos`}` : `Amigos: eres ${apodo.trim() || 'tú'}` : 'Amigos: para después'],
+    competir ? '' : ['amigos', amigos === 'si' ? 'Amigos: los agregas en la pestaña Amigos' : 'Amigos: para después'],
   ] as (Linea | '')[]).filter((x): x is Linea => !!x)
   const resumen: Linea[] = competir ? ([['trofeo', 'Modo competir: sin racha obligatoria'], ['amigos', 'Tu perfil para la liga: créalo en Amigos'], lineaFin, lineaGarmin] as (Linea | '')[]).filter((x): x is Linea => !!x)
     : [...(propias.length < 3 && metas.length ? [['planta', `${metas.length} ${metas.length === 1 ? 'meta' : 'metas'} en marcha`] as Linea] : []), ...propias]
@@ -217,9 +215,9 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
     {despierto && mood !== 'susto' && <Ayuda texto={AYUDA.wake} titulo="¿Qué es Bambú?" />}
   </main>
 
-  const puedeSeguir = step === 'metas' ? metas.length > 0 || competir : step === 'edad' ? edadOk : step === 'redes' ? redes === 'no' || (redes === 'si' && !!trasEntreno) : step === 'amigos' ? amigos === 'despues' || (amigos === 'si' && !!apodo.trim()) : step === 'rutina' ? arma === 'bambu' || (arma === 'yo' && (cuando === 'luego' || (cuando === 'ahora' && misDias.length > 0 && misEj.length > 0))) : step === 'deporte' ? deporte === 'no' || (deporte === 'si' && !!dep && dias.length > 0) : step === 'reloj' ? garmin === 'no' || (garmin === 'si' && !!modoG && (sinAmigos || !!quien)) : step === 'finanzas' ? !!quiereFin : true
+  const puedeSeguir = step === 'metas' ? metas.length > 0 || competir : step === 'edad' ? edadOk : step === 'redes' ? redes === 'no' || (redes === 'si' && !!trasEntreno) : step === 'amigos' ? amigos === 'despues' || (amigos === 'si' && (conCuenta || !onCuenta || sinCuentaAun)) : step === 'rutina' ? arma === 'bambu' || (arma === 'yo' && (cuando === 'luego' || (cuando === 'ahora' && misDias.length > 0 && misEj.length > 0))) : step === 'deporte' ? deporte === 'no' || (deporte === 'si' && !!dep && dias.length > 0) : step === 'reloj' ? garmin === 'no' || (garmin === 'si' && !!modoG && (sinAmigos || !!quien)) : step === 'finanzas' ? !!quiereFin : true
   const listaDeportes = verTodos ? DEPORTES : DEPORTES_INICIO.flatMap(id => DEPORTES.filter(d => d.id === id))
-  const visual = <VisualInicio paso={step} libres={libres} habitos={habits().map(h => h.label)} raices={resumen.map(([i]) => i)} firme={firme} />
+  const visual = <VisualInicio paso={step} libres={libres} habitos={habits().map(h => h.label)} raices={resumen.map(([i]) => ({ i, n: i === 'trofeo' ? competir ? 'Competir' : dep?.name ?? 'Tu deporte' : NOMBRE_RAIZ[i] ?? '' }))} firme={firme} />
   return <main key="pasos" className="ob ob-fondo con-visual">
     <Cielo dia />
     <header className="ob-top">
@@ -249,24 +247,17 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
         <h1 className="ob-q">¿Quieres usar Bambú con amigos?</h1>
         <p className="ob-copy">Ven cómo van, compiten en la liga y se retan.</p>
         <div className="ob-options ob-dos ob-grande">
-          <button type="button" className={`ob-option ${amigos === 'si' ? 'on' : ''}`} aria-pressed={amigos === 'si'} onClick={() => { haptic(8); setAmigos('si'); if (!apodo.trim()) setApodo(name.trim().slice(0, 24)); bajar() }}><strong>Sí, agregar amigos</strong></button>
+          <button type="button" className={`ob-option ${amigos === 'si' ? 'on' : ''}`} aria-pressed={amigos === 'si'} onClick={() => { haptic(8); setAmigos('si'); bajar() }}><strong>Sí, agregar amigos</strong></button>
           <button type="button" className={`ob-option ${amigos === 'despues' ? 'on' : ''}`} aria-pressed={amigos === 'despues'} onClick={() => yYa(() => setAmigos('despues'))}><strong>Para después</strong></button>
         </div>
         {amigos === 'si' && <div data-revela className="ob-amigos">
-          <label className="d-field">Tu usuario<input className="d-input" maxLength={24} value={apodo} onChange={e => setApodo(e.target.value)} placeholder="Cómo te van a ver" autoCapitalize="none" autoComplete="nickname" /></label>
-          <span className="d-field">Tu monstruo</span>
-          <div className="d-tb-avas">{MONSTERS.map((m, i) => <button key={m.id} type="button" className={avatar === i ? 'on' : ''} aria-pressed={avatar === i} onClick={() => { haptic(6); setAvatar(i) }} aria-label={m.name}><Avatar n={i} size={46} /></button>)}</div>
-          {conCuenta ? <>
-            <label className="d-field">Busca a tus amigos<input className="d-input" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Su usuario o su código" autoCapitalize="none" /></label>
-            <div className="ob-res" ref={resRef}>{busca.trim().length >= 2 && (hallados === null ? <p className="ob-note">Buscando…</p> : hallados.length ? <div className="ob-hallados">{hallados.map(h => {
-              const va = pedir.some(x => x.codigo === h.codigo)
-              return <div className="d-am-row" key={h.codigo}>
-                <div className="d-am-who static"><Avatar n={h.avatar} size={44} /><span><b>{h.apodo}</b><small>{h.codigo}</small></span></div>
-                <button type="button" className={`d-btn small d-follow ${va ? 'white on' : 'blue'}`} aria-pressed={va} onClick={() => { haptic(8); setPedir(xs => va ? xs.filter(x => x.codigo !== h.codigo) : [...xs, h]) }}>{va ? 'Agregado' : 'Agregar'}</button>
-              </div>
-            })}</div> : <p className="ob-note">No encontramos a nadie así. Escribe su usuario completo.</p>)}
-            {pedir.length > 0 && <p className="ob-note">Al terminar les llega tu solicitud. Compiten cuando te acepten.</p>}</div>
-          </> : <p className="ob-note">Para buscar a tus amigos necesitas una cuenta. La creas cuando quieras en Ajustes.</p>}
+          {conCuenta || !onCuenta ? <p className="ob-amigos-luego"><DuoIcon name="amigos" size={34} /><span>Tu usuario y tu monstruo los eliges después en la pestaña Amigos.</span></p> : <>
+            <p className="ob-amigos-luego"><DuoIcon name="amigos" size={34} /><span>Para competir necesitas una cuenta. Créala en un momento.</span></p>
+            <BotonGoogle onToca={() => crearCuenta(true)} />
+            <button type="button" className="d-btn green wide" onClick={() => crearCuenta(false)}>Con mi correo</button>
+            <button type="button" className={`ob-sin-cuenta ${sinCuentaAun ? 'on' : ''}`} aria-pressed={sinCuentaAun} onClick={() => { haptic(6); setSinCuentaAun(true); bajar() }}>Para después, sin cuenta</button>
+            {sinCuentaAun && <p className="ob-note">Va. La creas cuando quieras en Ajustes.</p>}
+          </>}
         </div>}
         <p className="ob-note">Lo cambias cuando quieras en Ajustes.</p>
       </>}
@@ -321,10 +312,23 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
         <span className="ob-mini"><BroteArt mood="feliz" size={84} /></span>
         <h1 className="ob-q">Bambú te la arma</h1>
         <p className="ob-copy">Contesta y abajo ves cómo queda tu semana.</p>
-        <h2 className="ob-sub">¿Qué tienes para entrenar?</h2>
-        <div className="ob-chicos" role="group" aria-label="Equipo">
-          {EQUIPO.map(e => <button key={e.id} type="button" className={`chip ${equipo.includes(e.id) ? 'on' : ''}`} aria-pressed={equipo.includes(e.id)} onClick={() => { haptic(6); setEquipo(x => x.includes(e.id) ? x.filter(y => y !== e.id) : [...x, e.id]) }}>{e.label}</button>)}
+        <h2 className="ob-sub">¿Dónde entrenas?</h2>
+        <div className="ob-options ob-tres ob-lugar" role="group" aria-label="Dónde entrenas">
+          {LUGARES.map(l => <button key={l.id} type="button" className={`ob-option ${lugar === l.id ? 'on' : ''}`} aria-pressed={lugar === l.id} onClick={() => { haptic(8); setLugar(l.id) }}><span className="ob-lugar-ic">{ICONO_LUGAR[l.id].map(i => <DuoIcon key={i} name={i} size={30} />)}</span><strong>{l.label}</strong></button>)}
         </div>
+        {lugar !== 'gym' && <>
+          <h2 className="ob-sub">¿Qué tienes en casa?</h2>
+          <div className="ob-chicos" role="group" aria-label="Equipo en casa">
+            {EQUIPO_CASA.map(e => <button key={e.id} type="button" className={`chip ${equipo.includes(e.id) ? 'on' : ''}`} aria-pressed={equipo.includes(e.id)} onClick={() => { haptic(6); setEquipo(x => x.includes(e.id) ? x.filter(y => y !== e.id) : [...x, e.id]) }}>{e.label}</button>)}
+          </div>
+        </>}
+        {lugar !== 'casa' && <>
+          <h2 className="ob-sub">¿Qué hay en tu gym?</h2>
+          <div className="ob-chicos" role="group" aria-label="Equipo del gym">
+            {EQUIPO_GYM.map(e => <button key={e.id} type="button" className={`chip ${equipoGym.includes(e.id) ? 'on' : ''}`} aria-pressed={equipoGym.includes(e.id)} onClick={() => { haptic(6); setEquipoGym(x => x.includes(e.id) ? x.filter(y => y !== e.id) : [...x, e.id]) }}>{e.label}</button>)}
+          </div>
+        </>}
+        {lugar === 'mixto' && <p className="ob-note">Bambú alterna: un día en el gym y otro en casa.</p>}
         <h2 className="ob-sub">¿Cuántos días a la semana?</h2>
         <div className="ob-chicos" role="group" aria-label="Días a la semana">
           {[2, 3, 4, 5, 6].map(n => <button key={n} type="button" className={`chip ${diasB === n ? 'on' : ''}`} aria-pressed={diasB === n} onClick={() => { haptic(6); setDiasB(n) }}>{n} días</button>)}
@@ -338,7 +342,8 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
           {NIVELES.map(n => <button key={n.id} type="button" className={`chip ${nivel === n.id ? 'on' : ''}`} aria-pressed={nivel === n.id} onClick={() => { haptic(6); setNivel(n.id) }}>{n.label}</button>)}
         </div>
         <h2 className="ob-sub">Así queda tu semana</h2>
-        <ul className="ob-semana-lista">{semanaB.map((rt, i) => rt && <li key={i}><b>{WEEK_DAYS[i]}</b><span>{rt.title}</span><small>{rt.items.length} ejercicios, {rt.rounds} vueltas</small></li>)}</ul>
+        <ul className="ob-semana-lista">{semanaB.map((rt, i) => rt && <li key={i}><b>{WEEK_DAYS[i]}</b><span>{rt.title}</span><small>{rt.items.filter(x => !x.when).slice(0, 3).map(x => x.name).join(', ')}{rt.items.filter(x => !x.when).length > 3 ? ` y ${rt.items.filter(x => !x.when).length - 3} más` : ''}. {rt.rounds} vueltas en circuito.</small></li>)}</ul>
+        {conPesas && <p className="ob-note">Con pesas: usa un peso que te deje 2 o 3 repeticiones de sobra.</p>}
       </>}
       {step === 'reloj' && <>
         <span className="ob-mini"><BroteArt mood="animo" size={84} /></span>

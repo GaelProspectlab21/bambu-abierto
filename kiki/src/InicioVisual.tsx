@@ -33,7 +33,6 @@ export function Ayuda({ texto, titulo = 'Más detalles' }: { texto?: string; tit
 const ESCENA: Partial<Record<Paso, string>> = { metas: 'como', rutina: 'entrena', armar: 'entrena', deporte: 'entrena', reloj: 'garmin', edad: 'comida', redes: 'redes', finanzas: 'finanzas', amigos: 'amigos' }
 const COMPU = '(min-width: 1000px)'
 const vars = (o: Record<string, number | string>) => Object.fromEntries(Object.entries(o).map(([k, x]) => [`--${k}`, x])) as CSSProperties
-const LOGO = `${import.meta.env.BASE_URL}escenas/logo/`
 
 function useCompu() {
   const [si, setSi] = useState(() => typeof matchMedia === 'function' && matchMedia(COMPU).matches)
@@ -45,7 +44,7 @@ function useCompu() {
   return si
 }
 
-type Datos = { paso: Paso; libres: number; habitos: string[]; raices: DuoIconName[]; firme: number }
+type Datos = { paso: Paso; libres: number; habitos: string[]; raices: Raiz[]; firme: number }
 type Dice = { dice: string; paso: number; pasos: number }
 type Motor = { elige: (h: string) => void; quita: () => void }
 
@@ -118,16 +117,19 @@ function HabitosHoy({ habitos }: { habitos: string[] }) {
 const suave = (t: number) => t * t * (3 - 2 * t)
 const lim = (x: number) => Math.min(1, Math.max(0, x))
 
-function Plantar({ raices, firme }: { raices: DuoIconName[]; firme: number }) {
+export type Raiz = { i: DuoIconName; n: string }
+export const NOMBRE_RAIZ: Partial<Record<DuoIconName, string>> = { pesa: 'Ejercicio', trofeo: 'Tu deporte', reloj: 'Garmin', plato: 'Comida', candado: 'Redes', dinero: 'Dinero', check: 'Hábitos', amigos: 'Amigos', planta: 'Tus metas' }
+
+function Plantar({ raices, firme }: { raices: Raiz[]; firme: number }) {
   const n = raices.length
-  const puntas = useMemo(() => raices.map((_, i) => {
-    const t = n === 1 ? .5 : .06 + .88 * i / (n - 1), x = 300 - 236 * Math.cos(Math.PI * t), y = 566 + 268 * Math.sin(Math.PI * t)
+  const puntas = useMemo(() => raices.map((_, k) => {
+    const t = n === 1 ? .5 : .08 + .84 * k / (n - 1), f = n > 5 && k % 2 ? .62 : 1, x = 300 - 232 * f * Math.cos(Math.PI * t), y = 566 + 262 * f * Math.sin(Math.PI * t)
     const my = 560 + (y - 560) * .45, lado = x < 300 ? -1 : 1
-    return { x, y, d: `M300 562C${300 + lado * 8} ${my} ${x - lado * 40} ${560 + (y - 560) * .62} ${x} ${y}`, r: `M${300 + (x - 300) * .42} ${my + 18}q${lado * 34} 10 ${lado * 46} 52` }
+    return { x, y, d: `M300 562C${300 + lado * 8} ${my} ${x - lado * 40} ${560 + (y - 560) * .62} ${x} ${y}`, r: `M${300 + (x - 300) * .42} ${my + 18}q${lado * 34} 10 ${lado * 46} 52`, r2: `M${300 + (x - 300) * .72} ${560 + (y - 560) * .74}q${-lado * 30} 14 ${-lado * 34} 50` }
   }), [raices, n])
-  const hojas = useMemo(() => Array.from({ length: 22 }, (_, i) => ({ a: -Math.PI * (.08 + .84 * ((i * 37) % 22) / 21), f: 120 + (i * 53) % 150, g: (i * 97) % 360, s: .6 + ((i * 29) % 10) / 12 })), [])
+  const chispas = useMemo(() => Array.from({ length: 20 }, (_, k) => { const a = -Math.PI * (.06 + .88 * ((k * 37) % 20) / 19), f = 150 + (k * 53) % 170; return { x: `${(Math.cos(a) * f).toFixed(0)}px`, y: `${(Math.sin(a) * f).toFixed(0)}px`, s: (.6 + ((k * 29) % 10) / 12).toFixed(2), k } }), [])
   const g = suave(lim(firme / 100)), listo = firme >= 100, crece = firme > 0
-  const brote = (h: number) => `scale(${lim((g - h) / (1 - h)).toFixed(3)})`
+  const ps = raices.map((_, k) => lim(lim(firme / 92) * n - k)), fuera = ps.filter(p => p >= 1).length
   return <figure className={`ob-visual pl-figura ${crece ? 'crece' : ''} ${listo ? 'listo' : ''}`} aria-hidden="true" style={vars({ g: g.toFixed(3) })}>
     <div className="pl-escena">
       <svg viewBox="0 0 600 900">
@@ -137,39 +139,31 @@ function Plantar({ raices, firme }: { raices: DuoIconName[]; firme: number }) {
           <linearGradient id="pl-tierra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#4a2f1c" /><stop offset="1" stopColor="#1c110a" /></linearGradient>
           <radialGradient id="pl-brillo"><stop offset="0" stopColor="#fff6c2" /><stop offset=".4" stopColor="#ffc800" /><stop offset="1" stopColor="#ffc800" stopOpacity="0" /></radialGradient>
           <radialGradient id="pl-luz"><stop offset="0" stopColor="#7dffa8" stopOpacity=".9" /><stop offset="1" stopColor="#7dffa8" stopOpacity="0" /></radialGradient>
-          <clipPath id="pl-arriba"><rect width="600" height="524" /></clipPath>
         </defs>
         <rect width="600" height="524" fill="url(#pl-noche)" />
         <rect className="pl-cielo-dia" width="600" height="524" fill="url(#pl-dia)" />
-        <g className="pl-estrellas">{ESTRELLAS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i % 3 ? 2 : 3} style={vars({ i })} />)}</g>
-        <g className="pl-sol"><circle cx="440" cy="300" r="170" fill="url(#pl-brillo)" /><circle cx="440" cy="300" r="64" fill="#ffc800" /></g>
-        <g transform="translate(-120 360) scale(.525)">{LOMAS.slice(0, 2).map((dd, i) => <path key={i} d={dd} className={`am-loma am-loma-${i}`} />)}</g>
-        <g clipPath="url(#pl-arriba)">
-          <g transform="translate(133 85) scale(.55)">
-            <g className="pl-sube">
-              <g className="pl-planta">
-                <image className="pl-cola" href={`${LOGO}cola.webp`} x="8" y="290" width="178" height="201" />
-                <image href={`${LOGO}cana.webp`} x="116" y="159" width="371" height="650" />
-                <g className="pl-abre-izq" style={{ transform: brote(.55) }}><image className="pl-mece-izq" href={`${LOGO}hoja-izq.webp`} x="82" y="94" width="170" height="106" /></g>
-                <g className="pl-abre-der" style={{ transform: brote(.68) }}><image className="pl-mece-der" href={`${LOGO}hoja-der.webp`} x="232" y="7" width="155" height="184" /></g>
-              </g>
-            </g>
-          </g>
-        </g>
+        <g className="pl-estrellas">{ESTRELLAS.map(([x, y], k) => <circle key={k} cx={x} cy={y} r={k % 3 ? 2 : 3} style={vars({ i: k })} />)}</g>
+        <g className="pl-sol"><circle cx="470" cy="330" r="170" fill="url(#pl-brillo)" /><circle cx="470" cy="330" r="60" fill="#ffc800" /></g>
+        <g transform="translate(-120 360) scale(.525)">{LOMAS.slice(0, 2).map((dd, k) => <path key={k} d={dd} className={`am-loma am-loma-${k}`} />)}</g>
         <rect y="516" width="600" height="384" fill="url(#pl-tierra)" />
         <path className="pl-estrato" d="M0 640q150-18 300 0t300 0M0 760q150 16 300 0t300 0" />
-        <g className="pl-piedras">{[[90, 600, 14, 8], [470, 620, 18, 10], [200, 820, 16, 9], [520, 790, 12, 7], [380, 870, 20, 10]].map(([x, y, rx, ry], i) => <ellipse key={i} cx={x} cy={y} rx={rx} ry={ry} />)}</g>
+        <g className="pl-piedras">{[[90, 600, 14, 8], [470, 620, 18, 10], [200, 820, 16, 9], [520, 790, 12, 7], [380, 870, 20, 10]].map(([x, y, rx, ry], k) => <ellipse key={k} cx={x} cy={y} rx={rx} ry={ry} />)}</g>
         <path className="pl-pasto" d="M0 524h600v-10c-20 0-24-14-32-14s-10 12-26 12-18-16-30-16-14 14-28 14-16-12-26-12-14 14-30 14-18-18-28-18-12 16-28 16-16-12-28-12-12 14-26 14-18-16-30-16-12 14-28 14-14-12-26-12-14 14-30 14-16-18-28-18-14 16-28 16-16-12-28-12-12 14-28 14-16-14-28-14-14 14-30 14-16-12-26-12-12 12-28 12z" />
-        <ellipse className="pl-luz" cx="300" cy="556" rx="120" ry="44" fill="url(#pl-luz)" />
-        <g className="pl-tierrita">{[-46, -30, -14, 14, 30, 46].map((dx, i) => <circle key={i} cx={300 + dx} cy="520" r={i % 2 ? 5 : 7} style={vars({ i })} />)}</g>
-        {puntas.map((p, i) => <g key={i} className="pl-raiz" style={vars({ i })}>
-          <path pathLength={1} d={p.d} /><path pathLength={1} d={p.r} className="pl-pelo" /><path pathLength={1} d={p.d} className="pl-savia" />
-        </g>)}
+        <ellipse className="pl-luz" cx="300" cy="556" rx="130" ry="50" fill="url(#pl-luz)" />
+        <g className="pl-tierrita">{[-46, -30, -14, 14, 30, 46].map((dx, k) => <circle key={k} cx={300 + dx} cy="520" r={k % 2 ? 5 : 7} style={vars({ i: k })} />)}</g>
+        {puntas.map((p, k) => { const v = ps[k], pelo = lim(v * 2.2 - 1.2); return <g key={k} className={`pl-raiz ${v >= 1 ? 'sale' : ''}`}>
+          <path pathLength={1} d={p.d} className="pl-sombra" style={{ strokeDashoffset: 1 - v }} />
+          <path pathLength={1} d={p.d} style={{ strokeDashoffset: 1 - v }} />
+          <path pathLength={1} d={p.r} className="pl-pelo" style={{ strokeDashoffset: 1 - pelo }} />
+          <path pathLength={1} d={p.r2} className="pl-pelo" style={{ strokeDashoffset: 1 - pelo }} />
+          <path pathLength={1} d={p.d} className="pl-savia" />
+        </g> })}
         <g className="pl-semilla"><ellipse cx="300" cy="556" rx="22" ry="15" /><path d="M287 552q13-9 26 0" /></g>
       </svg>
-      {puntas.map((p, i) => <span key={i} className="pl-bulbo" style={{ ...vars({ i }), left: `${p.x / 6}%`, top: `${p.y / 9}%` }}><DuoIcon name={raices[i]} size={30} /></span>)}
-      {listo && <div className="pl-hojas">{hojas.map((h, i) => <i key={i} style={vars({ x: `${Math.cos(h.a) * h.f}px`, y: `${Math.sin(h.a) * h.f}px`, g: `${h.g}deg`, s: h.s, i })} />)}</div>}
+      <div className="pl-cuenta" key={listo ? 'listo' : fuera}>{listo ? <><b>¡Firme!</b><span>Ya echaste raíz</span></> : crece && fuera ? <><b>{fuera} de {n}</b><span>{raices[fuera - 1].n}</span></> : <><b>{n}</b><span>{n === 1 ? 'raíz por salir' : 'raíces por salir'}</span></>}</div>
+      {puntas.map((p, k) => <span key={k} className={`pl-bulbo ${ps[k] >= 1 ? 'sale' : ''}`} style={{ ...vars({ k }), left: `${p.x / 6}%`, top: `${p.y / 9}%` }}><DuoIcon name={raices[k].i} size={28} /><small>{raices[k].n}</small></span>)}
+      {listo && <div className="pl-chispas">{chispas.map(c => <i key={c.k} style={vars(c)} />)}</div>}
     </div>
-    <figcaption>{listo ? '¡Firme! Ya echaste raíz.' : crece ? 'Sigue, ya va saliendo.' : 'Estas son tus raíces: lo que elegiste.'}</figcaption>
+    <figcaption>{listo ? '¡Firme! Así se ve lo que vas a cuidar.' : crece ? 'Sigue presionando: salen una por una.' : 'Mantén presionado y van saliendo tus raíces.'}</figcaption>
   </figure>
 }

@@ -4,7 +4,8 @@ import { roundsOf } from './rutina'
 
 export type Nivel = 'empiezo' | 'entreno' | 'avanzado'
 export type Minutos = 15 | 30 | 45
-export type Respuestas = { equipo: Equipment[]; dias: number; minutos: Minutos; nivel: Nivel }
+export type Lugar = 'casa' | 'gym' | 'mixto'
+export type Respuestas = { equipo: Equipment[]; dias: number; minutos: Minutos; nivel: Nivel; lugar?: Lugar; gym?: Equipment[] }
 type Hueco = 'empuje' | 'hombro' | 'jalon' | 'dominada' | 'fondo' | 'biceps' | 'pierna' | 'bisagra' | 'pantorrilla' | 'core'
 export type Opcion = { name: string; hueco: Hueco; level: number; kind: 'reps' | 'seconds'; range: [number, number]; equipo: Equipment[] }
 
@@ -19,16 +20,66 @@ const EXTRA: Opcion[] = [
   { name: 'Elevaciones de piernas colgado', hueco: 'core', level: 5, kind: 'reps', range: [5, 12], equipo: ['barra'] },
   { name: 'Wall sit', hueco: 'pierna', level: 0.5, kind: 'seconds', range: [20, 60], equipo: ['pared'] },
 ]
+const pesa = (name: string, hueco: Hueco, level: number, equipo: Equipment, range: [number, number] = [10, 12]): Opcion => ({ name, hueco, level, kind: 'reps', range, equipo: [equipo] })
+const PESAS: Opcion[] = [
+  pesa('Press de pecho en máquina', 'empuje', 1, 'maquinas'),
+  pesa('Press de pecho con mancuernas', 'empuje', 2, 'mancuernas'),
+  pesa('Press de banca con barra', 'empuje', 3, 'discos', [8, 10]),
+  pesa('Press de hombro en máquina', 'hombro', 1, 'maquinas'),
+  pesa('Press de hombro con mancuernas', 'hombro', 2, 'mancuernas'),
+  pesa('Elevaciones laterales con mancuernas', 'hombro', 2.2, 'mancuernas', [12, 15]),
+  pesa('Press militar con barra', 'hombro', 3, 'discos', [8, 10]),
+  pesa('Remo con liga', 'jalon', 0.8, 'ligas', [12, 15]),
+  pesa('Remo sentado en polea', 'jalon', 1, 'poleas'),
+  pesa('Remo con mancuernas', 'jalon', 2, 'mancuernas'),
+  pesa('Remo con barra', 'jalon', 3, 'discos', [8, 10]),
+  pesa('Jalón al pecho en polea', 'dominada', 0.4, 'poleas'),
+  pesa('Dominadas asistidas en máquina', 'dominada', 1.6, 'maquinas', [6, 10]),
+  pesa('Extensión de tríceps en polea', 'fondo', 0.8, 'poleas', [12, 15]),
+  pesa('Extensión de tríceps con mancuerna', 'fondo', 1.8, 'mancuernas', [12, 15]),
+  pesa('Curl con liga', 'biceps', 0.8, 'ligas', [12, 15]),
+  pesa('Curl en polea', 'biceps', 1, 'poleas', [12, 15]),
+  pesa('Curl con mancuernas', 'biceps', 2, 'mancuernas'),
+  pesa('Curl con barra', 'biceps', 3, 'discos'),
+  pesa('Prensa de pierna', 'pierna', 1, 'maquinas'),
+  pesa('Sentadilla goblet', 'pierna', 2, 'mancuernas'),
+  pesa('Desplantes con mancuernas', 'pierna', 2.5, 'mancuernas'),
+  pesa('Sentadilla con barra', 'pierna', 3, 'discos', [8, 10]),
+  pesa('Curl femoral en máquina', 'bisagra', 1, 'maquinas'),
+  pesa('Peso muerto rumano con mancuernas', 'bisagra', 2, 'mancuernas'),
+  pesa('Peso muerto rumano con barra', 'bisagra', 3, 'discos', [8, 10]),
+  pesa('Hip thrust con barra', 'bisagra', 3.2, 'discos'),
+  pesa('Pantorrilla en máquina', 'pantorrilla', 1, 'maquinas', [12, 15]),
+  pesa('Elevación de talones con mancuernas', 'pantorrilla', 2, 'mancuernas', [12, 15]),
+  pesa('Crunch en polea', 'core', 3, 'poleas', [12, 15]),
+]
 export const OPCIONES: Opcion[] = [
   ...EXERCISES.flatMap(e => { const h = DE_GAEL[e.slot]; return h ? [{ name: e.name, hueco: h, level: e.level, kind: e.mode, range: e.range, equipo: e.equipment }] : [] }),
   ...EXTRA,
+  ...PESAS,
 ]
 
-export const EQUIPO: { id: Equipment; label: string }[] = [
-  { id: 'nada', label: 'Solo el piso' }, { id: 'pared', label: 'Pared' }, { id: 'silla', label: 'Silla o banco' }, { id: 'mesa', label: 'Mesa firme' },
-  { id: 'barra', label: 'Barra de dominadas' }, { id: 'paralelas', label: 'Paralelas' }, { id: 'mochila', label: 'Mochila con peso' },
-  { id: 'toalla', label: 'Toalla' }, { id: 'libros', label: 'Libros' },
+export const EQUIPO_CASA: { id: Equipment; label: string }[] = [
+  { id: 'nada', label: 'Solo el piso' }, { id: 'mancuernas', label: 'Pesas o mancuernas' }, { id: 'barra', label: 'Barra de dominadas' }, { id: 'ligas', label: 'Ligas' },
+  { id: 'silla', label: 'Silla o banco' }, { id: 'paralelas', label: 'Paralelas' }, { id: 'remo', label: 'Máquina de remo' }, { id: 'cardio', label: 'Caminadora o bici' },
+  { id: 'pared', label: 'Pared' }, { id: 'mesa', label: 'Mesa firme' }, { id: 'mochila', label: 'Mochila con peso' }, { id: 'toalla', label: 'Toalla' }, { id: 'libros', label: 'Libros' },
 ]
+export const EQUIPO_GYM: { id: Equipment; label: string }[] = [
+  { id: 'discos', label: 'Barra con discos' }, { id: 'mancuernas', label: 'Mancuernas' }, { id: 'maquinas', label: 'Máquinas' }, { id: 'poleas', label: 'Poleas' },
+  { id: 'barra', label: 'Barra de dominadas' }, { id: 'paralelas', label: 'Paralelas' }, { id: 'remo', label: 'Máquina de remo' }, { id: 'cardio', label: 'Caminadora o bici' },
+]
+export const EQUIPO = [...EQUIPO_CASA, ...EQUIPO_GYM.filter(g => !EQUIPO_CASA.some(c => c.id === g.id))]
+export const LUGARES: { id: Lugar; label: string }[] = [{ id: 'casa', label: 'En casa' }, { id: 'gym', label: 'En el gym' }, { id: 'mixto', label: 'Mixto' }]
+const DE_GYM = new Set<Equipment>(['discos', 'maquinas', 'poleas'])
+export function equipoTotal(r: Pick<Respuestas, 'equipo' | 'gym' | 'lugar'>): Equipment[] {
+  return [...new Set<Equipment>(['nada', ...r.equipo, ...(r.lugar === 'mixto' ? r.gym ?? [] : [])])]
+}
+export function separarEquipo(guardado: Equipment[]): { lugar: Lugar; casa: Equipment[]; gym: Equipment[] } {
+  const enGym = guardado.some(e => DE_GYM.has(e)), enCasa = guardado.some(e => !EQUIPO_GYM.some(g => g.id === e) && e !== 'nada')
+  const gym = guardado.filter(e => EQUIPO_GYM.some(g => g.id === e)), casa = guardado.filter(e => EQUIPO_CASA.some(c => c.id === e))
+  const lugar: Lugar = enGym ? enCasa ? 'mixto' : 'gym' : 'casa'
+  return { lugar, casa: lugar !== 'gym' && casa.length ? casa : ['nada'], gym: enGym ? gym : EQUIPO_GYM.map(g => g.id) }
+}
 export const NIVELES: { id: Nivel; label: string }[] = [{ id: 'empiezo', label: 'Empiezo' }, { id: 'entreno', label: 'Ya entreno' }, { id: 'avanzado', label: 'Avanzado' }]
 
 type Tipo = 'torso' | 'pierna' | 'completo'
@@ -55,8 +106,12 @@ function meta(o: Opcion, nivel: Nivel): number {
   const [lo, hi] = o.range
   return Math.round(lo + (hi - lo) * PUNTO[nivel] * 0.6)
 }
+const CARGA: Equipment[] = ['discos', 'mancuernas', 'maquinas', 'poleas']
+const CON_PESO: Hueco[] = ['empuje', 'hombro', 'jalon', 'biceps', 'pierna', 'bisagra', 'pantorrilla']
 function elegir(hueco: Hueco, r: Respuestas, usados: Set<string>, otra: boolean): Opcion | null {
-  const lista = escalera(hueco, r.equipo).filter(o => !usados.has(o.name))
+  const todas = escalera(hueco, r.equipo).filter(o => !usados.has(o.name))
+  const pesas = CON_PESO.includes(hueco) ? todas.filter(o => o.equipo.some(e => CARGA.includes(e))) : []
+  const lista = pesas.length ? pesas : todas
   if (!lista.length) return null
   const i = Math.round((lista.length - 1) * PUNTO[r.nivel])
   return lista[otra && lista.length > 1 ? (i > 0 ? i - 1 : i + 1) : i]
@@ -66,19 +121,26 @@ export function armarSemana(r: Respuestas): (Routine | null)[] {
   const dias = Math.max(2, Math.min(6, Math.round(r.dias)))
   const { ejercicios, rondas } = POR_TIEMPO[r.minutos]
   const vistos: Record<Tipo, number> = { torso: 0, pierna: 0, completo: 0 }
+  let sesion = 0
   return SEMANA[dias].map((tipo, d) => {
     if (!tipo) return null
     const otra = vistos[tipo]++ % 2 === 1
+    const gym = r.lugar === 'gym' || (r.lugar === 'mixto' && sesion % 2 === 0)
+    sesion++
+    const equipo = [...new Set<Equipment>(['nada', ...(r.lugar === 'mixto' && gym ? r.gym ?? [] : r.equipo)])]
     const usados = new Set<string>()
     const items: RoutineItem[] = []
     for (const hueco of SESION[tipo].huecos) {
       if (items.length >= ejercicios) break
-      const o = elegir(hueco, r, usados, otra)
+      const o = elegir(hueco, { ...r, equipo }, usados, otra)
       if (!o) continue
       usados.add(o.name)
       items.push({ id: `b${d}-${items.length}`, name: o.name, kind: o.kind, target: meta(o, r.nivel) })
     }
-    return items.length ? { title: SESION[tipo].title, rounds: rondas, items } : null
+    if (!items.length) return null
+    const calienta = r.minutos >= 30 ? equipo.includes('remo') ? 'Calentamiento: 5 min de remo' : equipo.includes('cardio') ? 'Calentamiento: 5 min de caminadora o bici' : '' : ''
+    const antes: RoutineItem[] = calienta ? [{ id: `b${d}-c`, name: calienta, kind: 'free', target: 0, when: 'before', rounds: 1 }] : []
+    return { title: r.lugar === 'mixto' ? `${SESION[tipo].title} ${gym ? 'en el gym' : 'en casa'}` : SESION[tipo].title, rounds: rondas, items: [...antes, ...items] }
   })
 }
 
@@ -91,6 +153,11 @@ type Familia = 'jalonV' | 'jalonH' | 'empujeH' | 'empujeV' | 'fondo' | 'rodilla'
 const VALOR: [RegExp, number, Familia][] = [
   [/estiramiento|practica de|correr|caminar|bici|movilidad|calentamiento/, 0, 'otro'],
   [/colgarse|superman|compresion|talon|pantorrilla|antebrazo|muneca|cuello|negativas de handstand|despegar pies|toque de hombros|agarre/, 1, 'otro'],
+  [/press de (banca|pecho)/, 9, 'empujeH'],
+  [/press (militar|de hombro)/, 8, 'empujeV'],
+  [/jal[oó]n al pecho/, 9, 'jalonV'],
+  [/prensa de pierna/, 8, 'rodilla'],
+  [/curl femoral|hip thrust/, 7, 'cadera'],
   [/curl|bicep/, 5, 'biceps'],
   [/muscle up/, 7, 'muscleup'],
   [/australiana|remo/, 9, 'jalonH'],
