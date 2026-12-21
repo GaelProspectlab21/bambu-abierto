@@ -1,10 +1,12 @@
-import { alCambiarVersion, anotarSeccion } from '../../src/lib/cual'
+import { alCambiarVersion, anotarSeccion, elegida } from '../../src/lib/cual'
 import { localStorage } from './lib/almacen'
 import { borrarLaOtra } from '../../src/lib/otraCopia'
 import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AuthScreen } from './AuthScreen'
 import { AudioMiniPlayer } from './BinauralAudio'
-import { Onboarding } from './Onboarding'
+import { festejarInicio, Onboarding } from './Onboarding'
+import { ElegirVersion } from '../../src/CambiarVersion'
+import { aplicarInicio, anotarCuenta, borrarInicio, guardarInicio, leerInicio, yaTuvoCuenta } from './lib/inicio'
 import type { Section } from './secciones'
 import { freshReading } from './lib/sesionLectura'
 import { HoyLista } from './HoyLista'
@@ -15,7 +17,6 @@ import { activeHabits, dateKey, EMPTY_DATA, modulesOf, type AppData } from './li
 import { bedAction, nfcServerAction, trainingAction } from './lib/nfcActions'
 import { PaseAbierto } from './PaseAbierto'
 import { clockOf } from './lib/rutina'
-import { semanaVacia } from './lib/armar'
 import { applyRecords, diffRecords, toRecords, type RecordRow } from './lib/records'
 import { SyncEngine, type SyncStatus } from './lib/sync'
 import { ajustesVistos, cuenta, cuentaActiva as cloudConfigured, remoto, reportarFallo, type Sesion } from './lib/nube'
@@ -292,6 +293,15 @@ export default function App() {
   }, [replace])
 
   const userId = session?.uid
+  const [elegir, setElegir] = useState(() => !elegida())
+  const [entrar, setEntrar] = useState(yaTuvoCuenta)
+  const [pendiente, setPendiente] = useState(leerInicio)
+  useEffect(() => { if (userId) anotarCuenta() }, [userId])
+  useEffect(() => {
+    if (!pendiente || !ready || (cloudConfigured && !cloudReady)) return
+    if (!data.profile.onboardingComplete) { commit(d => aplicarInicio(d, pendiente, dateKey())); festejarInicio(pendiente) }
+    borrarInicio(); setPendiente(null)
+  }, [pendiente, ready, cloudReady, data.profile.onboardingComplete, commit])
   usePublicarPerfil(data, cloudConfigured && cloudReady ? userId : undefined)
   usePublicarEstado(data, cloudConfigured && cloudReady ? userId : undefined)
   useReloj(data, cloudConfigured && cloudReady ? userId : undefined, commit, message)
@@ -537,13 +547,14 @@ export default function App() {
   if (loadFailed) return <ProblemScreen tone="error" title="No pudimos abrir tus datos." text="No los vamos a reemplazar por una lista vacía. Siguen guardados en este teléfono."><button className="primary-button" onClick={() => window.location.reload()}>Intentar otra vez</button></ProblemScreen>
   if (!ready || (cloudConfigured && !authReady)) return <LoadingScreen text="Abriendo tu espacio." />
   if (quick && parseNfc(quick)?.tag === 'pause') return <PauseQuick search={quick} local={data} />
-  if (cloudConfigured && !session) return <AuthScreen />
+  if (elegir && !session && !data.profile.onboardingComplete && !pendiente) return <ElegirVersion onListo={ya => { setElegir(false); setEntrar(ya) }} />
+  if (cloudConfigured && !session) return pendiente ? <AuthScreen inicio nombre={pendiente.name} />
+    : entrar ? <AuthScreen onVolver={() => setEntrar(false)} />
+    : <Onboarding initialName="" nota="Gratis. Al final lo guardas en tu cuenta." onYaTengoCuenta={() => setEntrar(true)} onComplete={r => { guardarInicio(r); setPendiente(r) }} />
   if (cloudConfigured && !cloudReady && cloudError) return <ProblemScreen tone="offline" title="No llegamos a la nube." text="Revisa tu señal. Lo de este teléfono sigue intacto y se sube solo cuando vuelva la conexión."><button className="primary-button" onClick={() => setAttempt(a => a + 1)}>Reintentar</button><button className="quiet-button" onClick={signOut}>Cerrar sesión</button></ProblemScreen>
   if (cloudConfigured && !cloudReady) return <LoadingScreen text="Sincronizando tu espacio privado." />
   if (mostrarLegal && cloudConfigured && userId && !legalAceptado(data.settings)) return <Consentimiento onAceptar={salud => aceptar(commit, salud)} onSalir={() => void signOut()} />
-  if (!data.profile.onboardingComplete) return <Onboarding initialName={data.profile.name} onComplete={r => commit(d => ({ ...d, profile: { name: r.name || 'Tú', onboardingComplete: true },
-    settings: { ...d.settings, modules: r.modules, habits: r.habits, ...(r.age ? { age: r.age } : {}), sinEdad: undefined, ...(r.wake ? { reminders: { ...d.settings.reminders, wake: r.wake } } : {}), ...(r.deporteFijo ? { deporteFijo: r.deporteFijo } : {}), ...(r.garmin ? { garmin: true } : {}), ...(r.garminModo ? { garminModo: r.garminModo } : {}), ...(r.actividadPrivada ? { actividadPrivada: true } : {}), ...(r.finanzas ? { finanzasAviso: true, ...(r.finanzas.clave ? { finanzasClave: r.finanzas.clave } : {}), ...(r.finanzas.proteger === 'google' ? { finanzasPideGoogle: true } : {}) } : {}), train: r.competir ? { ...(d.settings.train ?? semanaVacia()), lock: false } : d.settings.train ?? semanaVacia(), walkDaily: true, cardioSetup: true, modo: r.competir ? 'competir' : undefined },
-    habits: r.firstVotes.length ? { ...d.habits, [dateKey()]: [...new Set([...(d.habits[dateKey()] ?? []), ...r.firstVotes])] } : d.habits }))} />
+  if (!data.profile.onboardingComplete) return pendiente ? <LoadingScreen text="Guardando tu bambú." /> : <Onboarding initialName={data.profile.name} onComplete={r => { commit(d => aplicarInicio(d, r, dateKey())); festejarInicio(r) }} />
   if (candado) return <Suspense fallback={<Cargando />}><CandadoPage data={data} commit={commit} app={candado} onSalir={to => { try { sessionStorage.removeItem(CANDADO_KEY) } catch { void 0 } setCandado(null); if (to) go(to) }} /></Suspense>
 
   const syncText = !cloudConfigured ? 'Guardado en este dispositivo' : !status ? 'Conectando' : status.phase === 'synced' ? 'Nube al día' : status.phase === 'offline' ? `Sin conexión · ${status.pending} por subir` : `Subiendo ${status.pending || ''}`.trim()

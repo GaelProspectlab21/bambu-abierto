@@ -7,6 +7,7 @@ import { pasoReloj, type Reloj } from './lib/duelos'
 import { mmss, siguiente, totalWod, wodDe } from './lib/wod'
 import { SE_ACABA } from './lib/retos'
 import { haptic } from './lib/haptic'
+import { decir } from './lib/decir'
 
 type Fase = 'intro' | 'cargando' | 'corriendo' | 'pausa' | 'error'
 type Landmarker = { detectForVideo: (v: HTMLVideoElement, t: number) => { landmarks: { x: number; y: number; z: number; visibility?: number }[][]; worldLandmarks: { x: number; y: number; z: number; visibility?: number }[][] }; close: () => void }
@@ -31,17 +32,6 @@ function obtenerMotor(): Promise<Landmarker> {
 function soltarMotor() {
   clearTimeout(cierre)
   cierre = setTimeout(() => { const m = motor; motor = null; void m?.then(x => x.close()).catch(() => undefined) }, 120000)
-}
-
-function decir(texto: string) {
-  try {
-    if (!('speechSynthesis' in window)) return
-    const u = new SpeechSynthesisUtterance(texto)
-    u.lang = 'es-MX'
-    u.rate = 1.05
-    window.speechSynthesis.cancel()
-    window.speechSynthesis.speak(u)
-  } catch { return }
 }
 
 function errorTexto(e: unknown): string {

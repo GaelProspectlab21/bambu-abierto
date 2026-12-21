@@ -2923,8 +2923,8 @@ async function dosVersionesChecks() {
     // Cuál se abre: la elegida, sin ciclos y sin estorbar a la vuelta de Google ni al cambio de contraseña.
     const entrada = leer('public/entrada.js')
     const abrir = (pathname, guardada, resto = '') => { caja.clear(); if (guardada) caja.set('bambu.version', guardada); return en(pathname, v => { const [busca, marca] = resto.split('#'); global.window.location.search = busca; global.window.location.hash = marca ? '#' + marca : ''; new Function('window', entrada)(global.window); return v[0] ?? null }) }
-    assert.equal(abrir('/', null), null); assert.equal(caja.get('bambu.version'), 'gael', 'quien llega a la raíz se queda donde siempre')
-    assert.equal(abrir('/kiki/', null), null); assert.equal(caja.get('bambu.version'), 'kiki')
+    assert.equal(abrir('/', null), null); assert.equal(caja.get('bambu.version'), undefined, 'sin elegir todavía no se queda con ninguna: la app pregunta primero')
+    assert.equal(abrir('/kiki/', null), null); assert.equal(caja.get('bambu.version'), undefined)
     assert.equal(abrir('/', 'kiki', '?ir=jardin'), '/kiki/?ir=jardin')
     assert.equal(abrir('/kiki/', 'gael', '?ir=hoy#x'), '/?ir=hoy#x')
     assert.equal(abrir('/', 'gael'), null); assert.equal(abrir('/kiki/', 'kiki'), null)
@@ -2939,6 +2939,8 @@ async function dosVersionesChecks() {
       await C.cambiarA('gael'); assert.deepEqual(visitas, [], 'ya estás en esa')
       await C.cambiarA('kiki')
       assert.deepEqual([visitas, subio, [...caja]], [['/kiki/?ir=jardin'], 1, [['bambu.version', 'kiki']]], 'sube lo pendiente, recuerda la elegida y abre la misma sección aunque no haya señal')
+      caja.clear(); assert.equal(C.elegida(), false, 'la primera vez pregunta cuál')
+      C.quedarme(); assert.deepEqual([C.elegida(), caja.get('bambu.version')], [true, 'gael'], 'elegir la de aquí la recuerda sin moverte')
     })
     ok('dos versiones, entrada: abre la que elegiste, en la misma sección y sin ciclos')
 

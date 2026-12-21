@@ -1,4 +1,5 @@
-import { alCambiarVersion, anotarSeccion } from './lib/cual'
+import { alCambiarVersion, anotarSeccion, elegida } from './lib/cual'
+import { ElegirVersion } from './CambiarVersion'
 import { borrarLaOtra } from './lib/otraCopia'
 import { anotarError } from './lib/errores'
 import { quitarCandado } from './lib/finPrivado'
@@ -205,6 +206,7 @@ export default function App() {
   // Etiqueta con llave abierta en Safari sin sesión: la acción la hace el servidor (NfcQuick).
   const [despierta, setDespierta] = useState(false)
   const [quick, setQuick] = useState(() => parseNfc(window.location.search) ? window.location.search : '')
+  const [elegir, setElegir] = useState(() => !elegida())
   const [trainingKey, setTrainingKey] = useState(0)
 
   const message = useCallback((text: string, undo?: () => void, options?: ToastOptions) => setToast({ text, undo, id: Date.now(), ...options }), [])
@@ -621,6 +623,7 @@ export default function App() {
   if (cloudConfigured && recoveryMode && session) return <AuthScreen recovery onRecoveryComplete={() => { window.history.replaceState({}, '', window.location.pathname + window.location.search); setRecoveryMode(false); message('Contraseña actualizada.') }} />
   // v10.1: regresa la pantalla rápida de las etiquetas (la v9 la había perdido y Safari pedía entrar).
   if (cloudConfigured && !session && quick) return <NfcQuick search={quick} onSignIn={() => { setQuick(''); setNfc(null) }} />
+  if (elegir && !session && !data.profile.onboardingComplete) return <ElegirVersion onListo={() => setElegir(false)} />
   if (cloudConfigured && !session) return <AuthScreen />
   if (cloudConfigured && !cloudReady && cloudError) return <ProblemScreen tone="offline" title="No llegamos a la nube." text="Revisa tu señal. Lo de este teléfono sigue intacto y se sube solo cuando vuelva la conexión."><button className="primary-button" onClick={() => setAttempt(a => a + 1)}>Reintentar</button><button className="quiet-button" onClick={signOut}>Cerrar sesión</button></ProblemScreen>
   if (cloudConfigured && !cloudReady) return <LoadingScreen text="Sincronizando tu espacio privado." />

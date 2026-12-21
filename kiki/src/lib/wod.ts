@@ -27,4 +27,5 @@ export function siguiente(w: Wod, i: number, rondas: number): { i: number; ronda
   const n = (i + 1) % w.partes.length
   return { i: n, rondas: rondas + (n === 0 ? 1 : 0) }
 }
+export const enMarca = (w: Wod, marcas: number) => ({ rondas: Math.floor(Math.max(0, marcas) / w.partes.length), i: Math.max(0, marcas) % w.partes.length })
 export const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`

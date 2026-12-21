@@ -7,7 +7,6 @@ import { LegalLinks } from './Legal'
 import { DuoIcon } from './DuoIcons'
 import { Cielo } from './Onboarding'
 import { BroteArt } from './Brote'
-import { SelectorVersion } from '../../src/CambiarVersion'
 
 type View = 'entrar' | 'crear' | 'recuperar'
 
@@ -17,9 +16,9 @@ function iosInBrowser(): boolean {
   return ios && !standalone
 }
 
-export function AuthScreen() {
-  const [view, setView] = useState<View>('entrar')
-  const [name, setName] = useState('')
+export function AuthScreen({ inicio = false, nombre = '', onVolver }: { inicio?: boolean; nombre?: string; onVolver?: () => void }) {
+  const [view, setView] = useState<View>(inicio ? 'crear' : 'entrar')
+  const [name, setName] = useState(nombre)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
@@ -49,8 +48,8 @@ export function AuthScreen() {
     } finally { setBusy(false) }
   }
 
-  const title = view === 'crear' ? 'Crea tu cuenta' : view === 'recuperar' ? 'Recupera tu acceso' : 'Entra a tu cuenta'
-  return <main className="d-auth ob-fondo partida">
+  const title = inicio && view === 'crear' ? 'Guarda tu bambú' : view === 'crear' ? 'Crea tu cuenta' : view === 'recuperar' ? 'Recupera tu acceso' : 'Entra a tu cuenta'
+  return <main className={`d-auth ob-fondo partida ${inicio ? 'inicio' : ''}`}>
     <Cielo />
     <aside className="d-auth-lado" aria-hidden="true">
       <div className="d-auth-marca"><img src="icon.svg" width="96" height="96" alt="" /><img src="logo-nombre.png" width="250" height="72" alt="" /></div>
@@ -59,10 +58,10 @@ export function AuthScreen() {
       <p>Entrena, lee, come mejor y cuida tu dinero. Brote te acompaña todos los días.</p>
     </aside>
     <section className="d-auth-card">
+      {onVolver && <button type="button" className="ob-back d-auth-volver" onClick={onVolver} aria-label="Atrás">←</button>}
       <div className="d-auth-brand"><img src="icon.svg" width="64" height="64" alt="" /><img className="d-auth-nombre" src="logo-nombre.png" width="166" height="48" alt="bambú" /></div>
-      <div className="cv-auth"><p>¿Qué Bambú quieres usar?</p><SelectorVersion /></div>
       <h1>{title}</h1>
-      <p className="d-auth-copy">{view === 'crear' ? 'Tu progreso se guarda en tu cuenta y puedes competir en las tablas. Si ya usabas Bambú en este teléfono, se sube todo lo que tienes.' : view === 'recuperar' ? 'Escribe tu correo y te mandamos un enlace para poner una contraseña nueva.' : 'Con Google o con tu correo.'}</p>
+      <p className="d-auth-copy">{inicio && view === 'crear' ? 'Así no pierdes lo que acabas de armar y puedes competir con tus amigos. Sirve para las dos versiones.' : view === 'crear' ? 'Tu progreso se guarda en tu cuenta y puedes competir en las tablas. Si ya usabas Bambú en este teléfono, se sube todo lo que tienes.' : view === 'recuperar' ? 'Escribe tu correo y te mandamos un enlace para poner una contraseña nueva.' : 'Con Google o con tu correo.'}</p>
       {view !== 'recuperar' && <>
         <div className="d-google-slot"><GoogleAccount onError={setError} /></div>
         <div className="d-auth-or"><span>o con tu correo</span></div>
