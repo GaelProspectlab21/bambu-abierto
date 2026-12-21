@@ -1,6 +1,7 @@
-import type { Modules } from './model'
+import type { Modules, Routine } from './model'
+import { CATALOG, newItem } from './rutina'
 
-export type Meta = 'fuerte' | 'cel' | 'leer' | 'dios' | 'tareas' | 'comer' | 'dinero' | 'dormir'
+export type Meta = 'fuerte' | 'cel' | 'leer' | 'dios' | 'tareas' | 'comer' | 'dinero'
 export const METAS: { id: Meta; label: string; text: string }[] = [
   { id: 'fuerte', label: 'Ejercicio', text: 'La cámara cuenta tus repeticiones' },
   { id: 'comer', label: 'Comida', text: 'Calorías y proteína' },
@@ -8,7 +9,6 @@ export const METAS: { id: Meta; label: string; text: string }[] = [
   { id: 'dinero', label: 'Dinero', text: 'Gastos y cuentas' },
   { id: 'leer', label: 'Lectura', text: 'Cuánto lees al día' },
   { id: 'tareas', label: 'Pendientes', text: 'Tu lista del día' },
-  { id: 'dormir', label: 'Sueño', text: 'Tu hora de despertar' },
   { id: 'dios', label: 'Biblia', text: 'Tu avance capítulo por capítulo' },
 ]
 
@@ -22,7 +22,6 @@ export function modulosDe(metas: Meta[]): Modules {
 export function habitosDe(metas: Meta[]): string[] {
   const out = new Set<string>(['cama'])
   if (metas.includes('dios')) out.add('oracion')
-  if (metas.includes('dormir')) { out.add('dormir'); out.add('pantallas') }
   if (metas.includes('cel')) out.add('pantallas')
   if (metas.includes('comer')) { out.add('comida'); out.add('agua') }
   if (metas.includes('fuerte')) out.add('estirar')
@@ -37,16 +36,24 @@ export function diasTexto(dias: number[]): string {
   return xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`
 }
 
-export type Paso = 'wake' | 'metas' | 'deporte' | 'reloj' | 'edad' | 'redes' | 'finanzas' | 'despertar' | 'habitos' | 'amigos' | 'final'
-export function pasosDe(metas: Meta[], competir: boolean): Paso[] {
-  const m = new Set(metas), mods = modulosDe(metas)
+export type Arma = 'bambu' | 'yo'
+export type Paso = 'wake' | 'metas' | 'rutina' | 'armar' | 'deporte' | 'reloj' | 'edad' | 'redes' | 'finanzas' | 'habitos' | 'amigos' | 'final'
+export function pasosDe(metas: Meta[], competir: boolean, arma: Arma | null = null): Paso[] {
+  const m = new Set(metas), mods = modulosDe(metas), rutina = !competir && m.has('fuerte')
   return ['wake', 'metas',
-    ...(!competir && m.has('fuerte') ? ['deporte' as Paso] : []),
+    ...(rutina ? ['rutina' as Paso] : []),
+    ...(rutina && arma === 'bambu' ? ['armar' as Paso, 'deporte' as Paso] : []),
     ...(competir || m.has('fuerte') ? ['reloj' as Paso] : []),
     ...(mods.food ? ['edad' as Paso] : []),
     ...(!competir && m.has('cel') ? ['redes' as Paso] : []),
     ...(mods.money ? ['finanzas' as Paso] : []),
-    ...(!competir && m.has('dormir') ? ['despertar' as Paso] : []),
     ...(!competir ? ['habitos' as Paso, 'amigos' as Paso] : []),
     'final']
+}
+
+export const MIS_EJERCICIOS = ['Lagartijas', 'Sentadillas', 'Dominadas', 'Plancha', 'Desplantes', 'Burpees', 'Fondos en banco', 'Puente de glúteo', 'Dominadas australianas', 'Crunches', 'Mountain climbers', 'Jumping jacks']
+
+export function semanaMia(dias: number[], nombres: string[]): (Routine | null)[] {
+  const items = nombres.flatMap(n => { const c = CATALOG.find(x => x[0] === n); return c ? [{ ...newItem(c[0], c[1], c[2]), ...(c[4] ? { sides: true } : {}) }] : [] })
+  return Array.from({ length: 7 }, (_, i) => items.length && dias.includes((i + 1) % 7) ? { title: 'Mi rutina', rounds: 3, items: items.map((it, j) => ({ ...it, id: `m${i}-${j}` })) } : null)
 }

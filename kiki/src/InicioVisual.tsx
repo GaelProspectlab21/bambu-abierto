@@ -2,8 +2,6 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { DuoIcon, type DuoIconName } from './DuoIcons'
 import type { Paso } from './lib/bienvenida'
 import { EMERGENCIA_MIN } from './lib/minutos'
-import { DEFAULT_SETTINGS } from './lib/model'
-import { bedtime } from './lib/reminders'
 import { XP } from './lib/xp'
 
 export const textoLibres = (m: number) => m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h`
@@ -11,13 +9,14 @@ export const textoLibres = (m: number) => m < 60 ? `${m} min` : m % 60 ? `${Math
 export const AYUDA: Partial<Record<Paso, string>> = {
   wake: 'Bambú junta en un solo lugar tu ejercicio, tu comida, tu dinero, tu lectura y más. Tú eliges qué registrar y Brote te acompaña cada día.',
   metas: 'Cada cosa que eliges prende su sección y trae sus preguntas. Lo que no elijas no aparece y lo puedes prender después en Ajustes. Solo competir quita la racha y los objetivos del día: solo juegas en la liga con tus amigos.',
+  rutina: 'Si eliges Bambú, te hago 4 preguntas: qué tienes para entrenar, cuántos días, cuánto tiempo y cómo vas. Con eso te armo la semana. Si la armas tú, eliges tus días y tus ejercicios. En los dos casos la cambias cuando quieras en Entrenar.',
+  armar: 'Tu rutina sale de tu equipo, tus días, tu tiempo y tu nivel. Si un ejercicio te queda muy difícil o muy fácil, en Entrenar lo cambias por otro del mismo movimiento con un toque.',
   deporte: 'Si haces otro deporte, ese día te pregunto si jugaste y ajusto tu rutina para que no se te junte el cansancio.',
   reloj: 'Primero bajas la app Bambú en tu reloj Garmin. Por ahora está en pruebas y todavía no sale en la tienda de Garmin. Desde el reloj ves tu rutina y marcas cada serie, palomeas hábitos y anotas gastos. Al terminar de correr, caminar o andar en bici, la actividad llega a Bambú con tiempo, distancia y ritmo, y te digo si ese día te conviene una rutina corta, media o normal. Pregúntame te deja confirmar cada una; Guárdala sola la anota sin preguntar.',
   edad: 'Con tu edad calculo cuántas calorías y cuánta proteína te tocan al día. No se comparte con nadie.',
   redes: `Funciona en iPhone con la app Atajos. Cuando abres Instagram, TikTok o la que elijas, tu iPhone le pregunta a Bambú si te queda tiempo. Si no, se cierra y te manda a Bambú a ganar minutos con ejercicio que cuente la cámara. Tienes ${EMERGENCIA_MIN} min para algo importante, como contestar un mensaje. Se arma una sola vez desde Ajustes y necesita tu cuenta.`,
   finanzas: 'Anotas gastos e ingresos en segundos, ves tu mes, pones un tope y una meta de ahorro. Bambú no se conecta a tu banco ni pide tarjetas. La contraseña es solo para abrir Finanzas.',
-  despertar: `Con tu hora de despertar te aviso a qué hora dormirte para descansar ${DEFAULT_SETTINGS.sleepTarget} horas. La cambias cuando quieras en Ajustes.`,
-  habitos: `Aparecen en Hoy, en Tu lista. Los marcas con un toque y cada uno te da ${XP.habit} XP. Algunos se marcan solos cuando haces la actividad. Los cambias cuando quieras.`,
+  habitos: `Un hábito es algo pequeño que haces todos los días, como tender la cama o tomar agua. Salen en Hoy, dentro de Tu lista. Los palomeas con un toque y cada uno te da ${XP.habit} XP. Al día siguiente se vuelven a poner: así se hacen costumbre. Algunos se marcan solos cuando haces la actividad. Los cambias cuando quieras.`,
   amigos: 'Tus amigos ven tu apodo, tu nivel, tu racha, tus XP de la semana y tus récords de ejercicio. Nunca ven tus finanzas ni tu comida. Si eliges Para después, la pestaña Amigos no aparece hasta que la prendas en Ajustes.',
   final: 'Plantas una semilla de bambú. El bambú pasa mucho tiempo haciendo raíces bajo tierra y por fuera casi no se nota. Cuando por fin sale, crece rápido y firme. Contigo pasa igual: lo que repites cada día hace raíces antes de que se vea el cambio.',
 }
@@ -31,7 +30,7 @@ export function Ayuda({ texto, titulo = 'Más detalles' }: { texto?: string; tit
   </div>
 }
 
-const ESCENA: Partial<Record<Paso, string>> = { metas: 'como', deporte: 'entrena', reloj: 'garmin', edad: 'comida', redes: 'redes', finanzas: 'finanzas', habitos: 'mente', amigos: 'amigos' }
+const ESCENA: Partial<Record<Paso, string>> = { metas: 'como', rutina: 'entrena', armar: 'entrena', deporte: 'entrena', reloj: 'garmin', edad: 'comida', redes: 'redes', finanzas: 'finanzas', amigos: 'amigos' }
 const COMPU = '(min-width: 1000px)'
 const vars = (o: Record<string, number | string>) => Object.fromEntries(Object.entries(o).map(([k, x]) => [`--${k}`, x])) as CSSProperties
 const LOGO = `${import.meta.env.BASE_URL}escenas/logo/`
@@ -46,7 +45,7 @@ function useCompu() {
   return si
 }
 
-type Datos = { paso: Paso; libres: number; wake: string; raices: DuoIconName[]; firme: number }
+type Datos = { paso: Paso; libres: number; habitos: string[]; raices: DuoIconName[]; firme: number }
 type Dice = { dice: string; paso: number; pasos: number }
 type Motor = { elige: (h: string) => void; quita: () => void }
 
@@ -79,7 +78,7 @@ export function VisualInicio(d: Datos) {
       <figcaption key={dice?.t}>{dice?.t ?? ''}</figcaption>
       <ol className="ob-escena-pasos">{dice && Array.from({ length: dice.n }, (_, i) => <li key={i} className={i === dice.i ? 'on' : i < dice.i ? 'ya' : ''} />)}</ol>
     </figure>
-    {d.paso === 'despertar' && <Amanecer wake={d.wake} />}
+    {d.paso === 'habitos' && <HabitosHoy habitos={d.habitos} />}
     {d.paso === 'final' && <Plantar raices={d.raices} firme={d.firme} />}
   </>
 }
@@ -87,27 +86,32 @@ export function VisualInicio(d: Datos) {
 const LOMAS = ['M0 210C160 120 330 110 520 180S880 270 1060 170 1430 90 1600 160V420H0Z', 'M0 240C210 170 360 260 590 250S960 130 1180 190 1480 280 1600 230V420H0Z', 'M0 300C240 250 470 190 800 190S1370 250 1600 300V420H0Z']
 const ESTRELLAS = [[60, 70], [140, 140], [210, 50], [300, 110], [380, 40], [450, 150], [530, 80], [100, 230], [250, 200], [490, 230], [560, 170], [30, 160], [340, 250], [170, 300]]
 
-function Amanecer({ wake }: { wake: string }) {
-  const duerme = bedtime({ wake } as Parameters<typeof bedtime>[0], DEFAULT_SETTINGS.sleepTarget)
-  return <figure className="ob-visual pl-figura am-figura" aria-hidden="true">
-    <div className="am-escena">
-      <svg viewBox="0 0 600 760" preserveAspectRatio="xMidYMid slice">
-        <defs>
-          <linearGradient id="am-noche" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#060b22" /><stop offset="1" stopColor="#1b2a5c" /></linearGradient>
-          <linearGradient id="am-dia" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#3f7fe0" /><stop offset=".62" stopColor="#ffb36b" /><stop offset="1" stopColor="#ffd88a" /></linearGradient>
-          <radialGradient id="am-brillo"><stop offset="0" stopColor="#fff3b0" /><stop offset=".45" stopColor="#ffc800" /><stop offset="1" stopColor="#ffc800" stopOpacity="0" /></radialGradient>
-        </defs>
-        <rect width="600" height="760" fill="url(#am-noche)" />
-        <rect className="am-dia" width="600" height="760" fill="url(#am-dia)" />
-        <g className="am-estrellas">{ESTRELLAS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i % 3 ? 2 : 3} style={vars({ i })} />)}</g>
-        <g className="am-luna"><circle cx="470" cy="150" r="38" fill="#f4f1d8" /><circle cx="486" cy="138" r="34" fill="#0d1636" className="am-sombra" /></g>
-        <g className="am-sol"><circle cx="300" cy="560" r="150" fill="url(#am-brillo)" /><circle cx="300" cy="560" r="62" fill="#ffc800" /></g>
-        <g transform="translate(-120 440) scale(.525)">{LOMAS.map((dd, i) => <path key={i} d={dd} className={`am-loma am-loma-${i}`} />)}</g>
-      </svg>
-      <div className="am-hora"><small>Te despiertas</small><b>{wake}</b></div>
-      <div className="am-aviso"><DuoIcon name="cama" size={34} /><span><b>{duerme}</b>Te aviso para dormirte</span></div>
+const DICE_H = ['Tus hábitos salen en Hoy, en Tu lista', 'Los palomeas con un toque', `Cada uno te da ${XP.habit} XP`, 'Mañana se vuelven a poner: así se hacen costumbre']
+
+function HabitosHoy({ habitos }: { habitos: string[] }) {
+  const xs = (habitos.length ? habitos : ['Tender la cama', 'Tomar agua', 'Estirar']).slice(0, 5), n = xs.length
+  const [t, setT] = useState(0)
+  useEffect(() => { const id = window.setInterval(() => setT(x => x + 1), 760); return () => window.clearInterval(id) }, [])
+  const total = 3 + n * 2 + 6, k = t % total, j = Math.floor((k - 3) / 2), toca = k >= 3 && k < 3 + n * 2 && (k - 3) % 2 === 0 ? j : -1
+  const hechos = k < 3 ? 0 : k < 3 + n * 2 ? j + ((k - 3) % 2) : n, completa = hechos === n
+  const paso = k < 3 ? 0 : k < 5 ? 1 : k < 3 + n * 2 ? 2 : 3
+  return <figure className="ob-visual pl-figura hb-figura" aria-hidden="true">
+    <div className="hb-tel">
+      <header className="hb-top"><b>Hoy</b><span className="hb-xp" key={hechos}><DuoIcon name="rayo" size={22} />{hechos * XP.habit} XP</span></header>
+      <div className={`hb-nodo ${completa ? 'on' : ''}`}><DuoIcon name={completa ? 'check' : 'lista'} size={30} /><span><b>Tu lista</b><small>{hechos} de {n}</small></span></div>
+      <div className="hb-hoja">
+        <p className="hb-titulo">Tu lista de hoy</p>
+        <div className="d-goal-top"><b>{hechos} de {n} hechas</b></div>
+        <div className="d-bar green"><span style={{ width: `${hechos / n * 100}%` }} /></div>
+        <ul className="d-tasks">{xs.map((h, i) => <li key={h} className={`${i < hechos ? 'done' : ''} ${i === toca ? 'hb-toca' : ''}`}>
+          <span className="d-task"><span className={`d-box ${i < hechos ? 'on' : ''}`}>{i < hechos && <DuoIcon name="check" size={22} />}</span><span className="d-task-text"><b>{h}</b><small>Diario</small></span></span>
+          {i === hechos - 1 && !completa && k < 3 + n * 2 && <em className="hb-mas">+{XP.habit} XP</em>}
+        </li>)}</ul>
+      </div>
+      {completa && <div className="hb-completa"><DuoIcon name="fuego" size={34} /><span><b>¡Lista completa!</b><small>Mañana se vuelve a llenar</small></span></div>}
     </div>
-    <figcaption>Duermes a tu hora y amaneces con energía.</figcaption>
+    <figcaption key={paso}>{DICE_H[paso]}</figcaption>
+    <ol className="ob-escena-pasos">{DICE_H.map((_, i) => <li key={i} className={i === paso ? 'on' : i < paso ? 'ya' : ''} />)}</ol>
   </figure>
 }
 

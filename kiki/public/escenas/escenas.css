@@ -1144,40 +1144,7 @@ h2 em, .frase-texto em { font-style: normal; color: var(--acento-texto); transit
 
 .reloj-caja::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(128deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .02) 30%, transparent 44%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); pointer-events: none; }
 .rj { --r: #43d675; display: grid; align-content: center; justify-items: center; color: #fff; text-align: center; container-type: inline-size; }
-.rj svg { display: block; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
-.rj .rj-aro { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; stroke-width: 6; stroke: color-mix(in srgb, var(--r) 20%, #000); }
-.rj-aro .va { stroke: var(--r); stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--aro, .33)); transition: stroke-dashoffset .5s var(--suave); }
-.rj > small { font-weight: 800; font-size: 8cqw; line-height: 1.1; color: #a9b8af; }
-.rj > b { font-weight: 900; font-size: 12.5cqw; line-height: 1.1; letter-spacing: -.02em; margin-top: 1cqw; }
-.rj > p { display: grid; grid-template-columns: auto auto auto; align-items: center; justify-content: center; gap: 4.5cqw; margin: 2cqw 0 3.4cqw; }
-.rj strong { font-weight: 900; font-size: 33cqw; line-height: 1; letter-spacing: -.05em; color: var(--r); font-variant-numeric: tabular-nums; }
-.rj p i { display: grid; place-items: center; width: 16cqw; height: 16cqw; border-radius: 50%; background: color-mix(in srgb, var(--r) 18%, #060a08); color: var(--r); }
-.rj p i svg { width: 10cqw; stroke-width: 3; }
-.rj em { display: flex; align-items: center; gap: 0; padding: 2.8cqw 6.4cqw; border-radius: 99px; font-style: normal; font-weight: 900; font-size: 9cqw; line-height: 1.1; background: color-mix(in srgb, var(--r) 24%, #060a08); color: #fff; transition: background .25s, color .25s, scale .4s var(--resorte); }
-.rj em svg { width: 0; stroke-width: 3.6; transition: width .3s var(--resorte), margin .3s; }
-.hecho .rj em { background: var(--r); color: #04200d; scale: 1.06; }
-.hecho .rj em svg { width: 8.6cqw; margin-right: 1.6cqw; }
-.rj-gasto { --r: #f5c451; }
-.rj-gasto strong { font-size: 23cqw; }
-.rj-gasto > p { gap: 2.4cqw; margin: 5cqw 0 3cqw; }
-.rj-gasto p i { width: 12.4cqw; height: 12.4cqw; }
-.rj-gasto p i svg { width: 8.4cqw; }
-.rj-gasto > b { font-size: 9cqw; font-weight: 800; color: #e6ece8; margin: 0 0 5cqw; }
-.rj-habitos ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.4cqw; width: 80cqw; margin-top: 4cqw; }
-.rj-habitos li { display: flex; align-items: center; gap: 3.4cqw; padding: 1.4cqw 5cqw; color: #8d9c93; text-align: left; }
-.rj-habitos li b { font-weight: 800; font-size: 9cqw; line-height: 1.15; white-space: nowrap; }
-.rj-habitos li i { flex: none; display: grid; place-items: center; width: 10cqw; height: 10cqw; border-radius: 50%; box-shadow: inset 0 0 0 1cqw #56655c; color: #04200d; transition: background .2s, box-shadow .2s, scale .4s var(--resorte); }
-.rj-habitos li i svg { width: 7.4cqw; stroke-width: 4; opacity: 0; }
-.rj-habitos li:is(:first-child, :last-child) { padding-inline: 11cqw; }
-.rj-habitos li.toca { padding: 4.6cqw 4.6cqw; border-radius: 7cqw; background: color-mix(in srgb, var(--r) 15%, #060a08); box-shadow: inset 0 0 0 .9cqw color-mix(in srgb, var(--r) 70%, #000); color: #fff; }
-.rj-habitos li.toca b { font-weight: 900; font-size: 10cqw; letter-spacing: -.02em; }
-:is(.rj-habitos li.on, .hecho .rj-habitos li.toca) i { background: var(--r); box-shadow: none; }
-:is(.rj-habitos li.on, .hecho .rj-habitos li.toca) i svg { opacity: 1; }
-.hecho .rj-habitos li.toca i { scale: 1.12; }
-[data-estilo=gael] :is(.rj > b, .rj strong) { font-family: Fraunces, Georgia, serif; font-weight: 600; letter-spacing: -.02em; }
-[data-estilo=mini] .rj { --r: #5fe786; }
-[data-estilo=mini] .rj .rj-aro { stroke-width: 3.5; }
-[data-estilo=mini] :is(.rj > b, .rj strong, .rj em, .rj-habitos li.toca b) { font-weight: 700; }
+.rj-real { object-fit: cover; background: #000; }
 @media (max-width: 860px) and (max-height: 620px) {
   .escena .cinta { display: none; }
   .liga { --alto: 62px; padding: 12px 14px; }

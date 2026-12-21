@@ -16,8 +16,8 @@ function iosInBrowser(): boolean {
   return ios && !standalone
 }
 
-export function AuthScreen({ inicio = false, nombre = '', onVolver }: { inicio?: boolean; nombre?: string; onVolver?: () => void }) {
-  const [view, setView] = useState<View>(inicio ? 'crear' : 'entrar')
+export function AuthScreen({ inicio = false, primero = false, nombre = '', onVolver }: { inicio?: boolean; primero?: boolean; nombre?: string; onVolver?: () => void }) {
+  const [view, setView] = useState<View>(inicio || primero ? 'crear' : 'entrar')
   const [name, setName] = useState(nombre)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -48,7 +48,7 @@ export function AuthScreen({ inicio = false, nombre = '', onVolver }: { inicio?:
     } finally { setBusy(false) }
   }
 
-  const title = inicio && view === 'crear' ? 'Guarda tu bambú' : view === 'crear' ? 'Crea tu cuenta' : view === 'recuperar' ? 'Recupera tu acceso' : 'Entra a tu cuenta'
+  const title = (inicio || primero) && view === 'crear' ? 'Guarda tu bambú' : view === 'crear' ? 'Crea tu cuenta' : view === 'recuperar' ? 'Recupera tu acceso' : 'Entra a tu cuenta'
   return <main className={`d-auth ob-fondo partida ${inicio ? 'inicio' : ''}`}>
     <Cielo />
     <aside className="d-auth-lado" aria-hidden="true">
@@ -61,7 +61,7 @@ export function AuthScreen({ inicio = false, nombre = '', onVolver }: { inicio?:
       {onVolver && <button type="button" className="ob-back d-auth-volver" onClick={onVolver} aria-label="Atrás">←</button>}
       <div className="d-auth-brand"><img src="icon.svg" width="64" height="64" alt="" /><img className="d-auth-nombre" src="logo-nombre.png" width="166" height="48" alt="bambú" /></div>
       <h1>{title}</h1>
-      <p className="d-auth-copy">{inicio && view === 'crear' ? 'Así no pierdes lo que acabas de armar y puedes competir con tus amigos. Sirve para las dos versiones.' : view === 'crear' ? 'Tu progreso se guarda en tu cuenta y puedes competir en las tablas. Si ya usabas Bambú en este teléfono, se sube todo lo que tienes.' : view === 'recuperar' ? 'Escribe tu correo y te mandamos un enlace para poner una contraseña nueva.' : 'Con Google o con tu correo.'}</p>
+      <p className="d-auth-copy">{inicio && view === 'crear' ? 'Así no pierdes lo que acabas de armar y puedes competir con tus amigos. Sirve para las dos versiones.' : primero && view === 'crear' ? 'Con tu cuenta no pierdes nada si cambias de teléfono y puedes competir con tus amigos. Sirve para las dos versiones. Si prefieres, sigue sin cuenta.' : view === 'crear' ? 'Tu progreso se guarda en tu cuenta y puedes competir en las tablas. Si ya usabas Bambú en este teléfono, se sube todo lo que tienes.' : view === 'recuperar' ? 'Escribe tu correo y te mandamos un enlace para poner una contraseña nueva.' : 'Con Google o con tu correo.'}</p>
       {view !== 'recuperar' && <>
         <div className="d-google-slot"><GoogleAccount onError={setError} /></div>
         <div className="d-auth-or"><span>o con tu correo</span></div>
@@ -94,15 +94,3 @@ export function AuthScreen({ inicio = false, nombre = '', onVolver }: { inicio?:
   </main>
 }
 
-export function EntrarONuevo({ onEntrar, onNuevo }: { onEntrar: () => void; onNuevo: () => void }) {
-  return <main className="ob ob-fondo d-inicio">
-    <Cielo />
-    <div className="d-inicio-marca"><img src="icon.svg" width="64" height="64" alt="" /><img src="logo-nombre.png" width="180" height="52" alt="bambú" /></div>
-    <BroteArt mood="feliz" size={180} salta={false} />
-    <h1 className="ob-title">¿Ya tienes cuenta?</h1>
-    <div className="d-inicio-botones">
-      <button type="button" className="d-btn green wide" onClick={onEntrar}>Iniciar sesión</button>
-      <button type="button" className="d-btn white wide" onClick={onNuevo}>Soy nuevo</button>
-    </div>
-  </main>
-}

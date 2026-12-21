@@ -41,17 +41,17 @@ const MARCADO = `<div class="vista" data-e="como"><div class="tel camara guiada"
 <div class="vista" data-e="garmin"><div class="muneca" id="muneca">
       <svg class="vuelta" viewBox="0 0 600 600" aria-hidden="true"><path class="ruta-riel" d="M300 34C430 20 548 92 566 214S540 330 560 412 470 570 356 560 250 586 160 540 30 440 46 330 20 210 92 128 200 44 300 34Z"/><path class="ruta" id="ruta" pathLength="1" d="M300 34C430 20 548 92 566 214S540 330 560 412 470 570 356 560 250 586 160 540 30 440 46 330 20 210 92 128 200 44 300 34Z"/><circle class="ruta-punto" id="punto" r="13" cx="300" cy="34"/></svg>
       <div class="reloj"><i class="correa arriba"></i><i class="correa abajo"></i><i class="boton-reloj b1"></i><i class="boton-reloj b2"></i><i class="boton-reloj b3"></i>
-        <div class="reloj-caja" role="img" aria-label="Bambú en un reloj Garmin: rutina, hábitos, gastos y carrera"><div class="rj rj-abre"><img src="${AQUI}../icon.svg" alt=""><b>Bambú</b><small>Abriendo</small></div><div class="rj rj-serie on"><svg class="rj-aro" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="93"/><circle class="va" cx="100" cy="100" r="93" pathLength="1"/></svg><small id="r-serie">Serie 2 de 3</small><b>Lagartijas</b><p><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></i><strong id="r-reps">12</strong><i class="mas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></i></p><em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.600 4.600L19 7.500"/></svg>Hecho</em></div><div class="rj rj-habitos"><svg class="rj-aro" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="93"/><circle class="va" cx="100" cy="100" r="93" pathLength="1"/></svg><small id="r-habitos">Hábitos, 1 de 4</small><ul><li class="on"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.600 4.600L19 7.500"/></svg></i><b>Inglés</b></li><li class="toca"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.600 4.600L19 7.500"/></svg></i><b>Estiramiento</b></li><li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.600 4.600L19 7.500"/></svg></i><b>Leer</b></li></ul></div><div class="rj rj-gasto"><svg class="rj-aro" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="93"/><circle class="va" cx="100" cy="100" r="93" pathLength="1"/></svg><small>Nuevo gasto</small><p><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></i><strong id="r-gasto">$120</strong><i class="mas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></i></p><b id="r-cuenta">¿Cuánto fue?</b><em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.600 4.600L19 7.500"/></svg><span id="r-sigue">Siguiente</span></em></div><div class="cara-corre"><small>Correr</small><b id="r-km">0.00</b><small>km</small><b class="t" id="r-tiempo">0:00</b></div></div>
+        <div class="reloj-caja" role="img" aria-label="Bambú en un reloj Garmin: rutina, hábitos, gastos y carrera"><div class="rj rj-abre"><img src="${AQUI}../icon.svg" alt=""><b>Bambú</b><small>Abriendo</small></div><img class="rj rj-real" data-f="inicio" src="${AQUI}reloj/inicio.webp" alt=""><img class="rj rj-real" data-f="rutina" src="${AQUI}reloj/rutina.webp" alt=""><img class="rj rj-real" data-f="ejercicio" src="${AQUI}reloj/ejercicio.webp" alt=""><img class="rj rj-real" data-f="descanso" src="${AQUI}reloj/descanso.webp" alt=""><img class="rj rj-real" data-f="fin" src="${AQUI}reloj/fin.webp" alt=""><img class="rj rj-real" data-f="habitos" src="${AQUI}reloj/habitos.webp" alt=""><img class="rj rj-real" data-f="gasto" src="${AQUI}reloj/gasto.webp" alt=""><img class="rj rj-real" data-f="resumen" src="${AQUI}reloj/resumen.webp" alt=""><div class="cara-corre"><small>Correr</small><b id="r-km">0.00</b><small>km</small><b class="t" id="r-tiempo">0:00</b></div></div>
       </div>
       <div class="llego tarjeta" id="llego"><img src="${AQUI}../icon.svg" width="46" height="46" alt=""><p><b id="ll-que">Lagartijas</b><small id="ll-dato">12 repeticiones</small></p><span class="sello"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 15 4l3.800-.3.9 3.700 3 2.300-1.600 3.500.9 3.800-3.600 1.400-1.800 3.400-3.800-.7L9 23.200l-2.600-2.900-3.800-.5-.1-3.900L0 12.900l2.400-3-.1-3.900 3.800-.8L8 1.800Z"/><path class="pal" d="m7.500 12.400 3 3 6-6.400"/></svg><span id="ll-sello">Desde el reloj</span></span></div>
     </div></div>
 <div class="vista" data-e="amigos"><div class="liga tarjeta" id="liga">
       <header><b>Liga de la semana</b><span id="liga-hoy">hoy 0 de 6</span></header>
       <ol>
-        <li data-u="vale" data-p="22"><i class="lugar"></i><span class="cara"><img class="solo-k" src="${AQUI}monstruos/1.svg" alt="" loading="lazy"><b class="solo-g">V</b></span><span class="quien"><b>Vale</b><small class="medido">90% medido</small></span><span class="pts"><b>22</b> pts</span></li>
-        <li data-u="tono" data-p="19"><i class="lugar"></i><span class="cara"><img class="solo-k" src="${AQUI}monstruos/2.svg" alt="" loading="lazy"><b class="solo-g">T</b></span><span class="quien"><b>Toño</b><small class="medido">55% medido</small></span><span class="pts"><b>19</b> pts</span></li>
-        <li data-u="tu" data-p="17" class="tu"><i class="lugar"></i><span class="cara"><img class="solo-k" src="${AQUI}monstruos/0.svg" alt="" loading="lazy"><b class="solo-g">T</b></span><span class="quien"><b>Tú</b><small class="medido">100% medido</small></span><span class="pts"><b>17</b> pts</span></li>
-        <li data-u="majo" data-p="13"><i class="lugar"></i><span class="cara"><img class="solo-k" src="${AQUI}monstruos/3.svg" alt="" loading="lazy"><b class="solo-g">M</b></span><span class="quien"><b>Majo</b><small class="medido">75% medido</small></span><span class="pts"><b>13</b> pts</span></li>
+        <li data-u="vale" data-p="22"><i class="lugar"></i><span class="cara"><img class="solo-k" src="${AQUI}monstruos/1.svg" alt=""><b class="solo-g">V</b></span><span class="quien"><b>Vale</b><small class="medido">90% medido</small></span><span class="pts"><b>22</b> pts</span></li>
+        <li data-u="tono" data-p="19"><i class="lugar"></i><span class="cara"><img class="solo-k" src="${AQUI}monstruos/2.svg" alt=""><b class="solo-g">T</b></span><span class="quien"><b>Toño</b><small class="medido">55% medido</small></span><span class="pts"><b>19</b> pts</span></li>
+        <li data-u="tu" data-p="17" class="tu"><i class="lugar"></i><span class="cara"><img class="solo-k" src="${AQUI}monstruos/0.svg" alt=""><b class="solo-g">T</b></span><span class="quien"><b>Tú</b><small class="medido">100% medido</small></span><span class="pts"><b>17</b> pts</span></li>
+        <li data-u="majo" data-p="13"><i class="lugar"></i><span class="cara"><img class="solo-k" src="${AQUI}monstruos/3.svg" alt=""><b class="solo-g">M</b></span><span class="quien"><b>Majo</b><small class="medido">75% medido</small></span><span class="pts"><b>13</b> pts</span></li>
       </ol>
       <p class="liga-frase" id="liga-frase">Te faltan 2 puntos para alcanzar a Toño.</p>
     </div></div>`
@@ -60,7 +60,10 @@ export function montar(host, avisa) {
   const sr = host.shadowRoot ?? host.attachShadow({ mode: 'open' })
   sr.innerHTML = `<link rel="stylesheet" href="${AQUI}escenas.css"><div class="raiz" data-estilo="kiki" data-tono="verde" style="visibility:hidden"><div class="capa"></div>${MARCADO}</div>`
   const R = sr.querySelector('.raiz'), capa = sr.querySelector('.capa'), $ = (s, c = sr) => c.querySelector(s), $$ = (s, c = sr) => [...c.querySelectorAll(s)]
-  sr.querySelector('link').onload = () => R.style.removeProperty('visibility')
+  const fotos = [...sr.querySelectorAll('img')].map(i => i.decode().catch(() => undefined))
+  const css = new Promise(r => { sr.querySelector('link').onload = r; sr.querySelector('link').onerror = r })
+  let listo = false
+  Promise.all([css, ...fotos]).then(() => { R.style.removeProperty('visibility'); listo = true })
   let vivo = true
   const calmado = matchMedia('(prefers-reduced-motion: reduce)').matches, G = null
   const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mez = (a, b, t) => a + (b - a) * t, tramo = (p, a, b) => lim((p - a) / (b - a))
@@ -138,23 +141,27 @@ export function montar(host, avisa) {
     cortina.classList.toggle('poco', p < .5 && a > .8); cortina.classList.toggle('vuelve', p > .975)
     const k = p < .28 ? 0 : p < .48 ? 1 : p < .76 ? 2 : 3; pasos.forEach((l, i) => { l.classList.toggle('on', i === k); l.classList.toggle('ya', i < k) })
   }
-  const ruta = $('#ruta'), punto = $('#punto'), largo = ruta.getTotalLength?.() ?? 0, caras = $$('.reloj-caja > :not(.rj-abre)'), llego = $('#llego'), muneca = $('#muneca'), gPasos = $$('#g-pasos li')
+  const ruta = $('#ruta'), punto = $('#punto'), largo = ruta.getTotalLength?.() ?? 0, caras = $$('.reloj-caja > *'), llego = $('#llego'), muneca = $('#muneca')
   const reloj = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
-  const LLEGA = [['Lagartijas', '12 repeticiones', 'Desde el reloj'], ['Estiramiento', 'Hábito cumplido', 'Desde el reloj'], ['$120', 'Gasto anotado', 'Desde el reloj'], ['5.20 km', 'En 31:14, a 6:00 por km', 'Garmin']], CORTES = [.02, .22, .42, .62, 1]
+  const verCara = c => caras.forEach(e => e.classList.toggle('on', e === c))
+  const llega = (on, que, dato, sello = 'Desde el reloj') => { llego.classList.toggle('on', on); if (on) { pon($('#ll-que'), que); pon($('#ll-dato'), dato); pon($('#ll-sello'), sello) } }
+  const enReloj = (f, toca, ll) => q => {
+    muneca.classList.remove('corre'); verCara($(`.rj-real[data-f="${f}"]`)); muneca.classList.toggle('pica', !!toca && q > .5 && q < .66)
+    llega(!!ll && q > .58, ...(ll ?? []))
+  }
+  const abre = q => {
+    muneca.classList.remove('corre', 'pica'); verCara(q < .55 ? $('.rj-abre') : $('.rj-real[data-f="inicio"]')); $('.rj-abre').classList.toggle('lista', q > .28)
+    llega(q > .6, 'App Bambú', 'Lista en tu reloj', 'Garmin')
+  }
   let yaLlego = false
-  const garmin = p => {
-    const k = p < CORTES[1] ? 0 : p < CORTES[2] ? 1 : p < CORTES[3] ? 2 : 3, t = tramo(p, CORTES[k], CORTES[k + 1]), c = k === 3 ? tramo(t, .08, .72) : 0, ya = k === 3 ? t > .74 : t > .42
-    const sube = k === 3 ? 0 : Math.min(2, Math.floor(tramo(t, .04, .3) * 2.999)); muneca.classList.toggle('hecho', k < 3 && t > .4)
-    muneca.style.setProperty('--aro', [ya ? 2 / 3 : 1 / 3, ya ? .5 : .25, ya ? 1 : .5, 1][k])
-    pon($('#r-reps'), String(k ? 12 : 10 + sube)); pon($('#r-gasto'), `$${k === 2 ? 100 + sube * 10 : 120}`); pon($('#r-habitos'), `Hábitos, ${k === 1 && ya ? 2 : 1} de 4`)
-    pon($('#r-cuenta'), k === 2 && ya ? 'Efectivo' : '¿Cuánto fue?'); pon($('#r-sigue'), k === 2 && ya ? 'Anotado' : 'Siguiente')
-    caras.forEach((e, i) => e.classList.toggle('on', i === k)); gPasos.forEach((l, i) => { l.classList.toggle('on', i === k); l.classList.toggle('ya', i < k) })
-    muneca.classList.toggle('corre', k === 3); muneca.classList.toggle('pica', k === 3 ? t > .72 && t < .82 : t > .34 && t < .56)
-    ruta.style.setProperty('--falta', (1 - c).toFixed(4)); const q = ruta.getPointAtLength(largo * c); punto.setAttribute('cx', q.x); punto.setAttribute('cy', q.y)
+  const corre = q => {
+    const c = tramo(q, .08, .72), ya = q > .74
+    verCara($('.cara-corre')); muneca.classList.add('corre'); muneca.classList.toggle('pica', q > .72 && q < .82)
+    ruta.style.setProperty('--falta', (1 - c).toFixed(4)); const pt = ruta.getPointAtLength(largo * c); punto.setAttribute('cx', pt.x); punto.setAttribute('cy', pt.y)
     pon($('#r-km'), (5.2 * c).toFixed(2)); pon($('#r-tiempo'), reloj(1874 * c))
-    if (ya) { pon($('#ll-que'), LLEGA[k][0]); pon($('#ll-dato'), LLEGA[k][1]); pon($('#ll-sello'), LLEGA[k][2]) }
-    if (ya && !yaLlego && !calmado) { const r = llego.getBoundingClientRect(); if (r.top > 0 && r.top < innerHeight) if (k === 3) hojas(r.left + r.width / 2, r.top, 8) }
-    yaLlego = ya; llego.classList.toggle('on', ya)
+    llega(ya, '5.20 km', 'En 31:14, a 6:00 por km', 'Garmin')
+    if (ya && !yaLlego && !calmado) { const r = llego.getBoundingClientRect(); if (r.top > 0 && r.top < innerHeight) hojas(r.left + r.width / 2, r.top, 8) }
+    yaLlego = ya
   }
   const filas = $$('#liga li'), tu = filas.find(f => f.dataset.u === 'tu'); let puestoAntes = 2
   const amigos = p => {
@@ -226,10 +233,6 @@ export function montar(host, avisa) {
     pon($('#cam-falta'), h < 10 ? `Meta 10 · faltan ${10 - h}` : '¡Meta cumplida!'); pon($('#cam-min b'), `+${Math.floor(h / 2)} min`); pon($('#cam-min span'), 'de redes · 2 = 1 min')
     pon($('#cam-voz'), h === 10 ? '¡Diez! Ganaste 5 minutos.' : d > .95 ? '¡Abajo! Ahora sube.' : t > .88 ? `¡Así! Llevas ${h}.` : 'Baja despacio.')
   }
-  const abre = q => {
-    garmin(0); caras.forEach(e => e.classList.remove('on')); $('.rj-abre').classList.add('on'); $('.rj-abre').classList.toggle('lista', q > .35)
-    muneca.classList.remove('hecho', 'corre', 'pica'); llego.classList.toggle('on', q > .55); pon($('#ll-que'), 'App Bambú'); pon($('#ll-dato'), 'Lista en tu reloj'); pon($('#ll-sello'), 'Garmin')
-  }
   const tramos = (f, paradas, dice, x = 1.25) => { let de = 0; return paradas.map(([a, dura], i) => { const s = { f, de, a, dura: dura * x, pausa: i === paradas.length - 1 ? 3 : 1.5, dice: dice[i] }; de = a; return s }) }
   const ESC = {
     como: { tono: 'verde', s: [{ f: como, de: 0, a: .795, dura: 5.6, pausa: 1.4, dice: 'Lo que registras va llenando tu día' }, { f: como, de: .795, a: 1, dura: 2, pausa: 3.4, dice: 'Y cumplirlo te da minutos, racha y puntos' }] },
@@ -237,7 +240,17 @@ export function montar(host, avisa) {
     comida: { tono: 'oro', s: tramos(comida, [[.332, 1.8], [.665, 2.2], [1, 2.4]], ['Elige lo que comiste', 'La cuenta se hace sola', 'Ve cuánto te falta en el día']) },
     finanzas: { tono: 'verde', s: tramos(finanzas, [[.249, 2.4], [.499, 2.1], [.749, 2.2], [1, 2.4]], ['Anota lo que gastas', 'Mira tu mes completo', 'Ponle un tope', 'Ahorra para algo']) },
     mente: { tono: 'azul', s: [{ f: mente, de: .667, a: .667, dura: .1, pausa: 1, dice: 'Tus hábitos del día' }, { f: mente, de: .667, a: 1, dura: 3.4, pausa: 3, dice: 'Un toque y listo' }] },
-    garmin: { tono: 'brasa', s: [{ f: abre, de: 0, a: 1, dura: 3.2, pausa: 1.4, dice: 'Bajas la app Bambú en tu reloj y la abres' }, ...tramos(p => { $('.rj-abre').classList.remove('on', 'lista'); garmin(p) }, [[.219, 2.2], [.419, 1.9], [.619, 2.2], [1, 3.8]], ['Empiezas tu rutina y marcas Hecho', 'Palomeas tus hábitos sin sacar el teléfono', 'Anotas un gasto en segundos', 'Sales a correr y llega solo con tiempo, distancia y ritmo'])] },
+    garmin: { tono: 'brasa', s: [
+      { f: abre, de: 0, a: 1, dura: 3.6, pausa: 1, dice: 'Bajas la app Bambú en tu reloj y la abres' },
+      { f: enReloj('inicio'), de: 0, a: 1, dura: 2.4, pausa: .8, dice: 'Ves tu racha, tu rutina y cómo va tu día' },
+      { f: enReloj('rutina', true), de: 0, a: 1, dura: 2.6, pausa: .6, dice: 'Abres tu rutina de hoy' },
+      { f: enReloj('ejercicio', true, ['Lagartijas', '12 repeticiones']), de: 0, a: 1, dura: 2.8, pausa: .6, dice: 'Haces cada serie y marcas Hecho' },
+      { f: enReloj('descanso'), de: 0, a: 1, dura: 2.4, pausa: .6, dice: 'Descansas con tu tiempo y sigues' },
+      { f: enReloj('fin', true, ['Rutina Empuje', '10 series terminadas']), de: 0, a: 1, dura: 2.8, pausa: 1, dice: 'Al terminar, tu rutina llega a Bambú' },
+      { f: enReloj('habitos', true, ['Comer comida real', 'Hábito cumplido']), de: 0, a: 1, dura: 2.8, pausa: 1, dice: 'Palomeas tus hábitos sin sacar el teléfono' },
+      { f: enReloj('gasto', true, ['$120', 'Gasto anotado']), de: 0, a: 1, dura: 2.8, pausa: 1, dice: 'Anotas un gasto en segundos' },
+      { f: enReloj('resumen'), de: 0, a: 1, dura: 2.6, pausa: 1, dice: 'Ves cómo va tu día completo' },
+      { f: corre, de: 0, a: 1, dura: 4.8, pausa: 3, dice: 'Sales a correr y llega solo con tiempo, distancia y ritmo' }] },
     amigos: { tono: 'cielo', s: tramos(amigos, [[.5, 2.4], [1, 2.6]], ['Cumplir tu día te da puntos', 'Cada lunes empiezan de cero']) },
     redes: { tono: 'azul', s: [
       { f: pantallas, de: 0, a: .275, dura: 2.8, pausa: 1.2, dice: 'Empiezas el día con tu tiempo libre' },
@@ -262,7 +275,7 @@ export function montar(host, avisa) {
   const late = ms => {
     if (!vivo) return
     const dt = Math.min(.05, (ms - antes) / 1000 || .016); antes = ms
-    if (actual && !document.hidden) {
+    if (actual && listo && !document.hidden) {
       const s = actual.s[i]; t += dt
       if (t <= s.dura || !calmado) pinta()
       if (t > s.dura + s.pausa) {
