@@ -134,6 +134,8 @@
   --d-labio: 4px; --d-labio-l: 8px;
   /* 16-dic-2026 · Bambú Noche (premium): la noche baja un tono y las capas se separan por luz, no por bordes. */
   --p-hi: rgba(255, 255, 255, .06); --p-hi-strong: rgba(255, 255, 255, .28); --p-hair: rgba(255, 255, 255, .07);
+  /* 22-dic: plastilina (lo que se toca): luz arriba y sombra abajo DENTRO de la pieza, como barro modelado. */
+  --p-barro-luz: rgba(255, 255, 255, .15); --p-barro-sombra: rgba(0, 0, 0, .42);
   --p-float: 0 14px 34px rgba(0, 0, 0, .55); --p-ring: rgba(55, 203, 105, .22);
   --p-radius-xl: 28px;
   --display: 'Nunito Variable', 'Avenir Next', system-ui, sans-serif;

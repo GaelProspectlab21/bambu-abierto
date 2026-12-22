@@ -1330,3 +1330,55 @@ small > .sello { margin-left: 6px; }
 :root .mas-lista .mas-item::after { content: '›'; margin-left: auto; font-size: 26px; line-height: 1; color: var(--d-faint); }
 :root .mas-lista .mas-item.on { background: var(--d-green-light); color: var(--d-green-ink); box-shadow: none; }
 :root .mas-lista .mas-item:active { transform: none; background: var(--d-soft); }
+
+/* 6. PLASTILINA + CAÑA (22-dic, mezcla que pidió Gael): lo que se TOCA es plastilina, lo que se LEE es caña.
+   Barra, botones de acción, escalones de Hoy y el avatar son piezas gordas de barro: sin borde, luz arriba y sombra
+   abajo dentro de la pieza, y labio sólido (nunca sombra difusa). Tarjetas, textos y cifras se quedan en Caña viva.
+   Al tocar, la pieza se aplasta como barro y regresa con el resorte de Brote. */
+@keyframes barro-aplasta { 0% { transform: scale(1, 1); } 35% { transform: scale(1.1, .86); } 100% { transform: scale(1, 1); } }
+
+/* La barra: una tira de plastilina; la pestaña elegida es un frijol verde que se aplasta al tocarlo. */
+:root .d-nav.bottom-nav {
+  border: 0; border-radius: 36px; background: color-mix(in oklab, var(--d-green) 9%, var(--d-surface)); overflow: visible;
+  box-shadow: inset 0 5px 0 var(--p-barro-luz), inset 0 -10px 0 var(--p-barro-sombra), 0 8px 0 var(--d-page), var(--p-float);
+}
+:root .d-nav.bottom-nav > button { border-radius: 24px; }
+/* El frijol de la pestaña elegida sale de la tira: va 6 px arriba, con su propio labio. */
+:root .d-nav.bottom-nav > button.on {
+  background: color-mix(in oklab, var(--d-green) 28%, var(--d-surface)); translate: 0 -6px;
+  box-shadow: inset 0 4px 0 var(--p-barro-luz), inset 0 -7px 0 var(--p-barro-sombra), 0 6px 0 var(--d-green-lip);
+  animation: barro-aplasta var(--d-resorte-brote-t) var(--d-resorte-brote);
+}
+:root .d-nav.bottom-nav > button:active .duo-icon { animation: barro-aplasta 300ms var(--d-resorte-brote); }
+:root .d-nav.bottom-nav > button.on::after { display: none; }
+
+/* Botones de acción: más gordos y redondos; al apretar se hunden y se aplastan. */
+:root :is(.d-shell, .d-scrim) :is(.d-btn.green, .primary-button) {
+  border: 0; border-radius: 24px;
+  box-shadow: inset 0 4px 0 var(--p-hi-strong), inset 0 -6px 0 var(--p-barro-sombra), 0 6px 0 var(--d-green-lip);
+}
+:root :is(.d-shell, .d-scrim) :is(.d-btn.blue, .d-btn.gold) {
+  border: 0; border-radius: 24px;
+  box-shadow: inset 0 4px 0 var(--p-hi-strong), inset 0 -6px 0 var(--p-barro-sombra), 0 6px 0 var(--d-gold-lip);
+}
+:root :is(.d-shell, .d-scrim) :is(.d-btn.green, .d-btn.blue, .d-btn.gold, .primary-button):active:not(:disabled) {
+  transform: translateY(6px) scale(1.02, .94);
+  box-shadow: inset 0 3px 0 var(--p-hi-strong), inset 0 -3px 0 var(--p-barro-sombra);
+}
+
+/* Escalones del camino de Hoy: bolitas de plastilina; el de ahora es verde y está más inflado. */
+:root .d-shell .d-step2 .d-node2 {
+  border: 0; border-radius: 36%;
+  box-shadow: inset 0 6px 0 var(--p-barro-luz), inset 0 -12px 0 var(--p-barro-sombra), 0 8px 0 var(--d-off-lip);
+}
+:root .d-shell .d-step2.now .d-node2 { box-shadow: inset 0 6px 0 var(--p-hi-strong), inset 0 -12px 0 var(--p-barro-sombra), 0 8px 0 var(--d-green-lip); }
+/* Ojo: el escalón se acomoda con transform (translateX de la ola); no se anima con transform o brinca al centro. */
+
+/* El avatar del perfil y la barra de nivel: plastilina; las cifras siguen siendo caña. */
+:root .perfil-avatar { border: 0; box-shadow: inset 0 5px 0 var(--p-barro-luz), inset 0 -9px 0 var(--p-barro-sombra), 0 7px 0 var(--d-page); }
+:root .perfil-pista { height: 14px; box-shadow: inset 0 -4px 0 var(--p-barro-sombra); }
+:root .perfil-pista > i { box-shadow: inset 0 3px 0 var(--p-hi-strong), inset 0 -4px 0 var(--p-barro-sombra); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root .d-nav.bottom-nav > button.on, :root .d-nav.bottom-nav > button:active .duo-icon { animation: none; }
+}
