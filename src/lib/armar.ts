@@ -26,7 +26,7 @@ export const OPCIONES: Opcion[] = [
 
 export const EQUIPO: { id: Equipment; label: string }[] = [
   { id: 'nada', label: 'Solo el piso' }, { id: 'pared', label: 'Pared' }, { id: 'silla', label: 'Silla o banco' }, { id: 'mesa', label: 'Mesa firme' },
-  { id: 'barra', label: 'Barra de dominadas' }, { id: 'paralelas', label: 'Paralelas' }, { id: 'mochila', label: 'Mochila con peso' },
+  { id: 'barra', label: 'Barra de dominadas' }, { id: 'gym', label: 'Gimnasio' }, { id: 'paralelas', label: 'Paralelas' }, { id: 'mochila', label: 'Mochila con peso' },
   { id: 'toalla', label: 'Toalla' }, { id: 'libros', label: 'Libros' },
 ]
 export const NIVELES: { id: Nivel; label: string }[] = [{ id: 'empiezo', label: 'Empiezo' }, { id: 'entreno', label: 'Ya entreno' }, { id: 'avanzado', label: 'Avanzado' }]

@@ -374,3 +374,46 @@ export function categoriasOrdenadas(data: AppData, tipo: 'gasto' | 'ingreso'): s
   const extra = [...veces.keys()].filter(c => !base.includes(c))
   return [...base, ...extra].sort((a, b) => (veces.get(b) ?? 0) - (veces.get(a) ?? 0))
 }
+
+/**
+ * 22-dic: lo que pegas del banco o de un mensaje ("$1,234.56", "MXN 450", "1.234,56", "Total: 89.90 pesos").
+ * Toma la primera cifra; con coma Y punto, el que va al final es el decimal; una coma sola con 1 o 2 cifras
+ * después también es decimal ("45,5"). Devuelve centavos o null.
+ */
+export function montoDePegado(texto: string): number | null {
+  const m = String(texto ?? '').match(/\d[\d.,\s]*/)
+  if (!m) return null
+  let s = m[0].replace(/\s/g, '').replace(/[.,]+$/, '')
+  const coma = s.lastIndexOf(','), punto = s.lastIndexOf('.')
+  if (coma >= 0 && punto >= 0) s = coma > punto ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '')
+  else if (coma >= 0) s = /,\d{1,2}$/.test(s) && s.split(',').length === 2 ? s.replace(',', '.') : s.replace(/,/g, '')
+  else if ((s.match(/\./g) || []).length > 1) s = s.replace(/\./g, '')
+  const c = aCentavos(s)
+  return c && c > 0 ? c : null
+}
+
+/** 22-dic: el teclado ya suma y resta ("120+45-10"). Devuelve centavos del total, o null si no cuadra. */
+export function cuentaDeTexto(texto: string): number | null {
+  const t = texto.replace(/[\s$,]/g, '').replace(/−/g, '-')
+  if (!t || !/^[\d.+-]+$/.test(t)) return null
+  const partes = t.match(/[+-]?[^+-]*/g)?.filter(Boolean) ?? []
+  let total = 0
+  for (const p of partes) {
+    const signo = p.startsWith('-') ? -1 : 1
+    const num = p.replace(/^[+-]/, '')
+    if (!num) continue
+    const c = aCentavos(num)
+    if (c === null) return null
+    total += signo * c
+  }
+  return total > 0 && total <= MAX ? total : null
+}
+
+/** 22-dic: el mes en CSV para copiarlo a una hoja de cálculo. Fecha, tipo, categoría, nota, cuenta y monto. */
+export function csvMes(data: AppData, mes: string): string {
+  const nombre = new Map(data.cuentas.map(c => [c.id, c.nombre]))
+  const campo = (v: string) => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
+  const filas = movimientosMes(data, mes).slice().sort((a, b) => a.day.localeCompare(b.day) || a.at - b.at)
+    .map(m => [m.day, m.tipo, m.categoria ?? '', m.nota ?? '', nombre.get(m.cuenta) ?? '', ((m.tipo === 'gasto' ? -1 : 1) * m.monto / 100).toFixed(2)].map(campo).join(','))
+  return ['fecha,tipo,categoria,nota,cuenta,monto', ...filas].join('\n')
+}

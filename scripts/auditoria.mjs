@@ -13,7 +13,7 @@ const require = createRequire((process.env.BAMBU_TOOLS || 'C:/dev/_tools/playwri
 const { chromium } = require('playwright')
 const out = process.argv[2] || 'auditoria-out'
 await mkdir(out, { recursive: true })
-const RUTAS = (process.env.RUTAS || 'hoy,entrenar,duelos,redes,lectura,tareas,enfoque,comida,noche,jardin,amigos,ajustes').split(',')
+const RUTAS = (process.env.RUTAS || 'hoy,entrenar,duelos,redes,lectura,tareas,enfoque,comida,finanzas,gracias,notas,noche,jardin,amigos,ajustes').split(',')
 const server = await createServer({ configFile: false, envDir: false, envPrefix: 'BAMBU_AUDIT_UNUSED_', plugins: [react()], server: { host: '127.0.0.1', port: 5181, strictPort: true }, define: { 'import.meta.env.VITE_SUPABASE_URL': 'undefined', 'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': 'undefined' } })
 await server.listen()
 const browser = await chromium.launch({ channel: 'msedge', headless: true })

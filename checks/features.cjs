@@ -1078,7 +1078,9 @@ ok('bloque desde tareas: nivel y tamaño de Jev, regla local de respaldo, suma d
   for (const id of moduleOf('exercises').DRAWN) assert.ok(sw.includes(`'${id}'`), `sw.js no precarga ${id}`)
   // Todo ejercicio del catálogo tiene imagen (foto o dibujo) y los dibujos existen en disco.
   const { imageOf: img } = moduleOf('exercises')
+  // 22-dic: los de gimnasio no llevan imagen hasta tener fotos reales (una foto de casa enseña mal la técnica).
   for (const e of EXERCISES) {
+    if (e.gym) { assert.equal(img(e.id), null, `${e.id}: sin foto prestada`); continue }
     const i = img(e.id)
     assert.ok(i, `${e.id} sin imagen`)
     for (const f of [i.start, i.end]) assert.ok(fs.existsSync(path.join(__dirname, '../public', f)), `falta ${f}`)
@@ -3625,6 +3627,103 @@ async function registroChecks() {
   assert.equal(normalizeData({ ...d, settings: { ...d.settings, barra: { n: 9, orden: ['Hoy', '<script>'] } } }).settings.barra, undefined, 'barra inválida se descarta')
   assert.deepEqual(normalizeData({ ...d, settings: { ...d.settings, barra: { n: 5, orden: ['Hoy', '<script>', 'Finanzas'] } } }).settings.barra, { n: 5, orden: ['Hoy', 'Finanzas'] })
   ok('finanzas: favoritos que salen solos, categorías por uso y las 5 colecciones de Ricardo van y vuelven de la nube')
+}
+{
+  // 22-dic-2026 · Finanzas al 100: pegar del banco, sumar en el teclado y el mes en CSV.
+  const F = moduleOf('finanzas')
+  for (const [t, c] of [['$1,234.56', 123456], ['MXN 450', 45000], ['1.234,56', 123456], ['Total: 89.90 pesos', 8990], ['45,5', 4550], ['12,000', 1200000], ['1.000.000', 100000000], ['$ 99', 9900]])
+    assert.equal(F.montoDePegado(t), c, `pegar "${t}"`)
+  assert.equal(F.montoDePegado('sin cifra'), null)
+  assert.equal(F.montoDePegado('0'), null, 'cero no es monto')
+  assert.equal(F.cuentaDeTexto('120+45'), 16500)
+  assert.equal(F.cuentaDeTexto('120+45-10.5'), 15450)
+  assert.equal(F.cuentaDeTexto('120+'), 12000, 'el signo al final no estorba')
+  assert.equal(F.cuentaDeTexto('10-20'), null, 'un total negativo no se guarda')
+  assert.equal(F.cuentaDeTexto('1.234'), null, 'tres decimales no')
+  let x = F.guardarCuenta({ ...moduleOf('model').EMPTY_DATA }, { nombre: 'Banco', tipo: 'debito', saldo: 0 })
+  x = F.guardarMov(x, { tipo: 'gasto', monto: 4550, cuenta: x.cuentas[0].id, categoria: 'Comida', nota: 'Tacos, con "salsa"', day: '2026-12-03' })
+  x = F.guardarMov(x, { tipo: 'ingreso', monto: 10000, cuenta: x.cuentas[0].id, categoria: 'Domingo', day: '2026-12-01' })
+  const csv = F.csvMes(x, '2026-12').split('\n')
+  assert.equal(csv[0], 'fecha,tipo,categoria,nota,cuenta,monto')
+  assert.equal(csv[1], '2026-12-01,ingreso,Domingo,,Banco,100.00', 'ordenado por fecha')
+  assert.equal(csv[2], '2026-12-03,gasto,Comida,"Tacos, con ""salsa""",Banco,-45.50', 'comas y comillas escapadas, gasto en negativo')
+  ok('finanzas al 100: pegar cantidades de cualquier formato, el teclado suma y resta, y el mes sale en CSV')
+}
+{
+  // 22-dic-2026 · Gracias y Notas: dos colecciones nuevas que van y vuelven de la nube sin perder renglones.
+  const M = moduleOf('model'), R = moduleOf('records'), G = moduleOf('gracias'), N = moduleOf('notas')
+  let x = { ...M.EMPTY_DATA }
+  x = G.guardarGracia(x, '2026-12-20', ['  Mi familia ', '', 'La salud'])
+  assert.deepEqual(x.gracias[0].items, ['Mi familia', 'La salud'], 'vacíos fuera y orillas recortadas')
+  const igual = G.guardarGracia(x, '2026-12-20', ['Mi familia', 'La salud'])
+  assert.equal(igual, x, 'sin cambios no escribe (no sube a la nube de balde)')
+  x = G.guardarGracia(x, '2026-12-21', ['Un amigo'])
+  assert.equal(G.rachaGracias(x, '2026-12-22'), 2, 'hoy aún no cuenta y la racha no se rompe')
+  x = G.guardarGracia(x, '2026-12-22', ['Hoy'])
+  assert.equal(G.rachaGracias(x, '2026-12-22'), 3)
+  assert.equal(G.rachaGracias(x, '2026-12-24'), 0, 'un día sin gracias la corta')
+  assert.equal(G.guardarGracia(x, '2026-12-22', ['', ' ']).gracias.length, 2, 'sin renglones el día se borra')
+  assert.equal(G.guardarGracia(x, '2026-12-23', Array(10).fill('a')).gracias.find(g => g.day === '2026-12-23').items.length, 7, 'tope de 7')
+  assert.equal(G.recuerdoDe(x, '2026-12-27').cuando, 'Hace una semana')
+  assert.equal(G.recuerdoDe(x, '2026-12-20'), null, 'sin días anteriores no hay recuerdo')
+  let r = N.guardarNota(x, { titulo: '', texto: 'Ideas\nuno\n  dos  \n\n' })
+  x = r.data
+  const id = r.id
+  assert.equal(x.notas[0].texto, 'Ideas\nuno\n  dos', 'conserva renglones y sangría, quita lo vacío del final')
+  assert.equal(N.tituloDe(x.notas[0]), 'Ideas', 'sin título usa el primer renglón')
+  assert.equal(N.guardarNota(x, { titulo: '', texto: 'Ideas\nuno\n  dos' }, id).data, x, 'igual no reescribe')
+  x = N.guardarNota(x, { titulo: 'Escuela', texto: 'Examen de álgebra' }, undefined, 5).data
+  x = N.fijarNota(x, id)
+  assert.equal(N.buscarNotas(x)[0].id, id, 'la fijada va primero')
+  assert.equal(N.buscarNotas(x, 'ALGEBRA').length, 1, 'busca sin acentos ni mayúsculas')
+  assert.equal(N.guardarNota(x, { titulo: ' ', texto: ' ' }, id).data.notas.length, 1, 'vaciar una nota la borra')
+  // Ida y vuelta por la nube y por el limpiador del modelo (el iPhone con copia vieja no la rompe).
+  const filas = R.toRecords(x)
+  assert.ok(filas.some(f => f.collection === 'gracia') && filas.some(f => f.collection === 'nota'))
+  const vuelta = R.applyRecords(M.normalizeData({ ...M.EMPTY_DATA }), filas)
+  assert.deepEqual(M.normalizeData(vuelta).notas.map(n => n.texto).sort(), x.notas.map(n => n.texto).sort())
+  assert.equal(M.normalizeData(vuelta).gracias.length, 3)
+  assert.equal(M.cleanNotaRow({ id: 'a', texto: '   ' }), null, 'nota vacía no entra')
+  assert.equal(M.cleanGraciaRow({ id: 'x', day: 'mal', items: ['a'] }), null, 'día inválido no entra')
+  const mig = fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261222000000_bambu_gracias_notas.sql'), 'utf8')
+  assert.match(mig, /'gracia', 'nota'/, 'la base acepta las dos colecciones')
+  ok('gracias y notas: renglones limpios, racha que no se rompe antes de tiempo, fijadas arriba, búsqueda sin acentos y van y vuelven de la nube')
+}
+{
+  // 22-dic-2026 · Tu caña: crece con el rango, hojas por racha, se enciende con el día. Igual con los mismos datos.
+  const P = moduleOf('piedra')
+  const a = P.piedraDe({ tier: 0, racha: 0, pct: 0, hechos: 0 })
+  assert.equal(a.nudos.length, 3); assert.equal(a.hojas.length, 0); assert.equal(a.estado, 'dormida'); assert.equal(a.luces, 0)
+  const b = P.piedraDe({ tier: 9, racha: 40, pct: 0.85, hechos: 30 })
+  assert.equal(b.nudos.length, 10); assert.equal(b.hojas.length, 6); assert.equal(b.estado, 'dorada'); assert.equal(b.luces, 12)
+  assert.ok(b.nudos.every(n => n.y > 10), 'diez nudos caben en la esfera')
+  assert.equal(P.piedraDe({ tier: 3, racha: 7, pct: 0.4, hechos: 2 }).estado, 'viva')
+  assert.deepEqual(P.piedraDe({ tier: 3, racha: 7, pct: 0.4, hechos: 2 }), P.piedraDe({ tier: 3, racha: 7, pct: 0.4, hechos: 2 }), 'sin azar')
+  assert.equal(P.piedraDe({ tier: 1, racha: 0, pct: NaN, hechos: 0 }).luz, 0.25, 'un porcentaje roto no la rompe')
+  ok('tu caña: nudos por rango, hojas por racha, luz por el día, dorada al 80% y sin azar')
+}
+{
+  // 22-dic-2026 · Gimnasio: escalera propia por patrón, historial aparte de casa y se progresa con kilos.
+  const E = moduleOf('exercises'), C = moduleOf('coach'), M = moduleOf('model')
+  assert.ok(E.ladder('empuje').every(e => !e.gym), 'la escalera de casa no mezcla el gym')
+  assert.ok(E.gymLadder('empuje').length >= 2 && E.gymLadder('empuje').every(e => e.gym && e.equipment.includes('gym')))
+  for (const slot of ['empuje', 'hombro', 'jalon', 'aduccion', 'biceps', 'pierna', 'bisagra', 'pantorrilla', 'core']) assert.ok(E.gymLadder(slot).length, `el gym tiene ${slot}`)
+  const base = M.normalizeData({ ...M.EMPTY_DATA, settings: { ...M.EMPTY_DATA.settings, age: 13, equipment: ['nada', 'pared'] } })
+  const gym = { ...base, settings: { ...base.settings, equipment: ['nada', 'pared', 'gym'] } }
+  assert.ok(!C.enGym(base) && C.enGym(gym))
+  assert.ok(!C.currentForSlot(base, 'empuje').gym, 'en casa, ejercicio de casa')
+  assert.equal(C.currentForSlot(gym, 'empuje').id, E.gymLadder('empuje')[0].id, 'en el gym arranca en lo más sencillo del gym')
+  assert.equal(C.currentForSlot(gym, 'cuello_flex').gym, undefined, 'cuello no tiene gym: sigue el de casa')
+  const ex = E.exercise('gym-db-press')
+  const mk = (id, day, reps) => ({ id, day, at: Date.parse(day + 'T18:00:00'), exercise: 'gym-db-press', reps, loadKg: 12.5, rir: 1 })
+  const tope = { ...gym, sets: [mk('a', '2026-12-01', 12), mk('b', '2026-12-01', 12)] }
+  const p = C.progression(tope, ex, 2, '2026-12-05')
+  assert.equal(p.verdict, 'subir'); assert.match(p.message, /2\.5 kg/); assert.equal(p.next, undefined, 'en el gym se suben kilos, no se cambia solo de ejercicio')
+  assert.equal(C.currentForSlot(tope, 'empuje').id, 'gym-db-press', 'el gym recuerda su propio escalón')
+  assert.ok(!C.currentForSlot({ ...tope, settings: base.settings }, 'empuje').gym, 'volver a casa no arrastra el del gym')
+  assert.equal(E.nextInLadder('pike-hold').id, 'pike-negative')
+  assert.ok(E.EXERCISES.filter(e => !e.gym).length >= 59, 'más escalones en casa')
+  ok('gimnasio: escalera propia, historial aparte de casa, sube de kilos y los escalones nuevos de casa no rompen las escaleras')
 }
 
 // 4-dic-2026 · Deportes que cuentan: escalar carga espalda, bíceps y antebrazo; el coach lo deja descansar,

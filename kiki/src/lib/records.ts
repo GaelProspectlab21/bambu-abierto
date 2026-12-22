@@ -11,15 +11,15 @@
  */
 import {
   cleanActiveFocus, cleanActiveWorkout, cleanActivityRow, cleanBibleRow, cleanBodyRow, cleanCheckinRow, cleanExerciseRow,
-  cleanFocusRow, cleanMealRow, cleanCuentaRow, cleanMovimientoRow, cleanFijoRow, cleanAhorroRow, cleanDeudaRow, cleanReadingRow, cleanSetRow, cleanSettings, cleanWorkRow, isDay, isRecord, type AppData,
+  cleanFocusRow, cleanMealRow, cleanCuentaRow, cleanMovimientoRow, cleanFijoRow, cleanAhorroRow, cleanDeudaRow, cleanGraciaRow, cleanNotaRow, cleanReadingRow, cleanSetRow, cleanSettings, cleanWorkRow, isDay, isRecord, type AppData,
 } from './model'
 import { cleanActiveReading } from './readingSession'
 import { normalizeTasks } from './personal'
 
-export type Collection = 'reading' | 'focus' | 'task' | 'bible' | 'work' | 'set' | 'activity' | 'checkin' | 'body' | 'exercise' | 'meal' | 'habit' | 'meta' | 'cuenta' | 'movimiento' | 'fijo' | 'ahorro' | 'deuda'
+export type Collection = 'reading' | 'focus' | 'task' | 'bible' | 'work' | 'set' | 'activity' | 'checkin' | 'body' | 'exercise' | 'meal' | 'habit' | 'meta' | 'cuenta' | 'movimiento' | 'fijo' | 'ahorro' | 'deuda' | 'gracia' | 'nota'
 export type RecordRow = { collection: Collection; id: string; payload: Record<string, unknown>; deleted: boolean; clientUpdatedAt: number }
 
-type ArrayKey = 'reading' | 'focus' | 'tasks' | 'bible' | 'works' | 'sets' | 'activities' | 'checkins' | 'body' | 'exercises' | 'meals' | 'cuentas' | 'movimientos' | 'fijos' | 'ahorros' | 'deudas'
+type ArrayKey = 'reading' | 'focus' | 'tasks' | 'bible' | 'works' | 'sets' | 'activities' | 'checkins' | 'body' | 'exercises' | 'meals' | 'cuentas' | 'movimientos' | 'fijos' | 'ahorros' | 'deudas' | 'gracias' | 'notas'
 const ARRAYS: { key: ArrayKey; collection: Collection; clean: (v: Record<string, unknown>) => { id: string } | null }[] = [
   { key: 'reading', collection: 'reading', clean: cleanReadingRow },
   { key: 'focus', collection: 'focus', clean: cleanFocusRow },
@@ -37,6 +37,8 @@ const ARRAYS: { key: ArrayKey; collection: Collection; clean: (v: Record<string,
   { key: 'fijos', collection: 'fijo', clean: cleanFijoRow },
   { key: 'ahorros', collection: 'ahorro', clean: cleanAhorroRow },
   { key: 'deudas', collection: 'deuda', clean: cleanDeudaRow },
+  { key: 'gracias', collection: 'gracia', clean: cleanGraciaRow },
+  { key: 'notas', collection: 'nota', clean: cleanNotaRow },
 ]
 type MetaKey = 'profile' | 'settings' | 'activeFocus' | 'activeReading' | 'activeWorkout'
 const META: MetaKey[] = ['profile', 'settings', 'activeFocus', 'activeReading', 'activeWorkout']

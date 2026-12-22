@@ -28,4 +28,4 @@ export function subirEnBarra<T extends string>(ids: T[], orden: string[] | undef
 }
 
 /** Nombres de las secciones que pueden ir en la barra (Historial se llama Jardín). */
-export const ETIQUETA_BARRA: Record<string, string> = { Hoy: 'Hoy', Entrenar: 'Entrenar', Tareas: 'Tareas', Lectura: 'Lectura', Comida: 'Comida', Finanzas: 'Finanzas', Historial: 'Jardín', Amigos: 'Amigos' }
+export const ETIQUETA_BARRA: Record<string, string> = { Hoy: 'Hoy', Entrenar: 'Entrenar', Tareas: 'Tareas', Lectura: 'Lectura', Comida: 'Comida', Finanzas: 'Finanzas', Gracias: 'Gracias', Notas: 'Notas', Historial: 'Jardín', Amigos: 'Amigos' }
