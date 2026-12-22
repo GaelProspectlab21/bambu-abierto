@@ -578,7 +578,7 @@ export function cleanSettings(value: unknown): Settings {
   const v = isRecord(value) ? value : {}
   const labels = isRecord(v.leverageLabels) ? v.leverageLabels : {}
   const m = isRecord(v.modules) ? v.modules : null
-  return compact({
+  const conocidos: Rec = {
     modules: m ? { reading: m.reading !== false, bible: m.bible !== false, training: m.training !== false, focus: m.focus !== false, food: m.food !== false, money: m.money === true } : undefined,
     footballDays: Array.isArray(v.footballDays) ? [...new Set(v.footballDays.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))].sort() : DEFAULT_SETTINGS.footballDays,
     weeklyFocusGoal: int(v.weeklyFocusGoal, 0, 10080) ?? DEFAULT_SETTINGS.weeklyFocusGoal,
@@ -647,7 +647,28 @@ export function cleanSettings(value: unknown): Settings {
     sinAmigos: v.sinAmigos === true ? true : undefined,
     armado: cleanArmado(v.armado),
     legal: isRecord(v.legal) && typeof v.legal.version === 'string' && /^\d{4}-\d\d-\d\d$/.test(v.legal.version) && typeof v.legal.fecha === 'string' && v.legal.fecha.length <= 40 ? { version: v.legal.version, fecha: v.legal.fecha, salud: v.legal.salud === true } : undefined,
-  }) as Settings
+  }
+  return { ...deLaOtraVersion(v, conocidos), ...compact(conocidos) } as Settings
+}
+/**
+ * Las dos versiones (raíz y /kiki/) comparten el registro `settings` y lo suben ENTERO. Lo que guardó la otra y esta no
+ * conoce se conserva tal cual: sin esto, guardar cualquier ajuste aquí le borraba allá su despertador, su diagnóstico o
+ * sus habilidades. Esta versión nunca lo lee; solo lo deja pasar, con tope de llaves y de tamaño.
+ */
+/** Ajustes retirados a propósito (la aventura vieja): no se reviven aunque vengan en el registro. */
+const RETIRADOS = new Set(['gear', 'constructor', 'prototype'])
+function deLaOtraVersion(v: Rec, conocidos: Rec): Rec {
+  const out: Rec = {}
+  let n = 0
+  for (const k of Object.keys(v)) {
+    if (Object.prototype.hasOwnProperty.call(conocidos, k) || !/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(k) || RETIRADOS.has(k)) continue
+    const x = v[k]
+    if (x === undefined || x === null || typeof x === 'function') continue
+    try { if (JSON.stringify(x).length > 20000) continue } catch { continue }
+    out[k] = x
+    if (++n >= 60) break
+  }
+  return out
 }
 export function cleanHabitDays(value: unknown): Record<string, string[]> {
   if (!isRecord(value)) return {}

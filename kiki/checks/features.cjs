@@ -43,6 +43,15 @@ const passed = []
 // Lo que es igual en las dos versiones está una sola vez, en public/ de la app.
 const publico = (...f) => { const suyo = path.join(__dirname, '../public', ...f); return fs.existsSync(suyo) ? suyo : path.join(__dirname, '../../public', ...f) }
 const ok = (name) => passed.push(name)
+{
+  // settings viaja entero: lo que guardó la versión de Gael y esta no conoce no se borra al subir.
+  const deGael = { despertador: { reps: 10, on: true }, diagnostico: { hecho: '2026-12-01' }, minLibres: 999 }
+  const s = normalizeData({ ...EMPTY_DATA, settings: { ...JSON.parse('{"__proto__":{"x":1},"1mal":2}'), ...deGael, grande: 'x'.repeat(20001) } }).settings
+  assert.deepEqual([s.despertador, s.diagnostico], [deGael.despertador, deGael.diagnostico], 'lo de la otra versión se conserva')
+  assert.equal(s.minLibres, undefined, 'un ajuste que esta versión conoce se sigue limpiando aunque traiga basura')
+  assert.deepEqual([Object.prototype.hasOwnProperty.call(s, '__proto__'), s['1mal'], s.grande, ({}).x], [false, undefined, undefined, undefined], 'llaves raras o gigantes no pasan')
+  ok('dos versiones, ajustes: guardar aquí no borra lo que guardó la versión de Gael')
+}
 
 // Rachas y lectura
 const today = '2026-11-04'
@@ -1780,6 +1789,11 @@ ok('dónde entrenas: casa, gym o mixto, con pesas, máquinas, remo y calentamien
   const nueva = R.conKg(d, R.logSet(d, hoy, conPlan.settings.train.week[0].items[0], 10), pm, 22.5)
   assert.equal(nueva.sets.at(-1).loadKg, 22.5); assert.equal(nueva.sets.filter(x => x.loadKg === 22.5).length, 1, 'solo la serie nueva')
   assert.equal(R.kgDe(nueva, { ...conPlan.settings.train.week[0].items[0], kg: undefined }), 22.5)
+  {
+    const it = { ...conPlan.settings.train.week[0].items[0], kg: undefined }
+    const sets = [{ id: 'k1', day: '2026-12-01', exercise: it.name, reps: 10, loadKg: 30, at: 300 }, { id: 'k2', day: '2026-11-01', exercise: it.name, reps: 10, loadKg: 20, at: 100 }, { id: 'k3', day: '2026-12-02', exercise: 'Otro', reps: 10, loadKg: 99, at: 900 }, { id: 'k4', day: '2026-12-03', exercise: it.name, reps: 10, at: 950 }]
+    assert.equal(R.kgDe({ ...d, sets }, it), 30, 'el peso es el de la serie más reciente con peso, aunque no sea la última de la lista')
+  }
   const vuelta = deReg({ ...EMPTY_DATA }, aReg(normalizeData({ ...nueva, settings: conPlan.settings })))
   assert.equal(vuelta.settings.train.week[0].items[0].kg, 22.5, 'el peso de la rutina viaja a la nube')
   assert.equal(vuelta.sets.find(x => x.day === hoy).loadKg, 22.5, 'el peso de cada serie viaja a la nube')
@@ -3531,9 +3545,9 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
     assert.ok(ob.includes("raices={resumen.map(([i]) => ({ i, n: i === 'trofeo' ? competir ? 'Competir' : dep?.name ?? 'Tu deporte' : NOMBRE_RAIZ[i] ?? '' }))} firme={firme}") && vis.includes('const ps = raices.map((_, k) => lim(lim(firme / 92) * n - k)), fuera = ps.filter(p => p >= 1).length') && vis.includes("className={`pl-bulbo ${ps[k] >= 1 ? 'sale' : ''}`}") && vis.includes('f = n > 5 && k % 2 ? .62 : 1') && vis.includes('style={{ strokeDashoffset: 1 - v }}') && vis.includes('<small>{raices[k].n}</small>') && css.includes('.pl-bulbo.sale { scale: 1; opacity: 1;') && !css.includes('animation: pl-dibuja'), 'mientras presionas salen una por una tus raíces con su nombre')
     assert.ok(ob.includes('const antes = firmeN.current, n = Math.min(100, antes + 4), k = resumen.length') && ob.includes('window.setTimeout(entrar, 1500)') && ob.includes('Math.floor(Math.min(1, n / 92) * k) > Math.floor(Math.min(1, antes / 92) * k)) haptic(12)'), 'cada raíz vibra al salir y el final se alcanza a ver')
     for (const [ic, nom] of [['pesa', 'Ejercicio'], ['plato', 'Comida'], ['candado', 'Redes'], ['dinero', 'Dinero'], ['check', 'Hábitos'], ['amigos', 'Amigos'], ['reloj', 'Garmin']]) assert.ok(vis.includes(`${ic}: '${nom}'`), `la raíz ${ic} se llama ${nom}`)
-    const ayudas = vis.slice(vis.indexOf('export const AYUDA'), vis.indexOf('\n}\n', vis.indexOf('export const AYUDA')))
+    const ayudas = vis.slice(vis.indexOf('export const AYUDA')).split(/\r?\n\}\r?\n/)[0]
     assert.ok(!/\bcel(ular)?\b/i.test(ayudas), 'los letreros no dicen cel')
-    assert.ok(/\.ob-visual \{ display: none; \}/.test(css) && /@media \(min-width: 1000px\) \{\n  \.ob\.ob-fondo\.con-visual/.test(css), 'en teléfono solo texto, el dibujo sale en compu')
+    assert.ok(/\.ob-visual \{ display: none; \}/.test(css) && /@media \(min-width: 1000px\) \{\r?\n  \.ob\.ob-fondo\.con-visual/.test(css), 'en teléfono solo texto, el dibujo sale en compu')
     assert.ok(ob.includes("setDeporte('si'); bajar()") && ob.includes("setGarmin('si'); bajar()") && ob.includes("setRedes('si'); bajar()") && ob.includes("setQuiereFin('si'); bajar()"), 'al tocar Sí baja solo a lo nuevo')
   }
   const s = normalizeData({ ...EMPTY_DATA, settings: { ...EMPTY_DATA.settings, deporteFijo: { id: 'futbol', dias: [4, 2, 2, 9] } } }).settings

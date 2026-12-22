@@ -2944,6 +2944,16 @@ async function dosVersionesChecks() {
     })
     ok('dos versiones, entrada: abre la que elegiste, en la misma sección y sin ciclos')
 
+    {
+      // settings viaja entero: lo que guardó /kiki/ y esta versión no conoce no se borra al subir.
+      const deKiki = { armado: { lugar: 'gym', dias: 3, minutos: 45, nivel: 'entreno' }, finanzasClave: 'abc', minLibres: 999, train: { week: [{ title: 'A', rounds: 3, items: [{ id: 'a', name: 'Sentadilla con barra', kind: 'reps', target: 8, kg: 40 }] }, null, null, null, null, null, null], deadline: '', lock: false, restSeconds: 90 } }
+      const s = normalizeData({ ...EMPTY_DATA, settings: { ...JSON.parse('{"__proto__":{"x":1},"1mal":2,"llave con espacio":3}'), ...deKiki, grande: 'x'.repeat(20001) } }).settings
+      assert.deepEqual([s.armado, s.finanzasClave, s.train.week[0].items[0].kg], [deKiki.armado, 'abc', 40], 'lo de la otra versión se conserva')
+      assert.equal(s.minLibres, undefined, 'un ajuste que esta versión conoce se sigue limpiando aunque traiga basura')
+      assert.deepEqual([Object.prototype.hasOwnProperty.call(s, '__proto__'), s['1mal'], s['llave con espacio'], s.grande, ({}).x], [false, undefined, undefined, undefined, undefined], 'llaves raras o gigantes no pasan')
+      ok('dos versiones, ajustes: guardar aquí no borra lo que guardó la otra')
+    }
+
     // Borrar la cuenta también limpia la copia de la otra versión, sin crearle una base vacía.
     const bases = { 'bambu-local-kiki': new Map([['current:u1', 1], ['sync:u1', 1], ['current:u2', 1]]) }
     const creadas = []

@@ -806,7 +806,8 @@ function cleanRoutineItem(value, i) {
 		rounds: int(value.rounds, 1, 10),
 		when,
 		quiet: isDay(value.quiet) ? value.quiet : void 0,
-		sides: value.sides === true ? true : void 0
+		sides: value.sides === true ? true : void 0,
+		kg: num(value.kg, .5, 300)
 	});
 }
 function cleanRoutine(value) {
@@ -875,7 +876,7 @@ function cleanSettings(value) {
 	const v = isRecord(value) ? value : {};
 	const labels = isRecord(v.leverageLabels) ? v.leverageLabels : {};
 	const m = isRecord(v.modules) ? v.modules : null;
-	return compact({
+	const conocidos = {
 		modules: m ? {
 			reading: m.reading !== false,
 			bible: m.bible !== false,
@@ -949,7 +950,39 @@ function cleanSettings(value) {
 			fecha: v.legal.fecha,
 			salud: v.legal.salud === true
 		} : void 0
-	});
+	};
+	return {
+		...deLaOtraVersion(v, conocidos),
+		...compact(conocidos)
+	};
+}
+/**
+* Las dos versiones (raíz y /kiki/) comparten el registro `settings` y lo suben ENTERO. Lo que guardó la otra y esta no
+* conoce se conserva tal cual: sin esto, guardar cualquier ajuste aquí le borraba allá su rutina armada, sus pesos o su
+* contraseña de Finanzas. Esta versión nunca lo lee; solo lo deja pasar, con tope de llaves y de tamaño.
+*/
+/** Ajustes retirados a propósito (la aventura vieja): no se reviven aunque vengan en el registro. */
+var RETIRADOS = /* @__PURE__ */ new Set([
+	"gear",
+	"constructor",
+	"prototype"
+]);
+function deLaOtraVersion(v, conocidos) {
+	const out = {};
+	let n = 0;
+	for (const k of Object.keys(v)) {
+		if (Object.prototype.hasOwnProperty.call(conocidos, k) || !/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(k) || RETIRADOS.has(k)) continue;
+		const x = v[k];
+		if (x === void 0 || x === null || typeof x === "function") continue;
+		try {
+			if (JSON.stringify(x).length > 2e4) continue;
+		} catch {
+			continue;
+		}
+		out[k] = x;
+		if (++n >= 60) break;
+	}
+	return out;
 }
 function dateKey(date = /* @__PURE__ */ new Date()) {
 	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
