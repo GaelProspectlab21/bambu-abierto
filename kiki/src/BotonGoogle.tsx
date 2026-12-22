@@ -7,15 +7,27 @@ const AUTO = 'bambu.irGoogle'
 export function irAGoogleAlVolver(): void { try { sessionStorage.setItem(AUTO, '1') } catch { void 0 } }
 function tocaIrSolo(): boolean { try { const si = sessionStorage.getItem(AUTO) === '1'; sessionStorage.removeItem(AUTO); return si } catch { return false } }
 
+// Una sola pregunta por sesión: el botón sale en el inicio, en la cuenta y en Amigos, y antes preguntaba cada vez.
+let hayGoogle: Promise<boolean> | null = null
+function preguntarGoogle(): Promise<boolean> {
+  const url = import.meta.env.VITE_SUPABASE_URL?.trim(), key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
+  if (!url || !key) return Promise.resolve(false)
+  if (hayGoogle) return hayGoogle
+  const ctl = new AbortController(), t = window.setTimeout(() => ctl.abort(), 8000)
+  const p = fetch(`${url.replace(/\/$/, '')}/auth/v1/settings`, { headers: { apikey: key }, signal: ctl.signal })
+    .then(r => r.ok ? r.json() : null).then(j => !!j && googleProviderEnabled(j))
+    .catch(() => false).finally(() => window.clearTimeout(t))
+  // Si falló (sin señal), la próxima vez se vuelve a preguntar.
+  hayGoogle = p.then(si => { if (!si) hayGoogle = null; return si })
+  return hayGoogle
+}
+
 export function useHayGoogle(): boolean {
   const [hay, setHay] = useState(false)
   useEffect(() => {
-    const url = import.meta.env.VITE_SUPABASE_URL?.trim(), key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
-    if (!url || !key) return
-    const ctl = new AbortController(), t = window.setTimeout(() => ctl.abort(), 8000)
-    fetch(`${url.replace(/\/$/, '')}/auth/v1/settings`, { headers: { apikey: key }, signal: ctl.signal })
-      .then(r => r.ok ? r.json() : null).then(j => { if (j && googleProviderEnabled(j)) setHay(true) }).catch(() => undefined).finally(() => window.clearTimeout(t))
-    return () => { ctl.abort(); window.clearTimeout(t) }
+    let vivo = true
+    void preguntarGoogle().then(si => { if (vivo && si) setHay(true) })
+    return () => { vivo = false }
   }, [])
   return hay
 }

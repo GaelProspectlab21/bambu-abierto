@@ -187,8 +187,10 @@ export function bumpFor(data: AppData, rt: Routine, item: RoutineItem, today: st
 }
 export function kgDe(data: AppData, item: RoutineItem): number {
   if (item.kg) return item.kg
-  const ult = data.sets.filter(x => x.exercise === item.name && x.loadKg).sort((a, b) => a.at - b.at).at(-1)
-  return ult?.loadKg ?? 0
+  // Una pasada, sin copiar ni ordenar: se llama por cada ejercicio de la semana y data.sets crece con el año.
+  let kg = 0, at = -Infinity
+  for (const x of data.sets) if (x.exercise === item.name && x.loadKg && x.at >= at) { at = x.at; kg = x.loadKg }
+  return kg
 }
 export function subeCarga(data: AppData, rt: Routine, item: RoutineItem, today: string): { to: number; kg?: number } | null {
   const c = cargaDe(item.name)
