@@ -85,6 +85,20 @@ export function hoyNoDe(data: AppData, day: string): string[] {
   const h = data.settings.hoyNo
   return h && h.day === day ? h.names : []
 }
+const PIDE_PARED = /handstand|parado de (cabeza|manos)/i
+export function bloquesDe(rt: Routine | null): { bloque: string; nombres: string[] }[] {
+  if (!rt) return []
+  const nombres = [...new Set(rt.items.filter(i => !i.when && PIDE_PARED.test(i.name)).map(i => i.name))]
+  return nombres.length >= 2 && rt.items.some(i => !nombres.includes(i.name)) ? [{ bloque: 'Handstand', nombres }] : []
+}
+export function bloqueEmpezado(data: AppData, day: string, nombres: string[]): boolean {
+  return nombres.some(n => setsOn(data, day, n).length > 0)
+}
+export function conHoyNoVarios(data: AppData, day: string, nombres: string[], fuera = true): AppData {
+  const antes = hoyNoDe(data, day)
+  const names = fuera ? [...new Set([...antes, ...nombres])] : antes.filter(n => !nombres.includes(n))
+  return { ...data, settings: { ...data.settings, hoyNo: names.length ? { day, names } : undefined } }
+}
 export function conHoyNo(data: AppData, day: string, nombre: string, fuera = true): AppData {
   const antes = hoyNoDe(data, day)
   const names = fuera ? [...new Set([...antes, nombre])] : antes.filter(n => n !== nombre)
