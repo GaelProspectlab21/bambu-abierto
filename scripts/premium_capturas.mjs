@@ -20,6 +20,8 @@ const HOY = '2026-12-08'
 const ctx = await browser.newContext({ viewport: { width: W, height: Number(process.env.H || 844) }, deviceScaleFactor: Number(process.env.DPR || 2), reducedMotion: 'reduce' })
 await ctx.route('**/*', r => new URL(r.request().url()).hostname === '127.0.0.1' ? r.continue() : r.abort())
 const page = await ctx.newPage()
+// GYM=1 (22-dic): Entrenar en modo gimnasio.
+if (process.env.GYM) await page.addInitScript(() => { globalThis.__GYM = true })
 await page.clock.setFixedTime(new Date(`${HOY}T16:30:00-06:00`))
 await page.goto(`http://127.0.0.1:${PORT}/`)
 await page.evaluate(async ([hoy, fin]) => {
@@ -30,7 +32,7 @@ await page.evaluate(async ([hoy, fin]) => {
   setStorageScope('local')
   const ayer = shiftDay(hoy, -1)
   let d = normalizeData({ ...EMPTY_DATA, profile: { name: 'Gael', north: 'Servir con lo que hago', onboardingComplete: true },
-    settings: { ...EMPTY_DATA.settings, age: 13, footballDays: [1, 3, 5], legal: { version: '2026-11-26', fecha: '2026-11-30T12:00:00Z', salud: true } },
+    settings: { ...EMPTY_DATA.settings, age: 13, footballDays: [1, 3, 5], ...(globalThis.__GYM ? { equipment: ['nada', 'pared', 'gym'] } : {}), legal: { version: '2026-11-26', fecha: '2026-11-30T12:00:00Z', salud: true } },
     checkins: [{ id: ayer, day: ayer, capacity: 70 }, { id: hoy, day: hoy, capacity: 80 }],
     tasks: [{ id: 't1', text: 'Exposición de ciencias', status: 'pending', minutes: 25, updatedAt: Date.now(), dueDate: hoy }, { id: 't3', text: 'Matemáticas', status: 'done', minutes: 30, updatedAt: Date.now(), dueDate: hoy, doneAt: Date.now() }],
     reading: Array.from({ length: 20 }, (_, i) => ({ id: 'r' + i, day: shiftDay(ayer, -i), minutes: 15 + (i % 3) * 5, note: '' })),

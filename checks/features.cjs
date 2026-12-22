@@ -1078,7 +1078,9 @@ ok('bloque desde tareas: nivel y tamaño de Jev, regla local de respaldo, suma d
   for (const id of moduleOf('exercises').DRAWN) assert.ok(sw.includes(`'${id}'`), `sw.js no precarga ${id}`)
   // Todo ejercicio del catálogo tiene imagen (foto o dibujo) y los dibujos existen en disco.
   const { imageOf: img } = moduleOf('exercises')
+  // 22-dic: los de gimnasio no llevan imagen hasta tener fotos reales (una foto de casa enseña mal la técnica).
   for (const e of EXERCISES) {
+    if (e.gym) { assert.equal(img(e.id), null, `${e.id}: sin foto prestada`); continue }
     const i = img(e.id)
     assert.ok(i, `${e.id} sin imagen`)
     for (const f of [i.start, i.end]) assert.ok(fs.existsSync(path.join(__dirname, '../public', f)), `falta ${f}`)
@@ -3699,6 +3701,29 @@ async function registroChecks() {
   assert.deepEqual(P.piedraDe({ tier: 3, racha: 7, pct: 0.4, hechos: 2 }), P.piedraDe({ tier: 3, racha: 7, pct: 0.4, hechos: 2 }), 'sin azar')
   assert.equal(P.piedraDe({ tier: 1, racha: 0, pct: NaN, hechos: 0 }).luz, 0.25, 'un porcentaje roto no la rompe')
   ok('tu caña: nudos por rango, hojas por racha, luz por el día, dorada al 80% y sin azar')
+}
+{
+  // 22-dic-2026 · Gimnasio: escalera propia por patrón, historial aparte de casa y se progresa con kilos.
+  const E = moduleOf('exercises'), C = moduleOf('coach'), M = moduleOf('model')
+  assert.ok(E.ladder('empuje').every(e => !e.gym), 'la escalera de casa no mezcla el gym')
+  assert.ok(E.gymLadder('empuje').length >= 2 && E.gymLadder('empuje').every(e => e.gym && e.equipment.includes('gym')))
+  for (const slot of ['empuje', 'hombro', 'jalon', 'aduccion', 'biceps', 'pierna', 'bisagra', 'pantorrilla', 'core']) assert.ok(E.gymLadder(slot).length, `el gym tiene ${slot}`)
+  const base = M.normalizeData({ ...M.EMPTY_DATA, settings: { ...M.EMPTY_DATA.settings, age: 13, equipment: ['nada', 'pared'] } })
+  const gym = { ...base, settings: { ...base.settings, equipment: ['nada', 'pared', 'gym'] } }
+  assert.ok(!C.enGym(base) && C.enGym(gym))
+  assert.ok(!C.currentForSlot(base, 'empuje').gym, 'en casa, ejercicio de casa')
+  assert.equal(C.currentForSlot(gym, 'empuje').id, E.gymLadder('empuje')[0].id, 'en el gym arranca en lo más sencillo del gym')
+  assert.equal(C.currentForSlot(gym, 'cuello_flex').gym, undefined, 'cuello no tiene gym: sigue el de casa')
+  const ex = E.exercise('gym-db-press')
+  const mk = (id, day, reps) => ({ id, day, at: Date.parse(day + 'T18:00:00'), exercise: 'gym-db-press', reps, loadKg: 12.5, rir: 1 })
+  const tope = { ...gym, sets: [mk('a', '2026-12-01', 12), mk('b', '2026-12-01', 12)] }
+  const p = C.progression(tope, ex, 2, '2026-12-05')
+  assert.equal(p.verdict, 'subir'); assert.match(p.message, /2\.5 kg/); assert.equal(p.next, undefined, 'en el gym se suben kilos, no se cambia solo de ejercicio')
+  assert.equal(C.currentForSlot(tope, 'empuje').id, 'gym-db-press', 'el gym recuerda su propio escalón')
+  assert.ok(!C.currentForSlot({ ...tope, settings: base.settings }, 'empuje').gym, 'volver a casa no arrastra el del gym')
+  assert.equal(E.nextInLadder('pike-hold').id, 'pike-negative')
+  assert.ok(E.EXERCISES.filter(e => !e.gym).length >= 59, 'más escalones en casa')
+  ok('gimnasio: escalera propia, historial aparte de casa, sube de kilos y los escalones nuevos de casa no rompen las escaleras')
 }
 
 // 4-dic-2026 · Deportes que cuentan: escalar carga espalda, bíceps y antebrazo; el coach lo deja descansar,

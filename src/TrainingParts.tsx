@@ -26,8 +26,9 @@ export function SetLogger({ ex, data, target, commit, onMessage, express = false
   const last = sessionsOf(data, ex.id)[0]?.sets.slice(-1)[0]
   const [stepperValue, setValue] = useState(target)
   const [rir, setRir] = useState<number>(1)
-  const [withLoad, setWithLoad] = useState(!!last?.loadKg)
-  const [load, setLoad] = useState(last?.loadKg ?? 2)
+  // 22-dic: en el gym siempre va con peso; arranca en lo de la vez pasada.
+  const [withLoad, setWithLoad] = useState(!!last?.loadKg || !!ex.gym)
+  const [load, setLoad] = useState(last?.loadKg ?? (ex.gym ? 10 : 2))
   const [doubt, setDoubt] = useState<{ value: number; text: string; note?: string } | null>(null)
   useEffect(() => { setValue(target) }, [target])
   useEffect(() => { setDoubt(null) }, [stepperValue])
@@ -71,8 +72,8 @@ export function SetLogger({ ex, data, target, commit, onMessage, express = false
       onStop={seconds => { setValue(seconds); registrar(seconds) }} onCancel={() => commit(d => ({ ...d, activeWorkout: d.activeWorkout ? { ...d.activeWorkout, timer: undefined } : null }))} />}
     <Stepper label={ex.mode === 'seconds' ? 'segundos' : 'repeticiones'} unit={ex.mode === 'seconds' ? 's' : 'reps'} value={stepperValue} onChange={setValue} min={0} max={ex.mode === 'seconds' ? 600 : 200} step={ex.mode === 'seconds' ? 5 : 1} />
     <Chips label="Esfuerzo" value={rir} onChange={setRir} options={[[3, 'Fácil, sobraban 3+'], [1, 'Justo, 1 o 2 más'], [0, 'Al fallo técnico']]} />
-    <label className="checkbox-label"><input type="checkbox" checked={withLoad} onChange={e => setWithLoad(e.target.checked)} />Con peso (mochila o libros)</label>
-    {withLoad && <Stepper label="kilos" unit="kg" value={load} onChange={setLoad} min={0} max={60} step={0.5} />}
+    {!ex.gym && <label className="checkbox-label"><input type="checkbox" checked={withLoad} onChange={e => setWithLoad(e.target.checked)} />Con peso (mochila o libros)</label>}
+    {withLoad && <Stepper label={ex.gym ? 'peso' : 'kilos'} unit="kg" value={load} onChange={setLoad} min={0} max={ex.gym ? 250 : 60} step={ex.gym ? 2.5 : 0.5} />}
     {doubt && <div className="doubt" role="alert">
       <p>{doubt.text}</p>
       <div className="row-actions"><button type="button" className="secondary-button" onClick={() => save(doubt.value, true, doubt.note)}>Sí, guardar {doubt.value}{unit}</button><button type="button" className="quiet-button" onClick={() => setDoubt(null)}>Corregir</button></div>

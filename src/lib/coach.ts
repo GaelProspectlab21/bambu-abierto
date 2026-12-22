@@ -6,7 +6,7 @@
 import { porDatos, seriesDel, seriesDeEjercicio } from './memo'
 import { dateKey, type Activity, type AppData, type TrainingSet } from './model'
 import { proteinMealsOn } from './nutrition'
-import { exercise, grupoDeSerie, ladder, musculosDeSerie, MUSCLES, nextInLadder, prevInLadder, SHIELD_SLOTS, TEMPLATES, type Exercise, type Muscle, type Slot } from './exercises'
+import { exercise, grupoDeSerie, gymLadder, ladder, musculosDeSerie, MUSCLES, nextInLadder, prevInLadder, SHIELD_SLOTS, TEMPLATES, type Exercise, type Muscle, type Slot } from './exercises'
 import { cargaDe, cuerpoDeporte, nombreDeporte } from './deportes'
 
 const HOUR = 3600_000
@@ -148,8 +148,13 @@ function ultimaDe(data: AppData, ejercicios: string[]): TrainingSet | undefined 
 }
 
 /** El escalón en el que estás en un patrón: el último que registraste, o el de arranque. */
+/** 22-dic: entrenas en el gimnasio si tu equipo incluye "gym" (el botón Casa o Gym de Entrenar). */
+export function enGym(data: AppData): boolean { return data.settings.equipment.includes('gym') }
+
 export function currentForSlot(data: AppData, slot: Slot): Exercise {
-  const options = ladder(slot)
+  // En el gym cada patrón usa su escalera de gym (su propio historial); lo que no tiene versión de gym sigue igual.
+  const gym = enGym(data) ? gymLadder(slot) : []
+  const options = gym.length ? gym : ladder(slot)
   const ids = new Set(options.map(e => e.id))
   const last = ultimaDe(data, options.map(e => e.id))
   // v11.4: el escalón que elegiste (diagnóstico o "no me sale") gana si es más nuevo que tu última serie.
@@ -163,6 +168,7 @@ export function currentForSlot(data: AppData, slot: Slot): Exercise {
     const usable = options.filter(e => available(e, data.settings.equipment))
     if (usable.length) return usable[Math.round((level - 1) / 3 * (usable.length - 1))]
   }
+  if (gym.length) return options[0]
   return exercise(DEFAULT_START[slot]) ?? options[0]
 }
 /** Patrones grandes donde el nivel de arranque cambia el ejercicio. Cuello, agarre y antebrazo arrancan siempre en lo más seguro. */
@@ -188,8 +194,10 @@ export function progression(data: AppData, ex: Exercise, plannedSets = 2, today 
   const loaded = sessions[0].sets.some(s => (s.loadKg ?? 0) > 0)
   if (allTop) {
     const next = nextInLadder(ex.id)
-    return { verdict: 'subir', last, target: Array(plannedSets).fill(lo), next,
-      message: next ? `Llegaste al tope (${hi}${unit}) en todas tus series. Sube a ${next.name} y vuelve a ${lo}.`
+    // En el gym se sube de kilos, no de ejercicio: el siguiente de la escalera lo eliges tú con Cambiar.
+    return { verdict: 'subir', last, target: Array(plannedSets).fill(lo), next: ex.gym ? undefined : next,
+      message: ex.gym ? `Llegaste al tope (${hi}) en todas tus series. Súbele 2.5 kg o el siguiente disco y vuelve a ${lo}.`
+        : next ? `Llegaste al tope (${hi}${unit}) en todas tus series. Sube a ${next.name} y vuelve a ${lo}.`
         : loaded ? `Tope alcanzado con peso. Súbele 1 o 2 kg a la mochila y vuelve a ${lo}.`
           : `Tope alcanzado. Métele peso con la mochila o libros y vuelve a ${lo}.` }
   }

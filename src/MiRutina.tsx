@@ -26,6 +26,21 @@ import { frasesDe } from './lib/companion'
 
 type Commit = (update: (d: AppData) => AppData) => void
 type Msg = (t: string, undo?: () => void) => void
+
+/** 22-dic: Casa o Gym. En el gym el coach usa pesas y máquinas (su propia escalera) y te pide subir kilos. */
+function Lugar({ data, commit, onMessage }: { data: AppData; commit: Commit; onMessage: Msg }) {
+  const gym = data.settings.equipment.includes('gym')
+  const poner = (g: boolean) => {
+    if (g === gym) return
+    haptic(8)
+    commit(d => ({ ...d, settings: { ...d.settings, equipment: g ? [...d.settings.equipment.filter(e => e !== 'gym'), 'gym'] : d.settings.equipment.filter(e => e !== 'gym') } }))
+    onMessage(g ? 'Modo gym: pesas y máquinas. Cuando llegues al tope, súbele kilos.' : 'Modo casa: tu escalera de siempre.')
+  }
+  return <div className="d-seg lugar" role="group" aria-label="Dónde entrenas hoy">
+    <button type="button" className={!gym ? 'on' : ''} aria-pressed={!gym} onClick={() => poner(false)}>En casa</button>
+    <button type="button" className={gym ? 'on' : ''} aria-pressed={gym} onClick={() => poner(true)}>En el gym</button>
+  </div>
+}
 const PREP = 10
 export const RUN_KEY = 'bambu.rutina.abierta'
 function runSaved(day: string): boolean { try { return localStorage.getItem(RUN_KEY) === day } catch { return false } }
@@ -312,6 +327,7 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
   if (mode === 'redes') return <div className="d-page">{modeBar}<RedesPage data={data} commit={commit} onAjustes={onIr ? () => onIr('Ajustes') : undefined} /></div>
   // Sin rutina propia manda el coach original: distribución por tus días de fútbol, fotos de cada ejercicio y sesión guiada.
   if (usesCoach(data)) return <div className="d-page">{modeBar}
+    <Lugar data={data} commit={commit} onMessage={onMessage} />
     {retoAviso}
     <TrainingPage data={data} commit={commit} onMessage={onMessage} embedded />
     <button type="button" className="d-link d-coach-switch" onClick={() => { savePlan(seedWeek()); onMessage('Listo, ahora armas tu propia rutina por día.') }}>Prefiero armar mi propia rutina por día</button>
