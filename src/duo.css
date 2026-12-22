@@ -483,7 +483,8 @@ select.d-input { appearance: none; cursor: pointer; }
 .d-stat b { color: var(--d-ink) !important; }
 .d-stat.fire:not(.off) b { color: var(--d-orange) !important; }
 .d-stat.xp b { color: var(--d-gold) !important; }
-.d-stat.lvl b { color: var(--d-purple) !important; }
+/* 22-dic: el nombre del rango va del color de su insignia (--rk lo pone DuoTop), no en el morado de la era Duolingo. */
+.d-stat.lvl b { color: var(--rk, var(--d-purple)) !important; }
 
 .d-home { gap: 14px; }
 .d-road { display: grid; gap: 8px; }

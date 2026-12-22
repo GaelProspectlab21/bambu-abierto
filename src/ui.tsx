@@ -1,6 +1,6 @@
 import { tabDestination } from './lib/navigation'
 import { playSound, type SoundKind } from './lib/sounds'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { haptic } from './lib/haptic'
 import type { Light } from './lib/focusStats'
 import { dateKey } from './lib/model'
@@ -32,14 +32,14 @@ export function Cabecera({ eyebrow, title, text, aside, tono = 'campo', classNam
   const cifra = typeof title === 'string' ? /^([$-]?\d[\d.,:]*)(?:\s+(.+))?$/.exec(title) : null
   return <header className={`d-hero ${tono} cabecera ${datos?.length ? 'con-datos' : ''} ${className}`.replace(/\s+/g, ' ').trim()} aria-label={label}>
     <div className="cab-top" {...(onClick ? { role: 'button', tabIndex: 0, onClick, onKeyDown: (e: { key: string; preventDefault: () => void }) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } } } : {})}>
-      <div className="d-hero-text">{eyebrow && <p>{eyebrow}</p>}<h1 className={cifra ? 'con-cifra' : undefined}>{cifra ? <><b className="cab-num">{cifra[1]}</b>{cifra[2] && <span className="cab-num-de">{cifra[2]}</span>}</> : title}</h1>{text && <span>{text}</span>}</div>
+      <div className="d-hero-text">{eyebrow && <p>{eyebrow}</p>}<h1 className={cifra ? 'con-cifra' : undefined}>{cifra ? <><b className="cab-num" style={{ '--len': cifra[1].length } as CSSProperties}>{cifra[1]}</b>{cifra[2] && <span className="cab-num-de">{cifra[2]}</span>}</> : title}</h1>{text && <span>{text}</span>}</div>
       {aside && (tocar
         ? <button type="button" key={toques} className={`cab-arte brote-toca ${toques ? 'salta' : ''}`} onClick={tocar} aria-label="Tocar a Brote">{aside}</button>
         : <div className="cab-arte">{aside}</div>)}
     </div>
     {!!datos?.length && <dl className="cab-datos">{datos.map(d => <div key={d.label} className={d.bien ? 'bien' : ''}>
       <dt>{d.label}</dt>
-      <dd><b>{d.valor}</b>{d.unidad && <small>{d.unidad}</small>}</dd>
+      <dd><b style={typeof d.valor === 'string' || typeof d.valor === 'number' ? { '--len': String(d.valor).length } as CSSProperties : undefined}>{d.valor}</b>{d.unidad && <small>{d.unidad}</small>}</dd>
       {d.pct !== undefined ? <span className="cab-pista" role="progressbar" aria-label={d.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(d.pct)}><i style={{ width: `${Math.max(d.pct > 0 ? 4 : 0, Math.min(100, d.pct))}%` }} /></span>
         : <span className="cab-pista vacia" aria-hidden="true" />}
     </div>)}</dl>}

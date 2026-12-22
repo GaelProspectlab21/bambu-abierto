@@ -3755,6 +3755,43 @@ async function registroChecks() {
   ok('branding: cada sección abre con la Cabecera de Bambú, sin cabecera dorada ni verde sólida, y el detalle de Hoy no se amontona')
 }
 
+// 22-dic-2026 · Cambio de sección: la luz de ambiente se quedaba "cargando" cortada en seco (.page medía 62 px con
+// "Cargando"). Ahora el cambio va en startTransition con el Suspense FUERA del Guard con key (un límite nuevo siempre
+// enseña el fallback), la luz vive en .main y el tinte se desliza. En pantalla lo mide scripts/transicion_seccion.mjs.
+{
+  const app = fs.readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8')
+  const css = fs.readFileSync(path.join(__dirname, '../src/bambu.css'), 'utf8')
+  assert.match(app.match(/const go = useCallback\(([^\n]+)/)[1], /startTransition\(\(\) => \{[^}]*setSection\(next\)/, 'go cambia de sección dentro de startTransition')
+  assert.match(app, /<Suspense fallback=\{<Cargando \/>\}><Guard [^>]*key=\{`\$\{page\}:\$\{dia\}`\}>/, 'el Suspense envuelve al Guard con key, no al revés')
+  assert.doesNotMatch(app.slice(app.indexOf('<div className="section-in">')), /^\s*<Suspense/m, 'ningún Suspense nuevo dentro de la sección')
+  assert.match(app, /precargarSecciones\b[\s\S]*setTimeout\(precargarSecciones/, 'las secciones se precargan con la app abierta')
+  assert.match(css, /@property --amb \{ syntax: '<color>'/, 'el tinte de ambiente es un color animable')
+  assert.match(css, /:root \.d-shell \.main \{\s*min-height: 100dvh; transition: --amb/, 'la luz vive en .main de alto completo')
+  assert.doesNotMatch(css, /\.page\[data-seccion\] \{\s*background: radial-gradient/, 'la luz ya no vive en .page')
+  ok('cambio de sección: sin "Cargando" en medio, luz en .main y el tinte se desliza')
+}
+
+// 22-dic-2026 · Muebles de la Fusión, cada uno medido en pantalla antes de arreglarlo.
+{
+  const src = f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')
+  const css = src('bambu.css'), duo = src('duo.css')
+  // Barra de arriba: el overflow hidden cortaba la tinta de la "B" de "Bambú firme"; el nombre va del color del rango.
+  assert.match(css, /\.top \.d-stat\.lvl \.d-rank-name \{ display: inline; overflow: visible;/, 'el nombre del rango no recorta su primera letra')
+  assert.match(duo, /\.d-stat\.lvl b \{ color: var\(--rk, var\(--d-purple\)\) !important; \}/, 'el nombre del rango va del color de su insignia')
+  assert.match(src('DuoTop.tsx'), /className="d-stat lvl" style=\{\{ '--rk': `var\(--d-t\$\{rank\.tier\}\)` \}/, 'DuoTop pasa el color del rango')
+  // "Te toca": sin el halo gris (cuadro fantasma) y el frijol recorta su banda de luz.
+  assert.match(css, /\.d-step2\.now \.d-node2::after \{ display: none; \}/, 'sin halo detrás del frijol')
+  assert.match(css, /\.d-step2\.now \.d-node2 \{ overflow: hidden; \}/, 'la luz del frijol no asoma por las esquinas')
+  assert.match(css, /@media \(min-width: 701px\) \{ :root \.d-shell \.d-unit2 \{ --cana: \d+px; \} \}/, 'en compu la caña no flota al centro')
+  // La cifra de la portada se ajusta a su largo y el ojo de Finanzas no la tapa.
+  assert.match(src('ui.tsx'), /<b className="cab-num" style=\{\{ '--len': cifra\[1\]\.length \}/, 'Cabecera pasa el largo de la cifra')
+  assert.match(css, /h1 \.cab-num \{ font-size: min\(76px, calc\(100cqi \/ \(var\(--len, 4\) \* \.5\)\)\); \}/, 'la cifra se encoge para caber')
+  assert.match(css, /\.fin-tienes \.cab-arte \{ position: absolute;/, 'el ojo sube al renglón de Tienes')
+  // "En qué se fue": v14.css volvía rejilla el li y el botón entero cabía en 30%.
+  assert.match(css, /:root \.d-shell \.fin-barras li \{ display: block; \}/, 'la fila de categoría usa todo el ancho')
+  ok('muebles: barra de arriba, "Te toca" sin halo, cifra que cabe y "En qué se fue" con aire')
+}
+
 // 5-dic-2026 · Más progresiones: la escalera de pierna llega a la pistol squat, cada escalón con foto real. Y el
 // estiramiento a la mano: Hoy lo ofrece a su hora y Entrenar lo pone debajo del botón de la sesión.
 {

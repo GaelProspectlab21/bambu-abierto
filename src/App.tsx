@@ -4,7 +4,7 @@ import { borrarLaOtra } from './lib/otraCopia'
 import { anotarError } from './lib/errores'
 import { quitarCandado } from './lib/finPrivado'
 import { mergeDuplicateReadings } from './lib/lectura'
-import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Component, Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AuthScreen } from './AuthScreen'
 import { AudioMiniPlayer } from './BinauralAudio'
 import { Onboarding } from './Onboarding'
@@ -69,6 +69,9 @@ const AjustesSimple = lazy(() => import('./AjustesSimple').then(m => ({ default:
 const FinanzasPage = lazy(() => import('./FinanzasPage').then(m => ({ default: m.FinanzasPage })).catch(e => siFaltaArchivo(e)))
 const CandadoPage = lazy(() => import('./Candado').then(m => ({ default: m.CandadoPage })).catch(e => siFaltaArchivo(e)))
 const Cargando = () => <p className="d-hint">Cargando</p>
+// 22-dic: con la app ya abierta, baja en ocio el archivo de cada sección. Sin esto, la primera visita a Entrenar
+// o Lectura dejaba ~700 ms "Cargando" con la luz de ambiente cortada en seco (scripts/transicion_seccion.mjs).
+const precargarSecciones = () => { for (const f of [() => import('./MiRutina'), () => import('./ReadingPage'), () => import('./TareasSimple'), () => import('./FoodPage'), () => import('./FinanzasPage'), () => import('./Jardin'), () => import('./AjustesSimple')]) f().catch(() => undefined) }
 const VERSION = (() => { try { return new URL(import.meta.url).pathname.split('/').pop() ?? '' } catch { return '' } })()
 import { votesOn } from './lib/identity'
 
@@ -465,7 +468,7 @@ export default function App() {
   const [masAbierto, setMasAbierto] = useState(false)
   const [focusPreset, setFocusPreset] = useState<Preset | null>(null)
   const [focusKey, setFocusKey] = useState(0)
-  const go = useCallback((target: Section) => { const next: Section = target === 'Enfoque' ? 'Tareas' : target; setFocusOpen(target === 'Enfoque'); setSection(next); setLost(false); window.scrollTo({ top: 0 }); if (next === 'Hoy') alHoy() }, [])
+  const go = useCallback((target: Section) => { const next: Section = target === 'Enfoque' ? 'Tareas' : target; startTransition(() => { setFocusOpen(target === 'Enfoque'); setSection(next); setLost(false) }); window.scrollTo({ top: 0 }); if (next === 'Hoy') alHoy() }, [])
   const goHome = useCallback(() => { window.history.replaceState({}, '', window.location.pathname); go('Hoy') }, [go])
   const reportar = useCallback(async (error: Error, donde: string): Promise<Envio> => {
     anotarError(donde, error)
@@ -474,6 +477,9 @@ export default function App() {
       return 'enviado'
     } catch { return 'error' }
   }, [])
+
+  // Safari no tiene requestIdleCallback: un segundo y medio después de abrir ya no compite con la portada.
+  useEffect(() => { if (!ready) return; const t = window.setTimeout(precargarSecciones, 1500); return () => window.clearTimeout(t) }, [ready])
 
   useEffect(() => {
     if (!ready) return
@@ -668,9 +674,10 @@ export default function App() {
         {!online && <OfflineBanner pending={status?.pending ?? 0} cloud={cloudConfigured} />}
         <PaseAbierto data={data} commit={commit} onMessage={t => message(t)} />
         {update && <button type="button" className="update-banner" onClick={() => window.location.reload()}><span><strong>Versión nueva lista.</strong> Toca para estrenarla.</span><i aria-hidden="true">↻</i></button>}
-        {lost ? <NotFound onHome={goHome} onGo={s => go(s)} /> : <Guard onReport={reportar} where={page} key={`${page}:${dia}`}><div className="section-in">
+        {/* Suspense FUERA del Guard con key: así es un límite ya montado y el cambio de sección (startTransition en go)
+            deja ver la sección anterior hasta que la nueva carga, en vez de tirarla y enseñar "Cargando". */}
+        {lost ? <NotFound onHome={goHome} onGo={s => go(s)} /> : <Suspense fallback={<Cargando />}><Guard onReport={reportar} where={page} key={`${page}:${dia}`}><div className="section-in">
           <CrashProbe />
-          <Suspense fallback={<Cargando />}>
           {page === 'Hoy' && <HoyLista data={data} commit={commit} go={go} onMessage={message} />}
           {page === 'Noche' && <NightPage data={data} commit={commit} onMessage={message} go={go} />}
           {page === 'Lectura' && <ReadingPage data={data} commit={commit} onMessage={message} />}
@@ -687,8 +694,7 @@ export default function App() {
           {page === 'Amigos' && <AmigosSimple data={data} onMessage={message} onRetar={() => { try { localStorage.setItem('bambu.entreno.modo', 'duelos') } catch { /* solo recuerda la pestaña */ } go('Entrenar') }} />}
           {page === 'Ajustes' && <AjustesSimple data={data} commit={commit} onMessage={message} cloud={cloudConfigured} onExport={exportBackup} onImport={f => void importBackup(f)} onSignOut={() => void signOut()} onDelete={deleteEverything} sync={status} version={VERSION} onSync={() => engine.current ? engine.current.sync() : Promise.resolve(false)} />}
           {!lost && <PageVerse page={page} data={data} />}
-          </Suspense>
-        </div></Guard>}
+        </div></Guard></Suspense>}
         <footer className="foot">Lo que repites echa raíces.</footer>
       </div>
     </main>

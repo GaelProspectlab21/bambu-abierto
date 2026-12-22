@@ -1054,12 +1054,28 @@ details.fb-lista { display: block; padding: 0; background: var(--d-bg); }
    Va con :root delante para ganarle a laca.css y v14.css, que cargan después. */
 :root .d-shell, :root .d-scrim { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 :root .d-shell { background: var(--d-page); }
-:root .d-shell .main { background: transparent; }
 .page[data-seccion] { --amb: var(--sec, var(--d-green)); }
 .page[data-seccion="Lectura"] { --amb: var(--d-orange); }
-:root .d-shell .page[data-seccion] {
-  background: radial-gradient(80% 340px at 50% -60px, color-mix(in oklab, var(--amb) 17%, transparent), transparent) no-repeat;
+/* Luz de ambiente (22-dic, arreglo): vive en .main, que mide siempre la pantalla entera. En .page se cortaba en
+   seco mientras la sección cargaba (.page medía 62 px). --amb registrado como color para que el tinte se deslice
+   de una sección a otra en vez de saltar. .main no hereda --sec de .page, por eso el color va por sección con :has. */
+@property --amb { syntax: '<color>'; inherits: true; initial-value: transparent; }
+:root .d-shell .main {
+  min-height: 100dvh; transition: --amb 520ms var(--ease);
+  background: radial-gradient(80% 340px at 50% 0, color-mix(in oklab, var(--amb) 17%, transparent), transparent) no-repeat var(--d-page);
 }
+:root .d-shell .page[data-seccion] { background: none; }
+:root .d-shell .main:has(.page[data-seccion="Hoy"]) { --amb: var(--d-t1); }
+:root .d-shell .main:has(.page[data-seccion="Entrenar"]) { --amb: var(--d-t3); }
+:root .d-shell .main:has(.page[data-seccion="Tareas"]) { --amb: var(--d-t5); }
+:root .d-shell .main:has(.page[data-seccion="Comida"]) { --amb: var(--d-t7); }
+:root .d-shell .main:has(.page[data-seccion="Finanzas"]) { --amb: var(--d-t2); }
+:root .d-shell .main:has(.page[data-seccion="Noche"]) { --amb: var(--d-m4); }
+:root .d-shell .main:has(.page[data-seccion="Historial"]) { --amb: var(--d-t8); }
+:root .d-shell .main:has(.page[data-seccion="Amigos"]) { --amb: var(--d-t9); }
+:root .d-shell .main:has(.page[data-seccion="Ajustes"]) { --amb: var(--d-t4); }
+:root .d-shell .main:has(.page[data-seccion="Lectura"]) { --amb: var(--d-orange); }
+@media (prefers-reduced-motion: reduce) { :root .d-shell .main { transition: none; } }
 
 /* 1. Barra de arriba: más baja, con la noche de la página y una raya fina de 2 px. */
 :root .d-shell .top {
@@ -1182,24 +1198,15 @@ details.fb-lista { display: block; padding: 0; background: var(--d-bg); }
 /* La regla vieja .lvl de app.css (anillo de 54 px redondo) apretaba el botón de nivel y cortaba "Semilla" a 4 px. */
 :root .d-shell .top .d-stat.lvl { width: auto; height: auto; border-radius: 14px; }
 :root .d-shell .top .d-stat.lvl .d-rank-name { width: auto; height: auto; max-width: none; text-transform: none; letter-spacing: 0; font-size: 16px; }
+/* 22-dic: el overflow hidden de duo.css cortaba la tinta de la "B" de "Bambú firme" (Nunito 900 se sale de su caja
+   por la izquierda). El nombre ya no se trunca, así que se ve entero. */
+:root .d-shell .top .d-stat.lvl .d-rank-name { display: inline; overflow: visible; text-overflow: clip; }
 /* Barra lateral: Bambú habla, no grita. */
 .d-shell .side-item { text-transform: none; letter-spacing: 0; font-size: 17px; }
 
 @media (min-width: 701px) {
-  /* La luz de ambiente vive en todo el fondo. En .page (640 px) se cortaba en los bordes y se veía como franja.
-     .main no hereda --sec de .page, por eso el color va por sección con :has. */
-  :root .d-shell .page[data-seccion] { background: none; }
-  :root .d-shell .main { background: radial-gradient(70% 420px at 50% -80px, color-mix(in oklab, var(--amb, var(--d-green)) 14%, transparent), transparent) no-repeat var(--d-page); }
-  :root .d-shell .main:has(.page[data-seccion="Hoy"]) { --amb: var(--d-t1); }
-  :root .d-shell .main:has(.page[data-seccion="Entrenar"]) { --amb: var(--d-t3); }
-  :root .d-shell .main:has(.page[data-seccion="Tareas"]) { --amb: var(--d-t5); }
-  :root .d-shell .main:has(.page[data-seccion="Comida"]) { --amb: var(--d-t7); }
-  :root .d-shell .main:has(.page[data-seccion="Finanzas"]) { --amb: var(--d-t2); }
-  :root .d-shell .main:has(.page[data-seccion="Noche"]) { --amb: var(--d-m4); }
-  :root .d-shell .main:has(.page[data-seccion="Historial"]) { --amb: var(--d-t8); }
-  :root .d-shell .main:has(.page[data-seccion="Amigos"]) { --amb: var(--d-t9); }
-  :root .d-shell .main:has(.page[data-seccion="Ajustes"]) { --amb: var(--d-t4); }
-  :root .d-shell .main:has(.page[data-seccion="Lectura"]) { --amb: var(--d-orange); }
+  /* En compu la luz es más ancha y suave (en .page de 640 px se cortaba en los bordes y se veía como franja). */
+  :root .d-shell .main { background: radial-gradient(70% 420px at 50% -80px, color-mix(in oklab, var(--amb) 14%, transparent), transparent) no-repeat var(--d-page); }
 }
 
 /* Dos columnas: la portada se queda fija a la izquierda como tablero y el contenido corre a la derecha.
@@ -1382,3 +1389,43 @@ small > .sello { margin-left: 6px; }
 @media (prefers-reduced-motion: reduce) {
   :root .d-nav.bottom-nav > button.on, :root .d-nav.bottom-nav > button:active .duo-icon { animation: none; }
 }
+
+/* ==========================================================================
+   7. MUEBLES (22-dic-2026): detalles que dejó la Fusión, cada uno medido antes de tocarlo.
+   ========================================================================== */
+/* "Te toca": el halo viejo (anillo gris de radio 30 px, duo.css) se veía como un cuadro fantasma detrás del frijol
+   de plastilina, y con overflow visible la banda de luz de arriba asomaba en las esquinas. La tarjeta verde ya dice
+   que es lo que sigue: sin halo y el frijol recorta lo suyo. */
+:root .d-shell .d-unit2 .d-step2.now .d-node2 { overflow: hidden; }
+:root .d-shell .d-unit2 .d-step2.now .d-node2::after { display: none; }
+/* En compu la caña iba en 50% - 92px de una columna de 700 px: el camino flotaba al centro y la tarjeta "Te toca"
+   dejaba ~260 px vacíos a la izquierda del nodo. Va alineado bajo el título del día, como en el celular. */
+@media (min-width: 701px) { :root .d-shell .d-unit2 { --cana: 88px; } }
+/* Dentro de la tarjeta "Te toca" la caña gris asomaba bajo el frijol: la tarjeta interrumpe el camino a propósito. */
+:root .d-shell .d-unit2 .d-step2.now::before { display: none; }
+
+/* La cifra enorme de la portada se ajusta a su largo: "$500" va a 76 px y "$18,818.04" baja lo justo para caber.
+   Fraunces con -.045em mide ~0.48 em por carácter (medido); .5 deja aire. --len lo pone Cabecera (ui.tsx). Antes
+   "$18,818.04" medía 366 px en un hueco de 214 y se metía debajo del ojo en 320, 390 y compu. */
+:root .d-shell .d-hero.cabecera .d-hero-text:has(> h1.con-cifra) { flex: 1 1 0; min-width: 0; container-type: inline-size; }
+:root .d-shell .d-hero.cabecera h1 .cab-num { font-size: min(76px, calc(100cqi / (var(--len, 4) * .5))); }
+@media (max-width: 360px) { :root .d-shell .d-hero.cabecera h1 .cab-num { font-size: min(62px, calc(100cqi / (var(--len, 4) * .5))); } }
+/* Finanzas: el ojo sube a la esquina, a la altura de "Tienes", y la cifra se queda con todo el ancho. En compu la
+   portada es sticky y ya sirve de referencia para el ojo (esa regla le gana a esta por especificidad). */
+:root .d-shell .d-hero.cabecera.fin-tienes { position: relative; }
+/* El ojo es un ícono chico en el renglón de "Tienes" (44 px de toque, sin caja): a la altura de la cifra no queda
+   hueco a la derecha y la caja de barro tapaba el último número. */
+:root .d-shell .d-hero.cabecera.fin-tienes .cab-arte { position: absolute; top: -24px; right: -6px; width: auto; height: auto; }
+:root .d-shell .d-hero.cabecera.fin-tienes .fin-ojo { width: 44px; height: 44px; border: 0; background: none; box-shadow: none; color: var(--d-dim); }
+:root .d-shell .d-hero.cabecera.fin-tienes .fin-ojo svg { width: 22px; height: 22px; }
+:root .d-shell .d-hero.cabecera.fin-tienes .fin-ojo[aria-pressed="true"] { color: var(--d-green-ink); }
+:root .d-shell .d-hero.cabecera.fin-tienes .d-hero-text > p { padding-right: 52px; }
+
+/* Los tres datos de la portada, mismo ajuste por largo: a 390 "$8,989.85" salía "$8,989...." (tabular ~.55 em). */
+:root .d-shell .d-hero.cabecera .cab-datos dd { container-type: inline-size; }
+:root .d-shell .page[data-seccion] .d-hero.cabecera .cab-datos dd b { font-size: min(24px, calc(100cqi / (var(--len, 4) * .55))); }
+@media (max-width: 360px) { :root .d-shell .page[data-seccion] .d-hero.cabecera .cab-datos dd b { font-size: min(21px, calc(100cqi / (var(--len, 4) * .55))); } }
+
+/* "En qué se fue": v14.css carga después y volvía rejilla de 3 columnas al li; el botón entero (nombre, barra y
+   monto) quedaba metido en la primera, de 30%, y los nombres chocaban con el punto y el monto. */
+:root .d-shell .fin-barras li { display: block; }
