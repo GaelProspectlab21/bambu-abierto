@@ -2,7 +2,7 @@ import { localStorage } from './lib/almacen'
 import { useEffect, useRef, useState } from 'react'
 import { dateKey, modulesOf, type AppData } from './lib/model'
 import { borrarReloj, borrarWidget, cuenta, deudasAvisos, estadoAvisos, fijosAvisos, guardarWidget, leerReloj, misRetos, urlWidget, type EstadoWidget } from './lib/nube'
-import { actividadReloj, aplicarReloj, modoGarmin } from './lib/reloj'
+import { actividadReloj, aplicarReloj, lecturaReloj, modoGarmin } from './lib/reloj'
 import { textoDeporte } from './lib/deportes'
 import { fechasCobros, fechasFijos, fechasPagos } from './lib/finanzas'
 import { estadoReto } from './lib/retos'
@@ -38,7 +38,8 @@ export function usePublicarEstado(data: AppData, uid: string | undefined) {
       const hoy = dateKey()
       if (llave) {
         void retosPendientes(uid).then(async n => {
-          const base = estadoWidget(data, hoy, n), e: EstadoWidget = conReloj ? { ...base, ...relojWidget(data, hoy) } : base, k = `${llave}|${JSON.stringify(e)}`
+          const amigos = conReloj && !data.settings.sinAmigos ? await import('./lib/tablaAmigos').then(m => m.ligaReloj(data, uid)).catch(() => []) : []
+          const base = estadoWidget(data, hoy, n), e: EstadoWidget = conReloj ? { ...base, ...relojWidget(data, hoy, amigos) } : base, k = `${llave}|${JSON.stringify(e)}`
           if (leer('bambu.widget.ultimo') === k) return
           const sinRetos = (x: EstadoWidget) => { const { retos: _r, ...resto } = x; return resto }
           const sinSesiones = (x: EstadoWidget) => { const { r15: _d, r30: _e, ...resto } = x; return resto }
@@ -83,6 +84,8 @@ export function useReloj(data: AppData, uid: string | undefined, commit: Commit,
         commit(d => aplicarReloj(d, regs))
         const corrida = regs.map(actividadReloj).filter(a => !!a).sort((a, b) => b.id.localeCompare(a.id))[0]
         if (corrida && aviso.current && modo.current !== 'no') aviso.current(modo.current === 'solas' ? `${textoDeporte(corrida)} Desde tu reloj.` : `Llegó de tu Garmin: ${textoDeporte(corrida)} ¿Es tuya? Confírmala en Hoy.`)
+        const leido = regs.map(lecturaReloj).reduce((a, l) => a + (l?.minutes ?? 0), 0)
+        if (leido && !corrida) aviso.current?.(`Leíste ${leido} min. Desde tu reloj.`)
         await borrarReloj(regs.map(r => r.name))
       } catch { return } finally { ocupado = false }
     }
