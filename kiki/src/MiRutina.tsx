@@ -1,4 +1,5 @@
 import { localStorage } from './lib/almacen'
+import { abrirAjuste } from './lib/ajusteAbrir'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { dateKey, type AppData, type Routine, type RoutineItem, type RoutineKind, type TrainPlan } from './lib/model'
 import { applyBump, avanceRutina, bumps, conKg, kgDe, ponerKg, CATALOG, clockOf, conCorta, conHoyNo, cortaDe, doneCount, hoyNoDe, label, lockActive, logSet, minutosRutina, newItem, nextStep, planOf, quietBump, roundsOf, routineFor, routineProgress, setsNeeded, setsOn, stepsOf, undoLast, weekIndex, WEEK_DAYS, WEEK_SHORT, type Step } from './lib/rutina'
@@ -394,7 +395,7 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
   if (mode === 'libre' && aventura) return <div className="d-page">{modeBar}<button type="button" className="d-back-link" onClick={() => setAventura(false)}>‹ Libre</button><AventuraPage data={data} commit={commit} /></div>
   if (mode === 'libre') return <div className="d-page">{modeBar}<AventuraCard data={data} commit={commit} onAbrir={() => setAventura(true)} /><LibrePage data={data} commit={commit} onAmigos={onIr ? () => onIr('Amigos') : undefined} onRetos={() => setMode('duelos')} retosToca={toca} /></div>
   if (mode === 'duelos') return <div className="d-page">{modeBar}<button type="button" className="d-back-link" onClick={() => setMode('libre')}>‹ Libre</button><DuelosPage data={data} commit={commit} onMessage={onMessage} onAmigos={onIr ? () => onIr('Amigos') : undefined} /></div>
-  if (mode === 'redes') return <div className="d-page">{modeBar}<RedesPage data={data} commit={commit} onAjustes={onIr ? () => onIr('Ajustes') : undefined} /></div>
+  if (mode === 'redes') return <div className="d-page">{modeBar}<RedesPage data={data} commit={commit} onAjustes={onIr ? () => { abrirAjuste('redes'); onIr('Ajustes') } : undefined} /></div>
   const sheets = <>
     {depEditar && <EditarDeporte act={depEditar} commit={commit} onClose={() => setEditarDep(null)} onMessage={onMessage} />}
     {deporte && <DeporteSheet data={data} commit={commit} onClose={() => setDeporte(false)} onMessage={onMessage} inicial={fijoHoy?.id} />}
