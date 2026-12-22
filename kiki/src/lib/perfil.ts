@@ -79,6 +79,7 @@ function weekXp(data: AppData, week: string, today: string): number {
   return sum
 }
 
+export const soloPuntos = (p: Pick<Perfil, 'nivel' | 'xp' | 'rango'>): boolean => p.nivel < 1 && p.xp < 1 && !p.rango
 export const codigoDe = (uid: string) => uid.slice(0, 8)
 const plano = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 export const dirOf = (p: Perfil): Dir => ({ uid: p.uid, apodo: p.apodo, avatar: p.avatar, nivel: p.nivel, privada: !p.publica, siguiendo: p.siguiendo })

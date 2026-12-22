@@ -2080,6 +2080,10 @@ ok('minutos de redes: una hora libre al día (se cambia en Ajustes), cualquier e
   assert.equal(R.valorTexto({ tipo: 'cindy', ejercicio: 'Cindy' }, 382), '12 rondas + 22')
   const viejo = { ...listo, id: 'v', creado: ahora - 10 * 24 * H, movido: ahora - 9 * 24 * H }
   assert.deepEqual(R.visibles([base, listo, viejo], 'ana', [], ahora).map(d => d.id), ['x', 'x'])
+  assert.equal(R.leQueda({ creado: ahora - 3600000 * 4 }, ahora), 'quedan 44 horas')
+  assert.equal(R.leQueda({ creado: ahora - 3600000 * 47 }, ahora), 'queda 1 hora')
+  assert.equal(R.leQueda({ creado: ahora - 3600000 * 47.5 }, ahora), 'quedan 30 minutos')
+  assert.equal(R.leQueda({ creado: ahora - 3600000 * 49 }, ahora), '')
   assert.deepEqual(R.visibles([base, { ...listo, id: 'y' }], 'ana', ['y'], ahora).map(d => d.id), ['x'])
   assert.deepEqual(R.marcador([listo, viejo, base], 'beto', ahora - 7 * 24 * H, ahora), { ganados: 1, perdidos: 0, empates: 0 })
   assert.deepEqual(R.marcador([listo], 'ana', 0, ahora), { ganados: 0, perdidos: 1, empates: 0 })

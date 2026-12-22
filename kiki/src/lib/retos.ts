@@ -45,6 +45,14 @@ export function lugarDe(r: Reto, uid: string): { lugar: number; de: number; empa
   return { lugar: mio.lugar, de: l.length, empate: l.filter(x => x.lugar === mio.lugar).length > 1 }
 }
 
+export function leQueda(r: Pick<Reto, 'creado'>, ahora = Date.now()): string {
+  const min = Math.ceil((r.creado + VENCE - ahora) / 60000)
+  if (!r.creado || min <= 0) return ''
+  if (min < 60) return min === 1 ? 'queda 1 minuto' : `quedan ${min} minutos`
+  const h = Math.floor(min / 60)
+  return h === 1 ? 'queda 1 hora' : `quedan ${h} horas`
+}
+
 export function visibles(lista: Reto[], uid: string, ocultos: string[] = [], ahora = Date.now()): Reto[] {
   return lista.filter(r => {
     if (ocultos.includes(r.id)) return false
