@@ -1952,7 +1952,7 @@ ok('cámara: medidor de profundidad, media repetición vale cero, ritmo y cuerpo
   const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'x', onboardingComplete: true }, settings: { minLibres: 0 } })
   const record = mi.conCamara(base, day, 'Lagartijas', 'reps', 40, 500)
   assert.equal(record.sets.at(-1).note, 'camara')
-  assert.equal(mi.ganados(record, day), 20, 'cualquier ejercicio con cámara da minutos (rutina, Libre, retos)')
+  assert.equal(mi.ganados(record, day), 20, 'cualquier ejercicio con cámara da minutos en Libre')
   assert.equal(moduleOf('libre').records(record, undefined, true).get('Lagartijas').best, 40)
   let d = mi.conCamara(base, day, 'Lagartijas', 'reps', 11, 1000, true)
   assert.equal(d.sets.at(-1).note, 'redes'); assert.equal(d.sets.at(-1).reps, 11)
@@ -2748,10 +2748,18 @@ async function audioChecks() {
   assert.equal(rut.sets.at(-1).note, 'camara-rutina')
   assert.equal(mi.ganados(rut, day), 0, 'los ejercicios de tu rutina no dan minutos de redes')
   assert.equal(L.records(rut, undefined, true).get('Sentadillas').best, 40, 'pero sí cuentan como récord con cámara')
-  assert.equal(mi.ganados(mi.conCamara(base, day, 'Sentadillas', 'reps', 40, 1000), day), 10, 'Libre y retos sí dan minutos')
+  assert.equal(mi.ganados(mi.conCamara(base, day, 'Sentadillas', 'reps', 40, 1000), day), 10, 'Libre sí da minutos')
+  for (const [ej, kind, valor] of [['Lagartijas', 'reps', 40], ['Plancha', 'seconds', 120], ['Cindy', 'reps', 300]]) {
+    const reto = mi.conReto(base, day, ej, kind, valor, 1000)
+    assert.equal(mi.ganados(reto, day), 0, `competir no da minutos de redes (${ej})`)
+    assert.equal(mi.saldo(reto, day), mi.saldo(base, day), 'el saldo no se mueve')
+    assert.equal(L.records(reto, undefined, true).get(ej).best, valor, 'el reto sí cuenta como récord con cámara')
+  }
+  const duelos = fs.readFileSync(path.join(__dirname, '../src/Duelos.tsx'), 'utf8')
+  assert.ok(duelos.includes('conReto(') && !duelos.includes('conCamara(') && duelos.includes('sinMinutos onCerrar'), 'los retos guardan sin minutos y la cámara no enseña "vas ganando"')
   const src = fs.readFileSync(path.join(__dirname, '../src/MiRutina.tsx'), 'utf8')
   assert.ok(src.includes('Date.now(), false, true)') && src.includes('sinMinutos'), 'la rutina guarda sin minutos y la cámara no enseña "vas ganando"')
-  ok('la rutina no da minutos de redes (Libre, retos y Redes sí)')
+  ok('la rutina y los retos no dan minutos de redes (Libre y Redes sí)')
 }
 
 {
