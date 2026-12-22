@@ -226,6 +226,8 @@ var EMPTY_DATA = {
 	fijos: [],
 	ahorros: [],
 	deudas: [],
+	gracias: [],
+	notas: [],
 	activeFocus: null,
 	activeReading: null,
 	activeWorkout: null
@@ -614,6 +616,32 @@ function cleanDeudaRow(value) {
 		nota: cleanText(value.nota, 120) || void 0,
 		fecha: isDay(value.fecha) ? value.fecha : void 0,
 		at: stamp(value.at) ?? 0
+	});
+}
+function cleanGraciaRow(value) {
+	const day = isDay(value.day) ? value.day : isDay(value.id) ? value.id : null;
+	const items = texts(value.items, 7, 280);
+	if (!day || !items) return null;
+	return {
+		id: day,
+		day,
+		items,
+		at: stamp(value.at) ?? 0
+	};
+}
+/** El texto de una nota conserva sus renglones (cleanText solo recorta las orillas). */
+function cleanNotaRow(value) {
+	const id = idOf(value), texto = typeof value.texto === "string" ? value.texto.replace(/\r\n?/g, "\n").replace(/\s+$/, "").slice(0, 2e4) : "";
+	const titulo = cleanText(value.titulo, 120) || void 0;
+	if (!id || !texto.trim() && !titulo) return null;
+	const at = stamp(value.at) ?? 0;
+	return compact({
+		id,
+		titulo,
+		texto,
+		at,
+		editada: stamp(value.editada) ?? at,
+		fijada: value.fijada === true ? true : void 0
 	});
 }
 function cleanAhorroRow(value) {
@@ -1085,6 +1113,16 @@ var ARRAYS = [
 		key: "deudas",
 		collection: "deuda",
 		clean: cleanDeudaRow
+	},
+	{
+		key: "gracias",
+		collection: "gracia",
+		clean: cleanGraciaRow
+	},
+	{
+		key: "notas",
+		collection: "nota",
+		clean: cleanNotaRow
 	}
 ];
 var META = [
@@ -2344,6 +2382,647 @@ var EXERCISES = [
 			"Cada subida y bajada cuenta como una repetición"
 		],
 		mistakes: []
+	},
+	{
+		id: "pushup-archer",
+		name: "Lagartija arquero",
+		slot: "empuje",
+		level: 9,
+		mode: "reps",
+		range: [4, 10],
+		muscles: {
+			pecho: 1,
+			triceps: .5,
+			hombros: .5
+		},
+		equipment: ["nada"],
+		cues: [
+			"Manos muy abiertas, mucho más que los hombros",
+			"Baja hacia una mano mientras el otro brazo se queda casi recto",
+			"Cuenta una por lado"
+		],
+		mistakes: ["Doblar los dos brazos igual", "Cadera caída"]
+	},
+	{
+		id: "pushup-pseudo",
+		name: "Lagartija pseudo plancha",
+		slot: "empuje",
+		level: 10,
+		mode: "reps",
+		range: [4, 10],
+		muscles: {
+			pecho: 1,
+			hombros: 1,
+			triceps: .5
+		},
+		equipment: ["nada"],
+		cues: [
+			"Manos a la altura de la cintura, dedos hacia los pies",
+			"Inclínate hacia adelante antes de bajar",
+			"Cuerpo recto como tabla"
+		],
+		mistakes: ["Manos a la altura del pecho", "Muñecas que duelen: calienta antes"],
+		caution: "Si te duelen las muñecas, regresa a la arquero."
+	},
+	{
+		id: "handstand-wall",
+		name: "Parada de manos en la pared",
+		slot: "hombro",
+		level: 6,
+		mode: "seconds",
+		range: [15, 45],
+		muscles: {
+			hombros: 1,
+			triceps: .5,
+			core: .5
+		},
+		equipment: ["pared"],
+		cues: [
+			"Camina con los pies por la pared hasta quedar de cabeza",
+			"Brazos rectos y empuja el piso",
+			"Panza al frente de la pared, mirada a las manos"
+		],
+		mistakes: ["Espalda arqueada como plátano", "Subir sin saber bajar: practica la salida primero"]
+	},
+	{
+		id: "pullup-scap",
+		name: "Dominada escapular",
+		slot: "aduccion",
+		level: 1.5,
+		mode: "reps",
+		range: [6, 12],
+		muscles: {
+			espalda: 1,
+			antebrazo: .5
+		},
+		equipment: ["barra"],
+		cues: [
+			"Cuélgate con brazos rectos",
+			"Sube unos centímetros solo bajando los hombros, sin doblar codos",
+			"Aguanta un segundo arriba"
+		],
+		mistakes: ["Doblar los codos", "Encoger los hombros a las orejas"]
+	},
+	{
+		id: "chinup",
+		name: "Chin up (palmas hacia ti)",
+		slot: "aduccion",
+		level: 2.5,
+		mode: "reps",
+		range: [3, 10],
+		muscles: {
+			espalda: 1,
+			biceps: 1
+		},
+		equipment: ["barra"],
+		cues: [
+			"Palmas hacia tu cara, manos al ancho de hombros",
+			"Barbilla arriba de la barra",
+			"Baja hasta brazos rectos"
+		],
+		mistakes: ["Medio rango", "Balancearte"]
+	},
+	{
+		id: "cossack",
+		name: "Sentadilla cosaca",
+		slot: "aductor",
+		level: 2,
+		mode: "reps",
+		range: [5, 10],
+		muscles: {
+			aductores: 1,
+			cuadriceps: .5,
+			gluteos: .5
+		},
+		equipment: ["nada"],
+		cues: [
+			"Piernas muy abiertas",
+			"Baja hacia un lado con la otra pierna recta y punta arriba",
+			"Talón pegado al piso"
+		],
+		mistakes: ["Despegar el talón", "Ir más abajo de lo que controlas"]
+	},
+	{
+		id: "shrimp-squat",
+		name: "Sentadilla camarón asistida",
+		slot: "pierna",
+		level: 5.5,
+		mode: "reps",
+		range: [3, 8],
+		muscles: {
+			cuadriceps: 1,
+			gluteos: 1
+		},
+		equipment: ["nada"],
+		cues: [
+			"Dobla una pierna atrás y agárrala del tobillo",
+			"Baja hasta que la rodilla de atrás toque el piso",
+			"Con la mano libre agárrate de la pared o de una silla"
+		],
+		mistakes: ["Rodilla que se va hacia adentro", "Caer de golpe"]
+	},
+	{
+		id: "hip-thrust-couch",
+		name: "Hip thrust en el sillón",
+		slot: "bisagra",
+		level: 2.5,
+		mode: "reps",
+		range: [10, 20],
+		muscles: {
+			gluteos: 1,
+			isquios: .5
+		},
+		equipment: ["silla"],
+		cues: [
+			"Espalda alta recargada en el sillón o banco",
+			"Sube la cadera hasta quedar como mesa",
+			"Aprieta glúteos un segundo arriba"
+		],
+		mistakes: ["Arquear la espalda baja", "Empujar con las puntas"]
+	},
+	{
+		id: "single-rdl",
+		name: "Peso muerto a una pierna",
+		slot: "bisagra",
+		level: 4,
+		mode: "reps",
+		range: [6, 12],
+		muscles: {
+			isquios: 1,
+			gluteos: 1,
+			core: .5
+		},
+		equipment: ["nada"],
+		cues: [
+			"De pie en una pierna, rodilla apenas doblada",
+			"Inclínate con la espalda recta mientras la otra pierna sube atrás",
+			"Regresa apretando el glúteo"
+		],
+		mistakes: ["Redondear la espalda", "Girar la cadera"]
+	},
+	{
+		id: "side-plank",
+		name: "Plancha lateral",
+		slot: "core",
+		level: .5,
+		mode: "seconds",
+		range: [20, 45],
+		muscles: { core: 1 },
+		equipment: ["nada"],
+		cues: [
+			"Codo debajo del hombro",
+			"Cuerpo en línea de cabeza a pies",
+			"Cuenta un lado y luego el otro"
+		],
+		mistakes: ["Cadera caída", "Codo adelantado"]
+	},
+	{
+		id: "hanging-knee",
+		name: "Rodillas al pecho colgado",
+		slot: "core",
+		level: 3.5,
+		mode: "reps",
+		range: [6, 15],
+		muscles: {
+			core: 1,
+			antebrazo: .5
+		},
+		equipment: ["barra"],
+		cues: [
+			"Cuélgate con brazos rectos",
+			"Sube las rodillas al pecho redondeando la espalda baja",
+			"Baja lento sin columpiarte"
+		],
+		mistakes: ["Usar impulso", "Solo subir las piernas sin enrollar la cadera"]
+	},
+	{
+		id: "calf-step",
+		name: "Talones en escalón",
+		slot: "pantorrilla",
+		level: 3,
+		mode: "reps",
+		range: [10, 20],
+		muscles: { pantorrillas: 1 },
+		equipment: ["nada"],
+		cues: [
+			"Puntas en la orilla de un escalón, talones al aire",
+			"Baja el talón lo más que puedas y sube a puntitas",
+			"Agárrate de la pared"
+		],
+		mistakes: ["Rebotar abajo", "Medio rango"]
+	},
+	{
+		id: "gym-machine-press",
+		name: "Press de pecho en máquina",
+		slot: "empuje",
+		level: 1,
+		mode: "reps",
+		range: [8, 12],
+		muscles: {
+			pecho: 1,
+			triceps: .5,
+			hombros: .5
+		},
+		equipment: ["gym"],
+		gym: true,
+		cues: [
+			"Ajusta el asiento: agarres a la altura del pecho",
+			"Empuja sin bloquear los codos",
+			"Regresa en 2 segundos"
+		],
+		mistakes: ["Despegar la espalda del respaldo", "Rebotar al final"],
+		caution: "Con un adulto o el entrenador del gym la primera vez. Técnica antes que peso: deja 2 repeticiones en reserva."
+	},
+	{
+		id: "gym-db-press",
+		name: "Press con mancuernas en banco",
+		slot: "empuje",
+		level: 2,
+		mode: "reps",
+		range: [8, 12],
+		muscles: {
+			pecho: 1,
+			triceps: .5,
+			hombros: .5
+		},
+		equipment: ["gym"],
+		gym: true,
+		cues: [
+			"Acostado, mancuernas a los lados del pecho",
+			"Codos a 45 grados del cuerpo, no abiertos en cruz",
+			"Empuja hacia arriba y junta un poco al final"
+		],
+		mistakes: ["Bajar sin control", "Arquear de más la espalda"],
+		caution: "Con un adulto o el entrenador del gym la primera vez. Técnica antes que peso: deja 2 repeticiones en reserva."
+	},
+	{
+		id: "gym-bench",
+		name: "Press de banca con barra",
+		slot: "empuje",
+		level: 3,
+		mode: "reps",
+		range: [6, 10],
+		muscles: {
+			pecho: 1,
+			triceps: 1,
+			hombros: .5
+		},
+		equipment: ["gym"],
+		gym: true,
+		cues: [
+			"Ojos debajo de la barra, pies firmes en el piso",
+			"Baja la barra a la parte baja del pecho",
+			"Siempre con alguien que te cuide"
+		],
+		mistakes: ["Rebotar la barra en el pecho", "Levantar sin quien te cuide"],
+		caution: "Con un adulto o el entrenador del gym la primera vez. Técnica antes que peso: deja 2 repeticiones en reserva."
+	},
+	{
+		id: "gym-db-shoulder",
+		name: "Press de hombro con mancuernas",
+		slot: "hombro",
+		level: 1,
+		mode: "reps",
+		range: [8, 12],
+		muscles: {
+			hombros: 1,
+			triceps: .5
+		},
+		equipment: ["gym"],
+		gym: true,
+		cues: [
+			"Sentado con respaldo, mancuernas a la altura de las orejas",
+			"Empuja arriba sin chocarlas",
+			"Abdomen apretado"
+		],
+		mistakes: ["Arquear la espalda baja", "Bajar a medias"],
+		caution: "Con un adulto o el entrenador del gym la primera vez. Técnica antes que peso: deja 2 repeticiones en reserva."
+	},
+	{
+		id: "gym-lateral",
+		name: "Elevaciones laterales",
+		slot: "hombro",
+		level: 2,
+		mode: "reps",
+		range: [10, 15],
+		muscles: { hombros: 1 },
+		equipment: ["gym"],
+		gym: true,
+		cues: [
+			"Mancuernas ligeras, codos apenas doblados",
+			"Sube los brazos a los lados hasta los hombros",
+			"Baja en 2 segundos"
+		],
+		mistakes: ["Columpiarte", "Subir más arriba de los hombros"]
+	},
+	{
+		id: "gym-cable-row",
+		name: "Remo en polea baja",
+		slot: "jalon",
+		level: 1,
+		mode: "reps",
+		range: [8, 12],
+		muscles: {
+			espalda: 1,
+			biceps: .5
+		},
+		equipment: ["gym"],
+		gym: true,
+		cues: [
+			"Pecho alto, espalda recta",
+			"Jala el agarre al ombligo juntando omóplatos",
+			"Regresa estirando los brazos sin encorvarte"
+		],
+		mistakes: ["Echarte para atrás para jalar", "Redondear la espalda"]
+	},
+	{
+		id: "gym-db-row",
+		name: "Remo con mancuerna a una mano",
+		slot: "jalon",
+		level: 2,
+		mode: "reps",
+		range: [8, 12],
+		muscles: {
+			espalda: 1,
+			biceps: .5
+		},
+		equipment: ["gym"],
+		gym: true,
+		cues: [
+			"Rodilla y mano en el banco, espalda plana",
+			"Jala la mancuerna hacia la cadera",
+			"Cuenta un lado y luego el otro"
+		],
+		mistakes: ["Girar el torso", "Jalar hacia el hombro"]
+	},
+	{
+		id: "gym-pulldown",
+		name: "Jalón al pecho",
+		slot: "aduccion",
+		level: 1,
+		mode: "reps",
+		range: [8, 12],
+		muscles: {
+			espalda: 1,
+			biceps: .5
+		},
+		equipment: ["gym"],
+		gym: true,
+		cues: [
+			"Agarre un poco más abierto que los hombros",
+			"Jala la barra a la parte alta del pecho",
+			"Sube controlado hasta brazos rectos"
+		],
+		mistakes: ["Jalar detrás de la nuca", "Echarte muy atrás"]
+	},
+	{
+		id: "gym-assisted-pullup",
+		name: "Dominada asistida en máquina",
+		slot: "aduccion",
+		level: 2,
+		mode: "reps",
+		range: [5, 10],
+		muscles: {
+			espalda: 1,
+			biceps: 1
+		},
+		equipment: ["gym"],
+		gym: true,
+		cues: [
+			"Más peso en la máquina es más ayuda",
+			"Barbilla arriba de la barra",
+			"Cuando hagas 10, quita ayuda"
+		],
+		mistakes: ["Medio rango"]
+	},
+	{
+		id: "gym-pullup",
+		name: "Dominada",
+		slot: "aduccion",
+		level: 3,
+		mode: "reps",
+		range: [3, 10],
+		muscles: {
+			espalda: 1,
+			biceps: 1,
+			antebrazo: .5
+		},
+		equipment: ["gym"],
+		gym: true,
+		cues: ["Brazos estirados abajo, barbilla arriba de la barra", "Con cinturón y disco cuando hagas 10"],
+		mistakes: ["Medio rango", "Patear para subir"]
+	},
+	{
+		id: "gym-face-pull",
+		name: "Face pull en polea",
+		slot: "jalon_ancho",
+		level: 1,
+		mode: "reps",
+		range: [12, 15],
+		muscles: {
+			espalda: 1,
+			hombros: .5
+		},
+		equipment: ["gym"],
+		gym: true,
+		cues: [
+			"Polea a la altura de la cara, con cuerda",
+			"Jala hacia la frente abriendo las manos",
+			"Codos altos"
+		],
+		mistakes: ["Peso de más que te hace echarte para atrás"]
+	},
+	{
+		id: "gym-db-curl",
+		name: "Curl con mancuernas",
+		slot: "biceps",
+		level: 1,
+		mode: "reps",
+		range: [8, 12],
+		muscles: {
+			biceps: 1,
+			antebrazo: .5
+		},
+		equipment: ["gym"],
+		gym: true,
+		cues: [
+			"Codos pegados al cuerpo",
+			"Sube girando la palma hacia arriba",
+			"Baja en 2 segundos"
+		],
+		mistakes: ["Columpiar la espalda"]
+	},
+	{
+		id: "gym-goblet",
+		name: "Sentadilla goblet",
+		slot: "pierna",
+		level: 1,
+		mode: "reps",
+		range: [8, 12],
+		muscles: {
+			cuadriceps: 1,
+			gluteos: 1
+		},
+		equipment: ["gym"],
+		gym: true,
+		cues: [
+			"Mancuerna pegada al pecho",
+			"Baja entre las piernas con el pecho alto",
+			"Rodillas siguen la dirección de los pies"
+		],
+		mistakes: ["Talones despegados", "Rodillas hacia adentro"],
+		caution: "Con un adulto o el entrenador del gym la primera vez. Técnica antes que peso: deja 2 repeticiones en reserva."
+	},
+	{
+		id: "gym-leg-press",
+		name: "Prensa de piernas",
+		slot: "pierna",
+		level: 2,
+		mode: "reps",
+		range: [8, 15],
+		muscles: {
+			cuadriceps: 1,
+			gluteos: 1
+		},
+		equipment: ["gym"],
+		gym: true,
+		cues: [
+			"Pies al ancho de hombros en la plataforma",
+			"Baja hasta 90 grados sin despegar la cadera",
+			"Empuja con todo el pie"
+		],
+		mistakes: ["Bloquear las rodillas arriba", "Despegar la espalda baja"],
+		caution: "Con un adulto o el entrenador del gym la primera vez. Técnica antes que peso: deja 2 repeticiones en reserva."
+	},
+	{
+		id: "gym-squat",
+		name: "Sentadilla con barra",
+		slot: "pierna",
+		level: 3,
+		mode: "reps",
+		range: [6, 10],
+		muscles: {
+			cuadriceps: 1,
+			gluteos: 1,
+			core: .5
+		},
+		equipment: ["gym"],
+		gym: true,
+		cues: [
+			"En el rack, con seguros a la altura correcta",
+			"Barra en la parte alta de la espalda",
+			"Baja con el pecho alto y sube empujando el piso"
+		],
+		mistakes: ["Redondear la espalda", "Cargar más de lo que controlas"],
+		caution: "Con un adulto o el entrenador del gym la primera vez. Técnica antes que peso: deja 2 repeticiones en reserva."
+	},
+	{
+		id: "gym-rdl",
+		name: "Peso muerto rumano con mancuernas",
+		slot: "bisagra",
+		level: 1,
+		mode: "reps",
+		range: [8, 12],
+		muscles: {
+			isquios: 1,
+			gluteos: 1
+		},
+		equipment: ["gym"],
+		gym: true,
+		cues: [
+			"Rodillas apenas dobladas",
+			"Lleva la cadera atrás y baja las mancuernas pegadas a las piernas",
+			"Espalda recta todo el tiempo"
+		],
+		mistakes: ["Redondear la espalda", "Doblar mucho las rodillas"],
+		caution: "Con un adulto o el entrenador del gym la primera vez. Técnica antes que peso: deja 2 repeticiones en reserva."
+	},
+	{
+		id: "gym-hip-thrust",
+		name: "Hip thrust con barra",
+		slot: "bisagra",
+		level: 2,
+		mode: "reps",
+		range: [8, 12],
+		muscles: {
+			gluteos: 1,
+			isquios: .5
+		},
+		equipment: ["gym"],
+		gym: true,
+		cues: [
+			"Espalda alta en el banco, barra con protector en la cadera",
+			"Sube hasta quedar como mesa",
+			"Aprieta glúteos arriba"
+		],
+		mistakes: ["Arquear la espalda baja"]
+	},
+	{
+		id: "gym-leg-curl",
+		name: "Curl femoral en máquina",
+		slot: "nordico",
+		level: 1,
+		mode: "reps",
+		range: [10, 15],
+		muscles: { isquios: 1 },
+		equipment: ["gym"],
+		gym: true,
+		cues: [
+			"Rodilla alineada con el eje de la máquina",
+			"Dobla las piernas hasta el fondo",
+			"Regresa lento"
+		],
+		mistakes: ["Levantar la cadera"]
+	},
+	{
+		id: "gym-calf",
+		name: "Pantorrilla en máquina",
+		slot: "pantorrilla",
+		level: 1,
+		mode: "reps",
+		range: [10, 15],
+		muscles: { pantorrillas: 1 },
+		equipment: ["gym"],
+		gym: true,
+		cues: ["Baja el talón todo lo que puedas", "Sube a puntitas y aguanta un segundo"],
+		mistakes: ["Rebotar", "Medio rango"]
+	},
+	{
+		id: "gym-cable-crunch",
+		name: "Crunch en polea",
+		slot: "core",
+		level: 1,
+		mode: "reps",
+		range: [10, 15],
+		muscles: { core: 1 },
+		equipment: ["gym"],
+		gym: true,
+		cues: [
+			"De rodillas, cuerda junto a la cabeza",
+			"Enrolla la espalda llevando los codos a los muslos",
+			"Cadera quieta"
+		],
+		mistakes: ["Jalar con los brazos", "Sentarte en los talones"]
+	},
+	{
+		id: "gym-hanging-leg",
+		name: "Elevación de piernas colgado",
+		slot: "core",
+		level: 2,
+		mode: "reps",
+		range: [6, 12],
+		muscles: {
+			core: 1,
+			antebrazo: .5
+		},
+		equipment: ["gym"],
+		gym: true,
+		cues: [
+			"Cuélgate quieto",
+			"Sube las piernas enrollando la cadera",
+			"Baja lento sin columpiarte"
+		],
+		mistakes: ["Impulso"]
 	}
 ];
 /** Las dos sesiones del método de Juanma (torso y pierna), adaptadas a casa. */
@@ -2441,20 +3120,26 @@ function grupoDeSerie(name) {
 	const principal = Object.entries(musculosDeSerie(name)).find(([, w]) => w === 1)?.[0];
 	return MUSCLES.find((m) => m.id === principal)?.group ?? null;
 }
+/** La escalera de casa de un patrón (sin los del gym). */
 function ladder(slot) {
-	return EXERCISES.filter((e) => e.slot === slot).sort((a, b) => a.level - b.level);
+	return EXERCISES.filter((e) => e.slot === slot && !e.gym).sort((a, b) => a.level - b.level);
 }
+/** 22-dic: la escalera del gimnasio de un patrón. Vacía si ese patrón no tiene versión de gym. */
+function gymLadder(slot) {
+	return EXERCISES.filter((e) => e.slot === slot && e.gym).sort((a, b) => a.level - b.level);
+}
+var escaleraDe = (e) => e.gym ? gymLadder(e.slot) : ladder(e.slot);
 function nextInLadder(id) {
 	const e = exercise(id);
 	if (!e) return void 0;
-	const up = ladder(e.slot).filter((x) => x.level > e.level);
-	return up.find((x) => x.mode === e.mode) ?? up[0];
+	const up = escaleraDe(e).filter((x) => x.level > e.level);
+	return up.find((x) => x.mode === e.mode && x.level - e.level <= 2) ?? up[0];
 }
 /** El escalón de abajo, para cuando todavía no sale con buena técnica. */
 function prevInLadder(id, equipment) {
 	const e = exercise(id);
 	if (!e) return void 0;
-	return ladder(e.slot).filter((x) => x.level < e.level && (!equipment || x.equipment.every((q) => q === "nada" || equipment.includes(q)))).pop();
+	return escaleraDe(e).filter((x) => x.level < e.level && (!equipment || x.equipment.every((q) => q === "nada" || equipment.includes(q)))).pop();
 }
 // src/lib/musculoNombre.ts
 var GUESS = [
@@ -3169,8 +3854,13 @@ function ultimaDe(data, ejercicios) {
 	return mejor;
 }
 /** El escalón en el que estás en un patrón: el último que registraste, o el de arranque. */
+/** 22-dic: entrenas en el gimnasio si tu equipo incluye "gym" (el botón Casa o Gym de Entrenar). */
+function enGym(data) {
+	return data.settings.equipment.includes("gym");
+}
 function currentForSlot(data, slot) {
-	const options = ladder(slot);
+	const gym = enGym(data) ? gymLadder(slot) : [];
+	const options = gym.length ? gym : ladder(slot);
 	const ids = new Set(options.map((e) => e.id));
 	const last = ultimaDe(data, options.map((e) => e.id));
 	const elegido = data.settings.escalones?.[slot];
@@ -3182,6 +3872,7 @@ function currentForSlot(data, slot) {
 		const usable = options.filter((e) => available(e, data.settings.equipment));
 		if (usable.length) return usable[Math.round((level - 1) / 3 * (usable.length - 1))];
 	}
+	if (gym.length) return options[0];
 	return exercise(DEFAULT_START[slot]) ?? options[0];
 }
 /** Patrones grandes donde el nivel de arranque cambia el ejercicio. Cuello, agarre y antebrazo arrancan siempre en lo más seguro. */
@@ -3216,8 +3907,8 @@ function progression(data, ex, plannedSets = 2, today = dateKey()) {
 			verdict: "subir",
 			last,
 			target: Array(plannedSets).fill(lo),
-			next,
-			message: next ? `Llegaste al tope (${hi}${unit}) en todas tus series. Sube a ${next.name} y vuelve a ${lo}.` : loaded ? `Tope alcanzado con peso. Súbele 1 o 2 kg a la mochila y vuelve a ${lo}.` : `Tope alcanzado. Métele peso con la mochila o libros y vuelve a ${lo}.`
+			next: ex.gym ? void 0 : next,
+			message: ex.gym ? `Llegaste al tope (${hi}) en todas tus series. Súbele 2.5 kg o el siguiente disco y vuelve a ${lo}.` : next ? `Llegaste al tope (${hi}${unit}) en todas tus series. Sube a ${next.name} y vuelve a ${lo}.` : loaded ? `Tope alcanzado con peso. Súbele 1 o 2 kg a la mochila y vuelve a ${lo}.` : `Tope alcanzado. Métele peso con la mochila o libros y vuelve a ${lo}.`
 		};
 	}
 	const prev = prevInLadder(ex.id, data.settings.equipment);
