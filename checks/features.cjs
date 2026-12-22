@@ -1226,6 +1226,12 @@ ok('votos por tu norte: un voto por acción real, entreno por día, rescates y n
   assert.equal(nuevo.settings.trainingLevel, 1, 'el nivel sobrevive al limpiar')
   assert.ok(currentForSlot(nuevo, 'empuje').level < currentForSlot(avanzado, 'empuje').level, 'nivel 1 arranca más abajo que nivel 4')
   assert.equal(currentForSlot(base, 'empuje').id, 'pushup', 'sin nivel, arranca como antes')
+  // 21-dic: el escalón sale de la serie más reciente aunque no sea la última de la lista; si empatan, la primera.
+  const serie = (id, exercise, at) => ({ id, day: '2026-12-01', exercise, reps: 10, at })
+  const desorden = normalizeData({ ...base, sets: [serie('a', 'pushup-wall', 500), serie('b', 'pushup-knee', 900), serie('c', 'squat', 999), serie('d', 'pushup-incline', 100)] })
+  assert.equal(currentForSlot(desorden, 'empuje').id, 'pushup-knee', 'la serie más reciente del patrón, no la última de la lista')
+  const empate = normalizeData({ ...base, sets: [serie('a', 'pushup-incline', 700), serie('b', 'pushup-wall', 700)] })
+  assert.equal(currentForSlot(empate, 'empuje').id, 'pushup-incline', 'con empate gana la que va primero, como el sort de antes')
 }
 ok('versículos sueltos se suman al capítulo y el coach arranca en el escalón de tu nivel')
 

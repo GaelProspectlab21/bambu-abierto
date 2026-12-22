@@ -22,7 +22,9 @@ self.addEventListener('notificationclick', (event) => {
 // Los dibujos técnicos pesan casi nada: se precargan para que la técnica se vea sin señal desde el primer día.
 const DRAWN = ['pike', 'pike-elevated', 'pike-parallettes', 'curl-towel', 'hollow', 'tuck-lsit', 'copenhagen', 'nordic', 'floor-towel-pull',
   'handstand-wall', 'handstand-chest', 'handstand-off', 'handstand-free', 'crow', 'lsit', 'lsit-one', 'compression'].flatMap((id) => [`/ejercicios/${id}-0.svg`, `/ejercicios/${id}-1.svg`])
-const CORE = ['/', '/manifest.webmanifest', '/icon.svg', '/brote.svg', '/img/error.svg', '/img/sin-senal.svg', '/img/perdido.svg', ...DRAWN]
+// 21-dic: entrada.js (te manda a la versión que elegiste) también: sin señal fallaba y quien eligió Kiki se quedaba
+// en la raíz. Lo de /kiki/ no va aquí: este service worker lo deja pasar a la red.
+const CORE = ['/', '/entrada.js', '/manifest.webmanifest', '/icon.svg', '/brote.svg', '/img/error.svg', '/img/sin-senal.svg', '/img/perdido.svg', ...DRAWN]
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE)
