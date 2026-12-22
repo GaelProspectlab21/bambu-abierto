@@ -27,9 +27,12 @@ export function Cabecera({ eyebrow, title, text, aside, tono = 'campo', classNam
     return () => window.clearTimeout(t)
   }, [globo, toques])
   const tocar = frases?.length ? () => { haptic(10); playSound('pop'); setToques(n => n + 1); setGlobo(true) } : undefined
+  // 22-dic (fusión): si el título empieza con una cifra ("20 días leyendo", "$1,200"), la cifra va enorme y sola.
+  // Es lo primero que ves de cada sección: lo que mides, no un cartel.
+  const cifra = typeof title === 'string' ? /^([$-]?\d[\d.,:]*)(?:\s+(.+))?$/.exec(title) : null
   return <header className={`d-hero ${tono} cabecera ${datos?.length ? 'con-datos' : ''} ${className}`.replace(/\s+/g, ' ').trim()} aria-label={label}>
     <div className="cab-top" {...(onClick ? { role: 'button', tabIndex: 0, onClick, onKeyDown: (e: { key: string; preventDefault: () => void }) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } } } : {})}>
-      <div className="d-hero-text">{eyebrow && <p>{eyebrow}</p>}<h1>{title}</h1>{text && <span>{text}</span>}</div>
+      <div className="d-hero-text">{eyebrow && <p>{eyebrow}</p>}<h1 className={cifra ? 'con-cifra' : undefined}>{cifra ? <><b className="cab-num">{cifra[1]}</b>{cifra[2] && <span className="cab-num-de">{cifra[2]}</span>}</> : title}</h1>{text && <span>{text}</span>}</div>
       {aside && (tocar
         ? <button type="button" key={toques} className={`cab-arte brote-toca ${toques ? 'salta' : ''}`} onClick={tocar} aria-label="Tocar a Brote">{aside}</button>
         : <div className="cab-arte">{aside}</div>)}

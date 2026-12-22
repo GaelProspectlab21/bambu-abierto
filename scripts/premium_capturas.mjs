@@ -57,6 +57,8 @@ for (const s of SECCIONES) {
   if (process.env.CSS) { await page.addStyleTag({ content: await readFile(process.env.CSS, 'utf8') }); await page.waitForTimeout(150) }
   await page.screenshot({ path: join(out, `${s}.png`) })
   await page.screenshot({ path: join(out, `${s}-full.png`), fullPage: true })
+  // MAS=1: también abre la hoja "Más" de la barra (22-dic, para ver el menú).
+  if (process.env.MAS) { await page.getByRole('button', { name: 'Más secciones' }).click(); await page.waitForTimeout(500); await page.screenshot({ path: join(out, `${s}-mas.png`) }); await page.keyboard.press('Escape') }
   if (process.env.SONDA) console.log(s, JSON.stringify(await page.evaluate(await readFile(process.env.SONDA, 'utf8'))))
   const ancho = await page.evaluate(() => document.documentElement.scrollWidth)
   if (ancho > W) console.log('DESBORDE', s, ancho)
