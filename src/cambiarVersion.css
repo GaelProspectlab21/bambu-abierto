@@ -16,3 +16,20 @@
 .cv-auth .cv-opciones { grid-template-columns: 1fr 1fr; }
 .cv-auth .cv-opciones button { min-height: 58px; padding: 8px 10px; gap: 8px; }
 .cv-auth .cv-opciones small, .cv-auth .cv-opciones i { display: none; }
+.cv-pantalla { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); background: var(--d-page); color: var(--d-ink); }
+.cv-caja { width: 100%; max-width: 440px; display: grid; gap: 18px; text-align: center; }
+.cv-caja h1 { margin: 0; font-size: clamp(30px, 8.5vw, 40px); line-height: 1.08; font-weight: 900; }
+.cv-copia { margin: 0; color: var(--d-dim); font-size: 17px; font-weight: 700; line-height: 1.4; }
+.cv-grandes { display: grid; gap: 14px; margin-top: 6px; }
+.cv-grandes button { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 104px; padding: 16px 18px; border: 2px solid var(--d-line); border-radius: 22px; background: var(--d-surface); color: var(--d-ink); font: inherit; text-align: left; text-transform: none; letter-spacing: 0; cursor: pointer; transition: transform 120ms ease, border-color 120ms ease; }
+.cv-grandes button:active:not(:disabled) { transform: scale(.98); }
+.cv-grandes button:focus-visible { outline: 3px solid var(--d-blue); outline-offset: 2px; }
+.cv-grandes button.on { border-color: var(--d-green); background: var(--d-green-light); }
+.cv-grandes button:disabled:not(.on) { opacity: .5; }
+.cv-grandes img { flex: none; border-radius: 16px; }
+.cv-grandes span { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.cv-grandes b { font-size: 24px; font-weight: 900; }
+.cv-grandes small { color: var(--d-dim); font-size: 15px; font-weight: 700; line-height: 1.35; }
+.cv-grandes em { flex: none; font-style: normal; font-size: 24px; font-weight: 900; color: var(--d-green); }
+.cv-nota { margin: 0; color: var(--d-dim); font-size: 14px; font-weight: 700; line-height: 1.4; }
+@media (prefers-reduced-motion: reduce) { .cv-grandes button { transition: none; } }

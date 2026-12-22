@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { AppData, TrainPlan } from './lib/model'
 import { WEEK_DAYS, label } from './lib/rutina'
-import { armarSemana, cambiosPara, EQUIPO, NIVELES, type Minutos, type Nivel, type Opcion, type Respuestas } from './lib/armar'
+import { armarSemana, cambiosPara, EQUIPO, EQUIPO_CASA, EQUIPO_GYM, LUGARES, NIVELES, separarEquipo, type Lugar, type Minutos, type Nivel, type Opcion, type Respuestas } from './lib/armar'
 import type { Equipment } from './lib/exercises'
 import { Sheet } from './Sheet'
 import { Chips } from './ui'
@@ -30,18 +30,28 @@ const equipoDe = (data: AppData): Equipment[] => {
 }
 
 export function ArmarSheet({ data, reemplaza, onClose, onUsar }: { data: AppData; reemplaza: boolean; onClose: () => void; onUsar: (week: TrainPlan['week'], r: Respuestas) => void }) {
-  const [equipo, setEquipo] = useState<Equipment[]>(() => equipoDe(data))
-  const [dias, setDias] = useState(3)
-  const [minutos, setMinutos] = useState<Minutos>(30)
-  const [nivel, setNivel] = useState<Nivel>('empiezo')
+  const [inicial] = useState(() => separarEquipo(equipoDe(data)))
+  const previo = data.settings.armado
+  const [lugar, setLugar] = useState<Lugar>(previo?.lugar ?? inicial.lugar)
+  const [equipo, setEquipo] = useState<Equipment[]>(inicial.casa)
+  const [gym, setGym] = useState<Equipment[]>(inicial.gym)
+  const [dias, setDias] = useState(previo?.dias ?? 3)
+  const [minutos, setMinutos] = useState<Minutos>(previo?.minutos ?? 30)
+  const [nivel, setNivel] = useState<Nivel>(previo?.nivel ?? 'empiezo')
   const [ver, setVer] = useState(false)
-  const r: Respuestas = { equipo: equipo.includes('nada') ? equipo : ['nada', ...equipo], dias, minutos, nivel }
-  const semana = useMemo(() => armarSemana(r), [equipo, dias, minutos, nivel]) // eslint-disable-line react-hooks/exhaustive-deps
+  const r = useMemo<Respuestas>(() => ({ equipo: lugar === 'gym' ? gym : equipo.includes('nada') ? equipo : ['nada', ...equipo], gym, lugar, dias, minutos, nivel }), [equipo, gym, lugar, dias, minutos, nivel])
+  const semana = useMemo(() => armarSemana(r), [r])
   const toggle = (id: Equipment) => { haptic(8); setEquipo(e => e.includes(id) ? e.filter(x => x !== id) : [...e, id]) }
+  const toggleGym = (id: Equipment) => { haptic(8); setGym(e => e.includes(id) ? e.filter(x => x !== id) : [...e, id]) }
   return <Sheet title={ver ? 'Tu rutina' : 'Bambú te la arma'} tall onClose={onClose}>
     {!ver ? <div className="d-armar">
-      <h3>¿Qué tienes para entrenar?</h3>
-      <Chips multiple label="Equipo" value={equipo} onChange={toggle} options={EQUIPO.map(e => [e.id, e.label] as [Equipment, string])} />
+      <h3>¿Dónde entrenas?</h3>
+      <Chips label="Dónde entrenas" value={lugar} onChange={v => { haptic(8); setLugar(v) }} options={LUGARES.map(l => [l.id, l.label] as [Lugar, string])} />
+      {lugar !== 'gym' && <><h3>¿Qué tienes en casa?</h3>
+      <Chips multiple label="Equipo en casa" value={equipo} onChange={toggle} options={EQUIPO_CASA.map(e => [e.id, e.label] as [Equipment, string])} /></>}
+      {lugar !== 'casa' && <><h3>¿Qué hay en tu gym?</h3>
+      <Chips multiple label="Equipo del gym" value={gym} onChange={toggleGym} options={EQUIPO_GYM.map(e => [e.id, e.label] as [Equipment, string])} /></>}
+      {lugar === 'mixto' && <p className="d-hint left">Bambú alterna: un día en el gym y otro en casa.</p>}
       <h3>¿Cuántos días a la semana?</h3>
       <Chips label="Días" value={dias} onChange={setDias} options={[2, 3, 4, 5, 6].map(n => [n, `${n} días`] as [number, string])} />
       <h3>¿Cuánto tiempo por sesión?</h3>

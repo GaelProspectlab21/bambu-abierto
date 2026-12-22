@@ -2923,8 +2923,8 @@ async function dosVersionesChecks() {
     // Cuál se abre: la elegida, sin ciclos y sin estorbar a la vuelta de Google ni al cambio de contraseña.
     const entrada = leer('public/entrada.js')
     const abrir = (pathname, guardada, resto = '') => { caja.clear(); if (guardada) caja.set('bambu.version', guardada); return en(pathname, v => { const [busca, marca] = resto.split('#'); global.window.location.search = busca; global.window.location.hash = marca ? '#' + marca : ''; new Function('window', entrada)(global.window); return v[0] ?? null }) }
-    assert.equal(abrir('/', null), null); assert.equal(caja.get('bambu.version'), 'gael', 'quien llega a la raíz se queda donde siempre')
-    assert.equal(abrir('/kiki/', null), null); assert.equal(caja.get('bambu.version'), 'kiki')
+    assert.equal(abrir('/', null), null); assert.equal(caja.get('bambu.version'), undefined, 'sin elegir todavía no se queda con ninguna: la app pregunta primero')
+    assert.equal(abrir('/kiki/', null), null); assert.equal(caja.get('bambu.version'), undefined)
     assert.equal(abrir('/', 'kiki', '?ir=jardin'), '/kiki/?ir=jardin')
     assert.equal(abrir('/kiki/', 'gael', '?ir=hoy#x'), '/?ir=hoy#x')
     assert.equal(abrir('/', 'gael'), null); assert.equal(abrir('/kiki/', 'kiki'), null)
@@ -2939,8 +2939,20 @@ async function dosVersionesChecks() {
       await C.cambiarA('gael'); assert.deepEqual(visitas, [], 'ya estás en esa')
       await C.cambiarA('kiki')
       assert.deepEqual([visitas, subio, [...caja]], [['/kiki/?ir=jardin'], 1, [['bambu.version', 'kiki']]], 'sube lo pendiente, recuerda la elegida y abre la misma sección aunque no haya señal')
+      caja.clear(); assert.equal(C.elegida(), false, 'la primera vez pregunta cuál')
+      C.quedarme(); assert.deepEqual([C.elegida(), caja.get('bambu.version')], [true, 'gael'], 'elegir la de aquí la recuerda sin moverte')
     })
     ok('dos versiones, entrada: abre la que elegiste, en la misma sección y sin ciclos')
+
+    {
+      // settings viaja entero: lo que guardó /kiki/ y esta versión no conoce no se borra al subir.
+      const deKiki = { armado: { lugar: 'gym', dias: 3, minutos: 45, nivel: 'entreno' }, finanzasClave: 'abc', minLibres: 999, train: { week: [{ title: 'A', rounds: 3, items: [{ id: 'a', name: 'Sentadilla con barra', kind: 'reps', target: 8, kg: 40 }] }, null, null, null, null, null, null], deadline: '', lock: false, restSeconds: 90 } }
+      const s = normalizeData({ ...EMPTY_DATA, settings: { ...JSON.parse('{"__proto__":{"x":1},"1mal":2,"llave con espacio":3}'), ...deKiki, grande: 'x'.repeat(20001) } }).settings
+      assert.deepEqual([s.armado, s.finanzasClave, s.train.week[0].items[0].kg], [deKiki.armado, 'abc', 40], 'lo de la otra versión se conserva')
+      assert.equal(s.minLibres, undefined, 'un ajuste que esta versión conoce se sigue limpiando aunque traiga basura')
+      assert.deepEqual([Object.prototype.hasOwnProperty.call(s, '__proto__'), s['1mal'], s['llave con espacio'], s.grande, ({}).x], [false, undefined, undefined, undefined, undefined], 'llaves raras o gigantes no pasan')
+      ok('dos versiones, ajustes: guardar aquí no borra lo que guardó la otra')
+    }
 
     // Borrar la cuenta también limpia la copia de la otra versión, sin crearle una base vacía.
     const bases = { 'bambu-local-kiki': new Map([['current:u1', 1], ['sync:u1', 1], ['current:u2', 1]]) }

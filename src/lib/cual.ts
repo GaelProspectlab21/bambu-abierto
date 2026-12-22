@@ -3,6 +3,11 @@ export const CLAVE_VERSION = 'bambu.version'
 export const RUTA: Record<Cual, string> = { gael: '/', kiki: '/kiki/' }
 export const SOY: Cual = window.location.pathname.startsWith(RUTA.kiki) ? 'kiki' : 'gael'
 
+export function elegida(): boolean {
+  try { const v = window.localStorage.getItem(CLAVE_VERSION); return v === 'kiki' || v === 'gael' } catch { return true }
+}
+export function quedarme(): void { try { window.localStorage.setItem(CLAVE_VERSION, SOY) } catch { void 0 } }
+
 const IR: Record<string, string> = { Hoy: 'hoy', Lectura: 'lectura', Entrenar: 'entrenar', Enfoque: 'enfoque', Tareas: 'tareas', Comida: 'comida', Finanzas: 'finanzas', Historial: 'jardin', Amigos: 'amigos', Noche: 'noche' }
 let seccion = ''
 let subir: (() => Promise<unknown>) | null = null

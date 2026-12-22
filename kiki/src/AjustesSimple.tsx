@@ -4,6 +4,10 @@ import { useEffect, useState } from 'react'
 import { modoGarmin } from './lib/reloj'
 import { DEPORTES } from './lib/deportes'
 import { DIAS } from './lib/bienvenida'
+import { conArmado, LUGARES, NIVELES, textoArmado } from './lib/armar'
+import { soltarAjuste, verAjuste } from './lib/ajusteAbrir'
+import { ArmarSheet } from './ArmarRutina'
+import type { Section } from './secciones'
 import { supabase } from './lib/supabase'
 import { correoVerificado, cuenta, errorDeCuenta, mandarVerificacion, revisarVerificacion, setLocalOnly } from './lib/nube'
 import { readScope } from './lib/storage'
@@ -13,14 +17,19 @@ import { nfcUrl, type NfcAction } from './lib/nfc'
 import { planOf } from './lib/rutina'
 import { CandadoSetup } from './Candado'
 import { AvisosSetup, WidgetSetup } from './Widget'
-import { LegalCard } from './Legal'
+import { LegalCard, mostrarLegal } from './Legal'
 import { DuoIcon, type DuoIconName } from './DuoIcons'
 
 type Commit = (update: (d: AppData) => AppData) => void
 type Props = {
   data: AppData; commit: Commit; onMessage: (t: string) => void; cloud: boolean
   onExport: () => void; onImport: (file?: File) => void; onSignOut: () => void; onDelete: (password?: string) => Promise<void>
+  onIr?: (s: Section) => void
 }
+
+type AjusteId = 'perfil' | 'registras' | 'version' | 'rutina' | 'deporte' | 'garmin' | 'redes' | 'comida' | 'finanzas' | 'lista' | 'despertar' | 'amigos' | 'avisos' | 'widget' | 'nfc' | 'cuenta' | 'legal'
+type Seccion = { id: AjusteId; grupo: string; icon: DuoIconName; titulo: string; valor: string; explica: string }
+const GRUPOS = ['Tú', 'Entreno', 'Tu día', 'Extras', 'Tu cuenta']
 
 const MODS: [keyof Modules, string, DuoIconName][] = [['training', 'Entreno', 'pesa'], ['focus', 'Tareas', 'lista'], ['reading', 'Lectura', 'libro'], ['bible', 'Biblia', 'estrella'], ['food', 'Comida', 'plato'], ['money', 'Finanzas', 'dinero']]
 
@@ -34,7 +43,10 @@ function nfcPath(action: NfcAction): string {
   return action.tag === 'habit' ? `?nfc=habit&h=${encodeURIComponent(action.habit ?? '')}` : `?nfc=${action.tag}`
 }
 
-export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImport, onSignOut, onDelete }: Props) {
+export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImport, onSignOut, onDelete, onIr }: Props) {
+  const [armar, setArmar] = useState(false)
+  const [abierta, setAbierta] = useState<AjusteId | null>(() => verAjuste() as AjusteId | null)
+  useEffect(() => { soltarAjuste() }, [])
   const [name, setName] = useState(data.profile.name)
   const [key, setKey] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -62,7 +74,6 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
     onMessage('Listo: tus datos de antes ya están en tu cuenta.')
   }
   const [busy, setBusy] = useState(false)
-  const [adv, setAdv] = useState(false)
   const mods = modulesOf(data.settings)
   const plan = planOf(data)
   const set = (patch: Partial<AppData['settings']>) => commit(d => ({ ...d, settings: { ...d.settings, ...patch } }))
@@ -97,54 +108,117 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
     ...(mods.reading ? [{ title: 'Lectura', where: 'En tu libro. Un toque empieza, otro termina.', icon: 'libro' as DuoIconName, action: { tag: 'reading' } as NfcAction }] : []),
   ]
 
-  return <section className="d-page dos-col">
-    <h1 className="d-title">Ajustes</h1>
+  const st = data.settings
+  const modoG = modoGarmin(data)
+  const habitos = activeHabits(st).map(h => h.label)
+  const diasRutina = plan.week.filter(Boolean).length
+  const nombreDep = fijo ? DEPORTES.find(d => d.id === fijo.id)?.name ?? 'Otro deporte' : ''
+  const diasDep = fijo ? DIAS.filter(([d]) => fijo.dias.includes(d)).map(([, l]) => l).join(' y ') : ''
+  const usa = MODS.filter(([k]) => mods[k]).map(([, l]) => l)
+  const competir = st.modo === 'competir'
+  const secciones: Seccion[] = [
+    { id: 'perfil', grupo: 'Tú', icon: 'casa', titulo: 'Tu perfil', valor: `${data.profile.name || 'Sin nombre'}, ${competir ? 'solo competir' : 'hábitos y racha'}`, explica: 'Tu nombre sale en tu jardín y con tus amigos. También eliges si llevas tu racha de cada día o solo quieres competir.' },
+    { id: 'registras', grupo: 'Tú', icon: 'lista', titulo: 'Qué registras', valor: usa.length ? usa.join(', ') : 'Nada todavía', explica: 'Prende lo que quieres llevar en Bambú. Lo que apagas se esconde del menú, pero no se borra: si lo vuelves a prender, ahí sigue todo.' },
+    { id: 'version', grupo: 'Tú', icon: 'planta', titulo: 'Versión de Bambú', valor: 'Kiki', explica: 'Bambú tiene dos versiones con la misma cuenta. Cámbiate cuando quieras: tus datos son los mismos en las dos.' },
+    ...(mods.training ? [
+      { id: 'rutina', grupo: 'Entreno', icon: 'pesa', titulo: 'Tu rutina', valor: st.armado ? textoArmado(st.armado) : diasRutina ? `La armaste tú, ${diasRutina} ${diasRutina === 1 ? 'día' : 'días'} a la semana` : 'Sin rutina todavía', explica: 'Bambú arma tu semana con dónde entrenas, cuántos días puedes, cuánto tiempo tienes y tu nivel. Si la rehaces, tus series, tus pesos y tu racha se quedan.' },
+      { id: 'deporte', grupo: 'Entreno', icon: 'tenis', titulo: 'Otro deporte', valor: fijo ? `${nombreDep}${diasDep ? `, ${diasDep}` : ''}` : 'Ninguno', explica: 'Si juegas fútbol, corres o haces otro deporte, márcalo con sus días. Esos días tu rutina te pregunta si ya jugaste y se ajusta sola.' },
+      { id: 'garmin', grupo: 'Entreno', icon: 'reloj', titulo: 'Reloj Garmin', valor: !st.garmin ? 'No lo uso' : modoG === 'preguntar' ? 'Me pregunta antes de contar' : modoG === 'solas' ? 'Se registran solas' : 'Sin registrar actividades', explica: 'Con la app Bambú en tu reloj, lo que corres, caminas o pedaleas llega solo al terminar. Desde la muñeca también marcas series, hábitos y gastos.' },
+    ] as Seccion[] : []),
+    ...(mods.training ? [{ id: 'redes', grupo: 'Tu día', icon: 'candado', titulo: 'Tus redes', valor: st.minLibres !== undefined ? `${st.minLibres} min libres al día${plan.lock ? `, se cierran a las ${plan.deadline} si no entrenas` : ''}` : plan.lock ? `Se cierran a las ${plan.deadline} si no entrenas` : 'Sin control', explica: 'Cada día tienes minutos libres para Instagram, TikTok y las que elijas. Los demás los ganas haciendo ejercicio con la cámara. Si a tu hora límite no has entrenado, se cierran hasta que entrenes.' }] as Seccion[] : []),
+    ...(mods.food ? [{ id: 'comida', grupo: 'Tu día', icon: 'plato', titulo: 'Comida', valor: st.sinEdad || !st.age ? 'Sin edad' : `${st.age} años`, explica: 'Tu edad ayuda a calcular cuánto te conviene comer al día. Es opcional y solo se usa para eso.' }] as Seccion[] : []),
+    ...(mods.money ? [{ id: 'finanzas', grupo: 'Tu día', icon: 'dinero', titulo: 'Finanzas', valor: st.finanzasClave ? 'Se abre con tu contraseña' : st.finanzasGoogle ? 'Se abre con Google' : 'Sin proteger', explica: 'Anota tus gastos, tus pagos fijos y tus metas. Puedes protegerla con contraseña o con Google para que nadie más la abra en tu teléfono.' }] as Seccion[] : []),
+    ...(!competir ? [{ id: 'lista', grupo: 'Tu día', icon: 'estrella', titulo: 'Tu lista de cada día', valor: habitos.length ? `${habitos.slice(0, 2).join(', ')}${habitos.length > 2 ? ` y ${habitos.length - 2} más` : ''}` : 'Vacía', explica: 'Son los hábitos que palomeas en Hoy. Cada uno suma a tu racha y a tu jardín. Se agregan, cambian o quitan desde Hoy.' }] as Seccion[] : []),
+    { id: 'despertar', grupo: 'Tu día', icon: 'sol', titulo: 'Despertar', valor: `Meta a las ${st.reminders.wake}`, explica: 'Tu hora meta para levantarte. Si pegas una etiqueta en tu cama, Bambú compara tu hora real con esta.' },
+    { id: 'amigos', grupo: 'Tu día', icon: 'amigos', titulo: 'Amigos', valor: st.sinAmigos ? 'Para después' : 'Prendido', explica: 'Retos, la liga de la semana y ver cómo van tus amigos. Si por ahora no lo quieres, apágalo y se esconde la pestaña.' },
+    { id: 'avisos', grupo: 'Extras', icon: 'rayo', titulo: 'Avisos', valor: st.avisos ? `A las ${st.avisos.hora}` : 'Apagados', explica: 'Recordatorios en tu teléfono: tu hora de entrenar, tu racha en riesgo y cuando un amigo te reta. Nada de noche.' },
+    { id: 'widget', grupo: 'Extras', icon: 'cofre', titulo: 'Widget', valor: st.widget?.llave ? 'Conectado' : 'Sin conectar', explica: 'Ve tu día en la pantalla de inicio del teléfono y en tu reloj sin abrir Bambú.' },
+    { id: 'nfc', grupo: 'Extras', icon: 'etiqueta', titulo: 'Etiquetas NFC', valor: 'Tocar y marcar', explica: 'Pegas una etiqueta en tu cama o donde entrenas y con un toque del teléfono se marca solo.' },
+    { id: 'cuenta', grupo: 'Tu cuenta', icon: 'escudo', titulo: 'Cuenta y respaldo', valor: cloud ? email || 'Con cuenta' : 'Sin cuenta, solo en este teléfono', explica: cloud ? 'Tus datos se guardan en tu cuenta y en este teléfono. Aquí bajas un respaldo, cierras sesión o borras tu cuenta.' : 'Tus datos viven solo en este teléfono. Crea una cuenta para no perderlos y baja un respaldo de vez en cuando.' },
+    ...(mostrarLegal ? [{ id: 'legal', grupo: 'Tu cuenta', icon: 'libro', titulo: 'Privacidad y términos', valor: 'Qué guardamos y para qué', explica: 'Qué datos guarda Bambú, para qué los usa y cómo pedir que se borren.' }] as Seccion[] : []),
+  ]
+  const actual = abierta ? secciones.find(x => x.id === abierta) ?? null : null
+  function abrir(id: AjusteId | null) { setAbierta(id); window.scrollTo({ top: 0 }) }
 
-    <TarjetaVersion conCuenta={cloud} />
-    <div className="d-card">
-      <h2>Perfil</h2>
+  function contenido(id: AjusteId) {
+    if (id === 'perfil') return <div className="d-card">
       <label className="d-field">Tu nombre<input className="d-input" value={name} maxLength={40} onChange={e => setName(e.target.value)} onBlur={saveName} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} /></label>
       <label className="d-field">Cómo usas Bambú</label>
       <div className="d-seg">
-        <button type="button" className={data.settings.modo !== 'competir' ? 'on' : ''} aria-pressed={data.settings.modo !== 'competir'} onClick={() => set({ modo: undefined })}>Hábitos y racha</button>
-        <button type="button" className={data.settings.modo === 'competir' ? 'on' : ''} aria-pressed={data.settings.modo === 'competir'} onClick={() => set({ modo: 'competir' })}>Solo competir</button>
+        <button type="button" className={st.modo !== 'competir' ? 'on' : ''} aria-pressed={st.modo !== 'competir'} onClick={() => set({ modo: undefined })}>Hábitos y racha</button>
+        <button type="button" className={st.modo === 'competir' ? 'on' : ''} aria-pressed={st.modo === 'competir'} onClick={() => set({ modo: 'competir' })}>Solo competir</button>
       </div>
-      <p className="d-hint left">{data.settings.modo === 'competir' ? 'Sin racha obligatoria ni camino del día: solo tus zonas y Amigos.' : 'Camino del día, objetivos y racha.'}</p>
-      <label className="d-field">Qué usas</label>
-      <div className="d-mods">{MODS.map(([k, l, icon]) => <button key={k} type="button" className={`d-mod ${mods[k] ? 'on' : ''}`} aria-pressed={mods[k]} onClick={() => set({ modules: { ...mods, [k]: !mods[k], ...(k === 'reading' && mods.reading ? { bible: false } : {}) } })}><DuoIcon name={icon} size={36} off={!mods[k]} /><span>{l}</span></button>)}</div>
-      {mods.food && <label className="d-field">Tu edad (opcional, solo para Comida)<input className="d-input num" type="number" inputMode="numeric" min={8} max={99} placeholder="Opcional" value={data.settings.sinEdad ? '' : data.settings.age} onChange={e => { const n = Number(e.target.value); if (n >= 8 && n <= 99) set({ age: n, sinEdad: undefined }) }} /></label>}
+      <p className="d-hint left">{st.modo === 'competir' ? 'Sin racha obligatoria ni camino del día: solo tus zonas y Amigos.' : 'Camino del día, objetivos y racha.'}</p>
     </div>
-
-    {mods.training && <div className="d-card">
-      <h2>Entreno</h2>
-      <label className="d-field">Hora límite para entrenar<input className="d-input" type="time" value={plan.deadline} onChange={e => e.target.value && setPlan({ deadline: e.target.value })} /></label>
-      <Toggle on={plan.lock} onClick={() => setPlan({ lock: !plan.lock })} title="Candado de redes" text="Si a esa hora no has entrenado, Instagram y TikTok no se abren hasta que lo hagas." />
-      <label className="d-field">Descanso entre rondas</label>
-      <div className="d-seg">{[0, 30, 60, 90, 120].map(n => <button key={n} type="button" className={plan.restSeconds === n ? 'on' : ''} onClick={() => setPlan({ restSeconds: n })}>{n ? `${n}s` : 'Sin'}</button>)}</div>
+    if (id === 'registras') return <div className="d-card">
+      <div className="d-mods">{MODS.map(([k, l, icon]) => <button key={k} type="button" className={`d-mod ${mods[k] ? 'on' : ''}`} aria-pressed={mods[k]} onClick={() => set({ modules: { ...mods, [k]: !mods[k], ...(k === 'reading' && mods.reading ? { bible: false } : {}) } })}><DuoIcon name={icon} size={36} off={!mods[k]} /><span>{l}</span></button>)}<button type="button" className={`d-mod ${st.sinAmigos ? '' : 'on'}`} aria-pressed={!st.sinAmigos} onClick={() => set({ sinAmigos: data.settings.sinAmigos ? undefined : true })}><DuoIcon name="amigos" size={36} off={!!st.sinAmigos} /><span>Amigos</span></button></div>
+    </div>
+    if (id === 'version') return <TarjetaVersion conCuenta={cloud} />
+    if (id === 'rutina') return <>
+      <div className="d-card">
+        <h2>Así está</h2>
+        {st.armado ? <dl className="d-aj-ahora">
+          <div><dt>Dónde</dt><dd>{LUGARES.find(l => l.id === st.armado?.lugar)?.label}</dd></div>
+          <div><dt>Días</dt><dd>{st.armado.dias} por semana</dd></div>
+          <div><dt>Tiempo</dt><dd>{st.armado.minutos} min</dd></div>
+          <div><dt>Nivel</dt><dd>{NIVELES.find(n => n.id === st.armado?.nivel)?.label}</dd></div>
+        </dl> : <p className="d-aj-dato">{diasRutina ? `La armaste tú: ${diasRutina} ${diasRutina === 1 ? 'día' : 'días'} a la semana.` : 'Todavía no tienes rutina.'}</p>}
+        <button type="button" className="d-btn green wide" onClick={() => setArmar(true)}>{st.armado || !diasRutina ? 'Que Bambú la rehaga' : 'Que Bambú me la arme'}</button>
+        {onIr && <button type="button" className="d-btn white wide" onClick={() => onIr('Entrenar')}>Cambiar ejercicios</button>}
+      </div>
+      <div className="d-card">
+        <h2>Descanso entre rondas</h2>
+        <div className="d-seg">{[0, 30, 60, 90, 120].map(n => <button key={n} type="button" className={plan.restSeconds === n ? 'on' : ''} onClick={() => setPlan({ restSeconds: n })}>{n ? `${n}s` : 'Sin'}</button>)}</div>
+      </div>
+    </>
+    if (id === 'deporte') return <div className="d-card">
       <label className="d-field">Tu otro deporte<select className="d-input" value={fijo?.id ?? ''} onChange={e => set({ deporteFijo: e.target.value ? { id: e.target.value, dias: fijo?.dias ?? [] } : undefined })}>
         <option value="">Ninguno</option>{DEPORTES.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
       </select></label>
       {fijo && <>
+        <label className="d-field">Qué días</label>
         <div className="d-chips">{DIAS.map(([d, l]) => <button key={d} type="button" className={fijo.dias.includes(d) ? 'on' : ''} aria-pressed={fijo.dias.includes(d)} onClick={() => set({ deporteFijo: { id: fijo.id, dias: fijo.dias.includes(d) ? fijo.dias.filter(x => x !== d) : [...fijo.dias, d].sort() } })}>{l}</button>)}</div>
         <p className="d-hint left">{fijo.dias.length ? 'Esos días tu rutina te pregunta si jugaste y se ajusta.' : 'Marca qué días lo practicas.'}</p>
       </>}
-      <Toggle on={!!data.settings.garmin} onClick={() => set({ garmin: data.settings.garmin ? undefined : true })} title="Reloj Garmin" text={data.settings.garmin ? (data.settings.widget?.llave ? 'Al terminar de correr, caminar o andar en bici, llega a Bambú.' : 'Para conectarlo, activa el widget abajo y pon su código en Bambú del reloj.') : 'Conecta tu reloj y lo que hagas con él llega a Bambú.'} />
-      <label className="d-field">Tus actividades del reloj</label>
-      <div className="d-seg">{([['preguntar', 'Preguntarme'], ['solas', 'Solas'], ['no', 'No']] as const).map(([v, l]) => <button key={v} type="button" className={modoGarmin(data) === v ? 'on' : ''} aria-pressed={modoGarmin(data) === v} onClick={() => set({ garminModo: v === 'preguntar' ? undefined : v })}>{l}</button>)}</div>
-      <p className="d-hint left">{modoGarmin(data) === 'preguntar' ? 'Te pregunto si es tuya antes de contarla.' : modoGarmin(data) === 'solas' ? 'Se registran solas al terminar.' : 'No registro tus actividades. Series, hábitos y gastos del reloj sí pasan.'}</p>
-      <label className="d-field">¿Quién ve tus actividades?</label>
-      <div className="d-seg">{([[true, 'Solo yo'], [false, 'Mis amigos']] as [boolean, string][]).map(([v, l]) => <button key={l} type="button" className={!!data.settings.actividadPrivada === v ? 'on' : ''} aria-pressed={!!data.settings.actividadPrivada === v} onClick={() => set({ actividadPrivada: v ? true : undefined })}>{l}</button>)}</div>
-      <p className="d-hint left">{data.settings.actividadPrivada ? 'Tus km no salen en la liga.' : 'Tus km de la semana cuentan en la liga con tus amigos.'}</p>
-    </div>}
-
-    <div className="d-card">
-      <h2>Despertar</h2>
-      <label className="d-field">Tu meta para despertar<input className="d-input" type="time" value={data.settings.reminders.wake} onChange={e => e.target.value && set({ reminders: { ...data.settings.reminders, wake: e.target.value } })} /></label>
-      <p className="d-hint left">La etiqueta de tu cama compara tu hora real con esta.</p>
     </div>
-
-    <div className="d-card">
-      <div className="d-card-head"><h2>Etiquetas NFC</h2><DuoIcon name="etiqueta" size={40} /></div>
+    if (id === 'garmin') return <div className="d-card">
+      <Toggle on={!!st.garmin} onClick={() => set({ garmin: st.garmin ? undefined : true })} title="Uso un reloj Garmin" text={st.garmin ? (st.widget?.llave ? 'Al terminar de correr, caminar o andar en bici, llega a Bambú.' : 'Para conectarlo, activa el Widget y pon su código en Bambú del reloj.') : 'Prende esto si tienes la app Bambú en tu reloj.'} />
+      {st.garmin && <>
+        <label className="d-field">Tus actividades del reloj</label>
+        <div className="d-seg">{([['preguntar', 'Preguntarme'], ['solas', 'Solas'], ['no', 'No']] as const).map(([v, l]) => <button key={v} type="button" className={modoG === v ? 'on' : ''} aria-pressed={modoG === v} onClick={() => set({ garminModo: v === 'preguntar' ? undefined : v })}>{l}</button>)}</div>
+        <p className="d-hint left">{modoG === 'preguntar' ? 'Te pregunto si es tuya antes de contarla.' : modoG === 'solas' ? 'Se registran solas al terminar.' : 'No registro tus actividades. Series, hábitos y gastos del reloj sí pasan.'}</p>
+        <label className="d-field">¿Quién ve tus actividades?</label>
+        <div className="d-seg">{([[true, 'Solo yo'], [false, 'Mis amigos']] as [boolean, string][]).map(([v, l]) => <button key={l} type="button" className={!!st.actividadPrivada === v ? 'on' : ''} aria-pressed={!!st.actividadPrivada === v} onClick={() => set({ actividadPrivada: v ? true : undefined })}>{l}</button>)}</div>
+        <p className="d-hint left">{st.actividadPrivada ? 'Tus km no salen en la liga.' : 'Tus km de la semana cuentan en la liga con tus amigos.'}</p>
+      </>}
+    </div>
+    if (id === 'redes') return <>
+      <div className="d-card">
+        <label className="d-field">Hora límite para entrenar<input className="d-input" type="time" value={plan.deadline} onChange={e => e.target.value && setPlan({ deadline: e.target.value })} /></label>
+        <Toggle on={plan.lock} onClick={() => setPlan({ lock: !plan.lock })} title="Cerrar redes si no entreno" text="Si a esa hora no has entrenado, Instagram y TikTok no se abren hasta que lo hagas." />
+      </div>
+      <CandadoSetup data={data} commit={commit} onMessage={onMessage} cloud={cloud} />
+    </>
+    if (id === 'comida') return <div className="d-card">
+      <label className="d-field">Tu edad<input className="d-input num" type="number" inputMode="numeric" min={8} max={99} placeholder="Opcional" value={st.sinEdad ? '' : st.age} onChange={e => { const n = Number(e.target.value); if (n >= 8 && n <= 99) set({ age: n, sinEdad: undefined }) }} /></label>
+    </div>
+    if (id === 'finanzas') return <div className="d-card">
+      <p className="d-aj-dato">{st.finanzasClave ? 'Se abre con tu contraseña y se cierra al salir.' : st.finanzasGoogle ? 'Se abre con tu cuenta de Google y se cierra al salir.' : 'Ahorita cualquiera con tu teléfono puede abrirla.'}</p>
+      {onIr && <button type="button" className="d-btn green wide" onClick={() => onIr('Finanzas')}>{st.finanzasClave || st.finanzasGoogle ? 'Ir a Finanzas' : 'Protegerla en Finanzas'}</button>}
+    </div>
+    if (id === 'lista') return <div className="d-card">
+      {habitos.length ? <ul className="d-aj-lista">{habitos.map(h => <li key={h}><DuoIcon name="check" size={22} />{h}</li>)}</ul> : <p className="d-aj-dato">Todavía no tienes hábitos.</p>}
+      {onIr && <button type="button" className="d-btn green wide" onClick={() => onIr('Hoy')}>Cambiarla en Hoy</button>}
+    </div>
+    if (id === 'despertar') return <div className="d-card">
+      <label className="d-field">Tu meta para despertar<input className="d-input" type="time" value={st.reminders.wake} onChange={e => e.target.value && set({ reminders: { ...st.reminders, wake: e.target.value } })} /></label>
+    </div>
+    if (id === 'amigos') return <div className="d-card">
+      <Toggle on={!st.sinAmigos} onClick={() => set({ sinAmigos: data.settings.sinAmigos ? undefined : true })} title="Amigos" text={st.sinAmigos ? 'Apagado: la pestaña Amigos está escondida.' : 'Prendido: ves la pestaña Amigos, retos y la liga.'} />
+    </div>
+    if (id === 'avisos') return <AvisosSetup data={data} commit={commit} onMessage={onMessage} cloud={cloud} />
+    if (id === 'widget') return <WidgetSetup data={data} commit={commit} onMessage={onMessage} cloud={cloud} />
+    if (id === 'nfc') return <div className="d-card">
       <ol className="d-steps-guide">
         <li><span><b>Compra etiquetas NTAG215</b> (las redondas de pegar). Una por lugar: cabecera de la cama, piso donde entrenas.</span></li>
         <li><span><b>Copia el enlace</b> de cada una aquí abajo. Lleva tu llave, así funciona aunque Safari no tenga sesión.</span></li>
@@ -158,7 +232,7 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
         {server ? <button type="button" className="d-btn blue small" disabled={!key} onClick={() => copy(t.action)}>Copiar</button>
           : <a className="d-btn white small" href={nfcPath(t.action)}>Probar</a>}
       </li>)}
-        {activeHabits(data.settings).filter(h => h.id !== 'cama' && !/cama/i.test(h.label)).map(h => <li key={h.id}>
+        {activeHabits(st).filter(h => h.id !== 'cama' && !/cama/i.test(h.label)).map(h => <li key={h.id}>
           <DuoIcon name="estrella" size={40} />
           <div><b>{h.label}</b><small>Un toque lo marca hecho.</small></div>
           {server ? <button type="button" className="d-btn blue small" disabled={!key} onClick={() => copy({ tag: 'habit', habit: h.id })}>Copiar</button>
@@ -167,44 +241,67 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
       </ul>
       {!server && mods.training && <a className="d-btn white wide" href="?nfc=pause&app=instagram">Probar candado</a>}
     </div>
-
-    {mods.training && <CandadoSetup data={data} commit={commit} onMessage={onMessage} cloud={cloud} />}
-    <AvisosSetup data={data} commit={commit} onMessage={onMessage} cloud={cloud} />
-    <WidgetSetup data={data} commit={commit} onMessage={onMessage} cloud={cloud} />
-    <LegalCard data={data} />
-
-    {local && extra > 0 && <div className="d-card d-am-invite">
-      <h2>Tus datos de antes</h2>
-      <p className="d-hint left">En este teléfono hay {resumenLocal(local).series} series, {resumenLocal(local).dias} días de hábitos y {resumenLocal(local).lecturas} lecturas de antes de tu cuenta. Súbelos para que cuenten en tu nivel y tus tablas.</p>
-      <button type="button" className="d-btn green wide" onClick={subirLocal}>Subir a mi cuenta</button>
-    </div>}
-
-    {cloud && !verified && <div className="d-card">
-      <h2>Confirma tu correo</h2>
-      <p className="d-hint left">{sent ? `Te mandamos un correo a ${email}. Toca el enlace y luego regresa aquí. Revisa también spam.` : 'Así puedes entrar también con Google sin perder tu contraseña.'}</p>
-      {sent
-        ? <button type="button" className="d-btn green wide" onClick={() => { revisarVerificacion().then(ok => { setVerified(ok); onMessage(ok ? 'Correo confirmado.' : 'Todavía no aparece confirmado. Toca el enlace del correo.') }).catch(e => onMessage(errorDeCuenta(e))) }}>Ya lo confirmé</button>
-        : <button type="button" className="d-btn blue wide" onClick={() => { mandarVerificacion().then(() => setSent(true)).catch(e => onMessage(errorDeCuenta(e))) }}>Mandar correo de confirmación</button>}
-    </div>}
-
-    <div className="d-card">
-      <button type="button" className="d-adv-head" onClick={() => setAdv(!adv)} aria-expanded={adv}><h2>Avanzado</h2><span>{adv ? '−' : '+'}</span></button>
-      {adv && <>
-        <p className="d-hint left">{cloud ? `Tus datos se guardan en tu cuenta${email ? ` (${email})` : ''} y en este teléfono.` : 'Tus datos viven solo en este teléfono. Si borras Safari se pierden: baja un respaldo de vez en cuando.'}</p>
+    if (id === 'legal') return <LegalCard data={data} />
+    return <>
+      {local && extra > 0 && <div className="d-card d-am-invite">
+        <h2>Tus datos de antes</h2>
+        <p className="d-hint left">En este teléfono hay {resumenLocal(local).series} series, {resumenLocal(local).dias} días de hábitos y {resumenLocal(local).lecturas} lecturas de antes de tu cuenta. Súbelos para que cuenten en tu nivel y tus tablas.</p>
+        <button type="button" className="d-btn green wide" onClick={subirLocal}>Subir a mi cuenta</button>
+      </div>}
+      {cloud && !verified && <div className="d-card">
+        <h2>Confirma tu correo</h2>
+        <p className="d-hint left">{sent ? `Te mandamos un correo a ${email}. Toca el enlace y luego regresa aquí. Revisa también spam.` : 'Así puedes entrar también con Google sin perder tu contraseña.'}</p>
+        {sent
+          ? <button type="button" className="d-btn green wide" onClick={() => { revisarVerificacion().then(ok => { setVerified(ok); onMessage(ok ? 'Correo confirmado.' : 'Todavía no aparece confirmado. Toca el enlace del correo.') }).catch(e => onMessage(errorDeCuenta(e))) }}>Ya lo confirmé</button>
+          : <button type="button" className="d-btn blue wide" onClick={() => { mandarVerificacion().then(() => setSent(true)).catch(e => onMessage(errorDeCuenta(e))) }}>Mandar correo de confirmación</button>}
+      </div>}
+      <div className="d-card">
+        <h2>Respaldo</h2>
         <div className="d-col">
           <button type="button" className="d-btn white wide" onClick={onExport}>Descargar respaldo</button>
           <label className="d-btn white wide">Restaurar respaldo<input type="file" accept="application/json" hidden onChange={e => onImport(e.target.files?.[0])} /></label>
           {cloud ? <button type="button" className="d-btn white wide" onClick={onSignOut}>Cerrar sesión</button>
             : <button type="button" className="d-btn green wide" onClick={() => { setLocalOnly(false); window.location.reload() }}>Crear cuenta o entrar</button>}
         </div>
-        <h3>{cloud ? 'Borrar mi cuenta' : 'Borrar todo y empezar de cero'}</h3>
+      </div>
+      <div className="d-card">
+        <h2>{cloud ? 'Borrar mi cuenta' : 'Borrar todo y empezar de cero'}</h2>
         <p className="d-hint left">Antes baja tu respaldo. Para confirmar escribe BORRAR{needPass ? ' y tu contraseña' : ''}.</p>
         {needPass && <input className="d-input" type="password" autoComplete="current-password" value={pass} onChange={e => setPass(e.target.value)} placeholder="Tu contraseña" aria-label="Tu contraseña" />}
         <div className="d-inline">
           <input className="d-input" value={confirm} onChange={e => setConfirm(e.target.value.toUpperCase())} placeholder="BORRAR" aria-label="Escribe BORRAR" />
           <button type="button" className="d-btn red" disabled={confirm !== 'BORRAR' || busy || (needPass && !pass)} onClick={() => void wipe()}>{busy ? 'Borrando' : 'Borrar'}</button>
         </div>
-      </>}
-    </div>
+      </div>
+    </>
+  }
+
+  if (actual) return <section className="d-page d-aj-sub">
+    <button type="button" className="d-back-link" onClick={() => abrir(null)}>‹ Ajustes</button>
+    <header className="d-aj-hero">
+      <span className="d-aj-ico grande"><DuoIcon name={actual.icon} size={46} /></span>
+      <h1 className="d-title">{actual.titulo}</h1>
+      <p>{actual.explica}</p>
+    </header>
+    {contenido(actual.id)}
+    {armar && <ArmarSheet data={data} reemplaza={plan.week.some(Boolean)} onClose={() => setArmar(false)} onUsar={(week, r) => { commit(d => conArmado(d, week, r)); setArmar(false); onMessage('Listo: tu rutina nueva ya está en Entrenar.') }} />}
+  </section>
+
+  return <section className="d-page dos-col d-aj">
+    <header className="d-aj-cabeza">
+      <h1 className="d-title">Ajustes</h1>
+      <p className="d-hint left">Toca una sección para ver cómo funciona y cambiarla.</p>
+    </header>
+    {GRUPOS.map(g => {
+      const filas = secciones.filter(x => x.grupo === g)
+      return filas.length ? <div className="d-card d-aj-grupo" key={g}>
+        <h2>{g}</h2>
+        <ul>{filas.map(x => <li key={x.id}><button type="button" onClick={() => abrir(x.id)}>
+          <span className="d-aj-ico"><DuoIcon name={x.icon} size={28} /></span>
+          <span className="d-aj-txt"><b>{x.titulo}</b><small>{x.valor}</small></span>
+          <i aria-hidden="true">›</i>
+        </button></li>)}</ul>
+      </div> : null
+    })}
   </section>
 }

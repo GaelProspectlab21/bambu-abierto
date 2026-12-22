@@ -1,4 +1,5 @@
 import { ajustar, ajusteDe } from './deportes'
+import { cargaDe, kgTexto } from './pesas'
 import { makeId, type AppData, type Routine, type RoutineItem, type RoutineKind, type TrainPlan, type TrainingSet } from './model'
 
 export const WEEK_DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
@@ -171,16 +172,33 @@ export function undoLast(data: AppData, day: string, name: string): AppData {
   return { ...data, sets, activeWorkout: sets.some(x => x.day === day) ? data.activeWorkout : null }
 }
 
-export type Bump = { item: RoutineItem; dayIndex: number; to: number; text: string }
+export type Bump = { item: RoutineItem; dayIndex: number; to: number; text: string; kg?: number; antes?: number }
 function valueOf(set: TrainingSet, kind: RoutineKind): number { return kind === 'seconds' ? set.seconds ?? 0 : set.reps ?? 0 }
+function completas(data: AppData, rt: Routine, item: RoutineItem, today: string, pide: (s: TrainingSet) => boolean): boolean {
+  const days = [...new Set(data.sets.filter(x => x.exercise === item.name && x.day < today && !GAME_NOTE.test(x.note ?? '') && (!item.quiet || x.day > item.quiet)).map(x => x.day))].sort().slice(-2)
+  if (days.length < 2) return false
+  const need = setsNeeded(rt, item)
+  return days.every(d => { const rows = setsOn(data, d, item.name); return rows.length >= need && rows.every(x => valueOf(x, item.kind) >= item.target && pide(x)) })
+}
 export function bumpFor(data: AppData, rt: Routine, item: RoutineItem, today: string): number | null {
   if (item.kind === 'free' || item.target <= 0) return null
-  const days = [...new Set(data.sets.filter(x => x.exercise === item.name && x.day < today && !GAME_NOTE.test(x.note ?? '') && (!item.quiet || x.day > item.quiet)).map(x => x.day))].sort().slice(-2)
-  if (days.length < 2) return null
-  const need = setsNeeded(rt, item)
-  const full = days.every(d => { const rows = setsOn(data, d, item.name); return rows.length >= need && rows.every(x => valueOf(x, item.kind) >= item.target) })
-  if (!full) return null
+  if (!completas(data, rt, item, today, () => true)) return null
   return item.kind === 'seconds' ? item.target + 5 : item.target + (item.target >= 20 ? 2 : 1)
+}
+export function kgDe(data: AppData, item: RoutineItem): number {
+  if (item.kg) return item.kg
+  // Una pasada, sin copiar ni ordenar: se llama por cada ejercicio de la semana y data.sets crece con el año.
+  let kg = 0, at = -Infinity
+  for (const x of data.sets) if (x.exercise === item.name && x.loadKg && x.at >= at) { at = x.at; kg = x.loadKg }
+  return kg
+}
+export function subeCarga(data: AppData, rt: Routine, item: RoutineItem, today: string): { to: number; kg?: number } | null {
+  const c = cargaDe(item.name)
+  if (!c || item.kind !== 'reps' || item.target <= 0) return null
+  const kg = kgDe(data, item)
+  if (!completas(data, rt, item, today, x => (x.loadKg ?? 0) >= kg)) return null
+  if (item.target < c.range[1]) return { to: item.target + 1 }
+  return kg > 0 ? { to: c.range[0], kg: Math.round((kg + c.sube) * 2) / 2 } : null
 }
 export function bumps(data: AppData, today: string): Bump[] {
   const plan = planOf(data)
@@ -188,16 +206,26 @@ export function bumps(data: AppData, today: string): Bump[] {
   const out: Bump[] = []
   plan.week.forEach((rt, dayIndex) => rt?.items.forEach(item => {
     if (seen.has(item.name)) return
-    const to = bumpFor(data, rt, item, today)
+    const carga = cargaDe(item.name) && item.kind === 'reps' ? subeCarga(data, rt, item, today) : undefined
+    const to = carga === undefined ? bumpFor(data, rt, item, today) : carga?.to ?? null
     if (to === null) return
     seen.add(item.name)
     const unit = item.kind === 'seconds' ? 's' : ''
-    out.push({ item, dayIndex, to, text: `${item.name}: ${item.target}${unit} a ${to}${unit}` })
+    const kg = carga?.kg
+    out.push({ item, dayIndex, to, ...(kg ? { kg, antes: kgDe(data, item) } : {}), text: kg ? `${item.name}: sube a ${kgTexto(kg)} y vuelve a ${to} reps` : `${item.name}: ${item.target}${unit} a ${to}${unit}` })
   }))
   return out
 }
-export function applyBump(plan: TrainPlan, name: string, to: number): TrainPlan {
-  return { ...plan, week: plan.week.map(rt => rt ? { ...rt, items: rt.items.map(i => i.name === name ? { ...i, target: to, quiet: undefined } : i) } : rt) }
+export function applyBump(plan: TrainPlan, name: string, to: number, kg?: number): TrainPlan {
+  return { ...plan, week: plan.week.map(rt => rt ? { ...rt, items: rt.items.map(i => i.name === name ? { ...i, target: to, quiet: undefined, ...(kg ? { kg } : {}) } : i) } : rt) }
+}
+export function ponerKg(plan: TrainPlan, name: string, kg: number): TrainPlan {
+  return { ...plan, week: plan.week.map(rt => rt ? { ...rt, items: rt.items.map(i => i.name === name ? { ...i, kg: kg > 0 ? kg : undefined } : i) } : rt) }
+}
+export function conKg(antes: AppData, despues: AppData, name: string, kg: number): AppData {
+  if (!(kg > 0)) return despues
+  const ids = new Set(antes.sets.map(x => x.id))
+  return { ...despues, sets: despues.sets.map(x => !ids.has(x.id) && x.exercise === name ? { ...x, loadKg: kg } : x) }
 }
 export function quietBump(plan: TrainPlan, name: string, day: string): TrainPlan {
   return { ...plan, week: plan.week.map(rt => rt ? { ...rt, items: rt.items.map(i => i.name === name ? { ...i, quiet: day } : i) } : rt) }
