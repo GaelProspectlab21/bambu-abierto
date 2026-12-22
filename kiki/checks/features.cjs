@@ -3530,6 +3530,9 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
     assert.deepEqual([hecho.profile, hecho.settings.train.deadline, hecho.settings.train.lock, hecho.settings.deporteFijo.id], [{ name: 'Ana', onboardingComplete: true }, '18:30', true, 'futbol'], 'la hora para entrenar y el candado salen del inicio')
     assert.equal(I.aplicarInicio(normalizeData({ ...EMPTY_DATA }), { ...r, competir: true }, '2026-12-21').settings.train.lock, false, 'en competir no hay candado')
     assert.equal(I.aplicarInicio(normalizeData({ ...EMPTY_DATA }), { ...r, entreno: undefined }, '2026-12-21').settings.train.deadline, '19:00')
+    const edadDe = x => { const s = normalizeData(I.aplicarInicio(normalizeData({ ...EMPTY_DATA }), x, '2026-12-21')).settings; return [s.sinEdad, s.age] }
+    assert.equal(edadDe(r)[0], true, 'si no pusiste tu edad, no se te inventa una')
+    assert.deepEqual(edadDe({ ...r, age: 30 }), [undefined, 30], 'la edad que sí pusiste se guarda')
     const conRedes = normalizeData(I.aplicarInicio(normalizeData({ ...EMPTY_DATA }), { ...r, minLibres: 30, sinAmigos: true }, '2026-12-21')).settings
     assert.deepEqual([conRedes.minLibres, conRedes.sinAmigos], [30, true], 'el tiempo libre y Amigos para después salen del inicio')
     const sinRedes = normalizeData(I.aplicarInicio(normalizeData({ ...EMPTY_DATA }), r, '2026-12-21')).settings
