@@ -1458,3 +1458,83 @@ small > .sello { margin-left: 6px; }
 :root .d-shell .d-unit2 .d-step2.now .d-node2 { animation: barro-respira 2.8s ease-in-out infinite; }
 :root .d-shell .d-unit2 .d-step2.now .d-node2:active { animation: none; }
 @media (prefers-reduced-motion: reduce) { :root .d-shell .d-unit2 .d-step2.now .d-node2 { animation: none; } }
+
+/* ==========================================================================
+   9. TU CAÑA (22-dic-2026): la esfera de Hoy, el elemento que roba la vista (como la piedra de Opal).
+   Cueva oscura, roca de base, esfera de vidrio con nebulosa que gira y tu caña adentro. Se enciende con
+   --pd-luz (0.25 a 1, sale de tu día) y se pone dorada al 80%. Solo tokens, sin colores sueltos.
+   ========================================================================== */
+.pd { --pd-a: var(--d-green); --pd-b: var(--d-t2); --pd-c: var(--d-purple); --pd-orbe: min(54vw, 210px);
+  position: relative; margin: 4px 0 14px; }
+.pd-dorada { --pd-a: var(--d-gold); --pd-b: var(--d-orange); --pd-c: var(--d-green); }
+.pd-dormida { --pd-a: var(--d-t3); --pd-b: var(--d-t2); --pd-c: var(--d-purple); }
+.pd-stage { position: relative; display: grid; place-items: center; width: 100%; height: calc(var(--pd-orbe) + 112px); align-items: start;
+  padding: 14px 0 0; border: 0; border-radius: 28px; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  background:
+    radial-gradient(60% 45% at 50% 34%, color-mix(in srgb, var(--pd-a) calc(var(--pd-luz) * 18%), transparent), transparent 70%),
+    radial-gradient(120% 80% at 50% 0%, var(--d-surface-hi), var(--d-page) 75%);
+  box-shadow: inset 0 1px 0 var(--d-white-60), 0 18px 40px var(--d-shade); }
+.pd-rocas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pd-roca { fill: color-mix(in srgb, var(--d-bg) 70%, var(--d-page)); }
+.pd-roca.far { fill: color-mix(in srgb, var(--d-surface-hi) 55%, var(--d-page)); opacity: .9; }
+.pd-bruma { position: absolute; inset: auto 0 0; height: 42%;
+  background: linear-gradient(to top, color-mix(in srgb, var(--pd-b) calc(var(--pd-luz) * 14%), var(--d-page)), transparent); }
+.pd-halo { position: absolute; width: calc(var(--pd-orbe) * 1.5); aspect-ratio: 1; top: 50%; left: 50%; translate: -50% 0; top: calc(14px - var(--pd-orbe) * .25);
+  border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--pd-a) calc(var(--pd-luz) * 45%), transparent) 0%, transparent 62%);
+  filter: blur(8px); animation: pd-latido 5s ease-in-out infinite; }
+.pd-orbe { position: relative; z-index: 2; width: var(--pd-orbe); aspect-ratio: 1; border-radius: 50%; overflow: hidden; isolation: isolate;
+  background: radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--pd-a) calc(var(--pd-luz) * 22%), var(--d-page)) 0%, var(--d-page) 68%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--d-white) 18%, transparent), 0 0 calc(30px + var(--pd-luz) * 40px) color-mix(in srgb, var(--pd-a) calc(var(--pd-luz) * 70%), transparent),
+    inset 0 -18px 40px color-mix(in srgb, var(--pd-b) 45%, transparent), inset 0 10px 30px color-mix(in srgb, var(--d-white) 10%, transparent);
+  animation: pd-flota 6s ease-in-out infinite; }
+.pd-nebula { position: absolute; inset: -20%; filter: blur(22px) saturate(1.5); opacity: calc(.18 + var(--pd-luz) * .42); animation: pd-gira 22s linear infinite; }
+.pd-nebula i { position: absolute; width: 46%; aspect-ratio: 1; border-radius: 50%; mix-blend-mode: screen; }
+.pd-nebula i:nth-child(1) { left: 6%; top: 18%; background: var(--pd-a); }
+.pd-nebula i:nth-child(2) { right: 4%; top: 30%; background: var(--pd-c); }
+.pd-nebula i:nth-child(3) { left: 24%; bottom: 2%; background: var(--pd-b); }
+.pd-polvo { position: absolute; inset: 0; z-index: 1; }
+.pd-polvo i { position: absolute; left: var(--x); top: var(--y); width: calc(var(--s) * 3px); aspect-ratio: 1; border-radius: 50%;
+  background: var(--d-white); box-shadow: 0 0 6px var(--d-white); animation: pd-titila var(--d) ease-in-out infinite; }
+.pd-cana { position: absolute; z-index: 2; inset: 8% 18% 0; width: 64%; height: 92%; overflow: visible;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--pd-a) 70%, transparent)); }
+.pd-tramo { fill: var(--d-cane); }
+.pd-nudo { fill: var(--d-leaf-2); }
+.pd-hoja { fill: var(--d-leaf); transform-box: fill-box; transform-origin: 0 50%; animation: pd-hoja 4s ease-in-out infinite; animation-delay: calc(var(--i) * -.7s); }
+.pd-brote { fill: var(--d-green-ink); filter: drop-shadow(0 0 6px var(--d-green-ink)); }
+.pd-dorada .pd-tramo { fill: var(--d-gold); }
+.pd-dorada .pd-nudo, .pd-dorada .pd-brote { fill: var(--sol-100); }
+.pd-dormida .pd-cana { filter: saturate(.55) brightness(.8); }
+.pd-vidrio { position: absolute; inset: 0; z-index: 3; border-radius: 50%; pointer-events: none;
+  background:
+    radial-gradient(24% 14% at 34% 16%, color-mix(in srgb, var(--d-white) 42%, transparent), transparent 70%),
+    radial-gradient(70% 70% at 50% 50%, transparent 62%, color-mix(in srgb, var(--d-white) 14%, transparent) 72%, transparent 76%),
+    conic-gradient(from 200deg, transparent, color-mix(in srgb, var(--pd-c) 30%, transparent), transparent 30%, color-mix(in srgb, var(--pd-a) 25%, transparent), transparent 60%); }
+.pd-luces { position: absolute; z-index: 3; top: calc(14px - var(--pd-orbe) * .14); left: 50%; width: calc(var(--pd-orbe) * 1.28); aspect-ratio: 1; translate: -50% 0; animation: pd-gira 18s linear infinite; pointer-events: none; }
+.pd-luces i { position: absolute; top: 50%; left: 50%; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--d-gold);
+  box-shadow: 0 0 10px var(--d-gold), 0 0 2px var(--d-white); rotate: calc(360deg / var(--n) * var(--k)); translate: calc(var(--pd-orbe) * .64) 0; }
+.pd-base { position: absolute; z-index: 1; top: calc(14px + var(--pd-orbe) * .9); left: 50%; width: calc(var(--pd-orbe) * .66); height: 30px; translate: -50% 0;
+  border-radius: 50% 50% 14px 14px / 40% 40% 14px 14px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--d-silver) 30%, var(--d-surface-hi)), var(--d-bg) 70%);
+  box-shadow: inset 0 3px 0 color-mix(in srgb, var(--d-white) 14%, transparent), 0 -6px 24px color-mix(in srgb, var(--pd-a) calc(var(--pd-luz) * 50%), transparent); }
+.pd-orbe.pulso { animation: pd-pulso .7s var(--ease-pop, ease) both, pd-flota 6s 0.7s ease-in-out infinite; }
+.pd-datos { position: absolute; z-index: 4; left: 8px; right: 8px; bottom: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; text-align: center; }
+.pd-datos button { display: grid; gap: 2px; min-width: 0; padding: 4px 2px; border: 0; background: none; color: var(--d-ink); cursor: pointer; }
+.pd-datos small { color: var(--d-dim); font: 800 11px/1.2 var(--nunito, inherit); letter-spacing: .12em; text-transform: uppercase; }
+.pd-datos b { font: 600 26px/1.1 var(--display); white-space: nowrap; font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+.pd-datos em { font-style: normal; font-size: 15px; color: var(--d-dim); }
+.pd-up { margin-left: 4px; font-size: 13px; color: var(--d-green-ink); vertical-align: middle; }
+.pd-frase { margin: 0 0 12px; font: 600 22px/1.25 var(--display); color: var(--d-ink); }
+.pd-reglas { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.pd-reglas li { display: grid; gap: 2px; margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--d-surface); }
+.pd-reglas b { color: var(--d-ink); }
+.pd-reglas span, .pd-falta { color: var(--d-dim); overflow-wrap: break-word; }
+.pd-falta { margin: 12px 0 0; }
+@keyframes pd-gira { to { rotate: 360deg; } }
+@keyframes pd-flota { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+@keyframes pd-latido { 0%, 100% { opacity: .75; scale: 1; } 50% { opacity: 1; scale: 1.06; } }
+@keyframes pd-titila { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+@keyframes pd-hoja { 0%, 100% { rotate: 0deg; } 50% { rotate: -8deg; } }
+@keyframes pd-pulso { 0% { scale: 1; } 35% { scale: 1.09; filter: brightness(1.5); } 100% { scale: 1; filter: none; } }
+@media (prefers-reduced-motion: reduce) { .pd-halo, .pd-orbe, .pd-nebula, .pd-polvo i, .pd-hoja, .pd-luces, .pd-orbe.pulso { animation: none; } }
+@media (min-width: 1200px) { .pd { --pd-orbe: 230px; } }
+@media (max-width: 360px) { .pd-datos b { font-size: 22px; } .pd-datos em { font-size: 13px; } }

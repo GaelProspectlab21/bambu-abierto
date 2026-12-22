@@ -28,6 +28,7 @@ import { AnillosDia, AnillosLeyenda } from './Anillos'
 import { ofrecerOro, oroDe, type Ring } from './lib/oro'
 import { OroInvite, OroSheet } from './Oro'
 import { BroteHabito } from './BroteHabito'
+import { Piedra } from './Piedra'
 import { BroteGlobo, BroteToca, useBroteHoy } from './BroteHoy'
 import { NotaPlegable, TareaDetalle } from './TareaDetalle'
 import { openStretch, planEstiramiento, stretchedOn, stretchSlot, totalSeconds, type StretchWhen } from './lib/stretch'
@@ -253,6 +254,7 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
           <span>{kind === 'future' ? (rt ? rt.title : 'Día de descanso') : `${done} de ${nodes.length} hechos`}</span></div>
         <DuoIcon name={kind === 'future' ? 'candado' : kind === 'past' && done === nodes.length && nodes.length ? 'check' : 'casa'} size={36} />
       </header>}
+      {kind === 'today' && <Piedra data={data} today={today} hechos={hechosHoy} total={todayNodes.length} />}
       {kind === 'today' && ofrecerOro(data, today, anillos) && <OroInvite ring={ofrecerOro(data, today, anillos)!} onOpen={() => setOro(ofrecerOro(data, today, anillos))} />}
       {/* 6-dic: lo que dice Brote ya no va apretado bajo el paso: es un globo a lo ancho que sale de él. */}
       {nodes.flatMap((n, i) => {
