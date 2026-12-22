@@ -4,7 +4,7 @@ import { dateKey, type AppData } from './lib/model'
 import type { Dir } from './lib/perfil'
 import { borrarReto, crearReto, cuenta, cuentaActiva, leerReto, marcarReto, misRetos } from './lib/nube'
 import { MAX_PERSONAS, SEG_REPS, TIPOS, TOPE_AGUANTE, aVencer, estadoReto, lugarDe, lugares, nombreTipo, valorTexto, visibles, type Reto, type TipoReto } from './lib/retos'
-import { conCamara } from './lib/minutos'
+import { conReto } from './lib/minutos'
 import { CAMARA } from './lib/conteo'
 import { norm } from './lib/libre'
 import { CamaraValor } from './Candado'
@@ -88,7 +88,7 @@ export function RetosCard({ uid, amigos, dirOf, commit, onMessage }: { uid: stri
     const c = cam
     setCam(null)
     if (!c) return
-    if (valor > 0) { const day = dateKey(); commit(d => conCamara(d, day, c.ej, kindDe(c.tipo), valor)) }
+    if (valor > 0) { const day = dateKey(); commit(d => conReto(d, day, c.ej, kindDe(c.tipo), valor)) }
     void enviar({ ...c, valor })
   }
   function abrirNuevo(r?: Reto) {
@@ -156,7 +156,7 @@ export function RetosCard({ uid, amigos, dirOf, commit, onMessage }: { uid: stri
       <ol className="d-reto-lugares">{lugares(ver).map(x => <li key={x.uid} className={x.uid === uid ? 'yo' : ''}><span className="d-reto-lugar">{lugarTexto(x.lugar)}</span><Avatar n={dirOf(x.uid)?.avatar ?? 0} size={34} /><b>{nombre(x.uid)}</b><em>{valorTexto(ver, x.valor)}</em></li>)}</ol>
       {ver.participantes.filter(p => !(p in ver.marcas)).map(p => <p key={p} className="d-hint left">{nombre(p)}: {estadoReto(ver, uid) === 'terminado' ? 'no participó' : 'todavía no'}</p>)}
     </Sheet>}
-    {cam && <CamaraValor ej={cam.ej} kind={kindDe(cam.tipo)} limite={cam.tipo === 'reps' ? SEG_REPS : cam.tipo === 'aguante' ? TOPE_AGUANTE : undefined} hastaFallar={cam.tipo === 'aguante'} onCerrar={() => setCam(null)} onValor={alTerminar} />}
+    {cam && <CamaraValor ej={cam.ej} kind={kindDe(cam.tipo)} limite={cam.tipo === 'reps' ? SEG_REPS : cam.tipo === 'aguante' ? TOPE_AGUANTE : undefined} hastaFallar={cam.tipo === 'aguante'} sinMinutos onCerrar={() => setCam(null)} onValor={alTerminar} />}
   </div>
 }
 

@@ -276,7 +276,7 @@ export function CandadoSetup({ data, commit, onMessage, cloud }: { data: AppData
     <div className="d-field">Minutos libres cada día
       <div className="d-chips">{LIBRES_OPCIONES.map(m => <button key={m} type="button" className={libres === m ? 'on' : ''} aria-pressed={libres === m} onClick={() => setLibres(m)}>{textoLibres(m)}</button>)}</div>
     </div>
-    <p className="d-hint left">{libres ? `Cada día te doy ${textoLibres(libres)} gratis` : 'No te doy minutos gratis'}; lo demás lo ganas con cualquier ejercicio que cuente la cámara.</p>
+    <p className="d-hint left">{libres ? `Cada día te doy ${textoLibres(libres)} gratis` : 'No te doy minutos gratis'}; lo demás lo ganas con la cámara, aquí o en Libre. Tu rutina y los retos no dan minutos.</p>
     <button type="button" role="switch" aria-checked={!data.settings.sinUsoImportante} className={`d-switch ${data.settings.sinUsoImportante ? '' : 'on'}`} onClick={() => { haptic(6); commit(d => ({ ...d, settings: { ...d.settings, sinUsoImportante: d.settings.sinUsoImportante ? undefined : true } })) }}>
       <span><strong>{EMERGENCIA_MIN} min para uso importante</strong><small>Para contestar un mensaje o publicar sin gastar tus minutos.</small></span><i aria-hidden="true" />
     </button>

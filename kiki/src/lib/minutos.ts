@@ -181,3 +181,7 @@ export function conCamara(data: AppData, day: string, exercise: string, kind: 'r
   const last = n.sets[n.sets.length - 1]
   return { ...n, sets: [...n.sets.slice(0, -1), { ...last, note: redes ? REDES_NOTE : rutina ? RUTINA_CAM_SET : CAMARA_NOTE }] }
 }
+
+export function conReto(data: AppData, day: string, exercise: string, kind: 'reps' | 'seconds', valor: number, now = Date.now()): AppData {
+  return conCamara(data, day, exercise, kind, valor, now, false, true)
+}

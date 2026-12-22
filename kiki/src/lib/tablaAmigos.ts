@@ -35,6 +35,16 @@ export async function semanaDeAmigos(): Promise<Publicado[]> {
   })
 }
 
+let cache: { uid: string; at: number; lista: Publicado[] } | null = null
+export async function ligaReloj(data: AppData, uid: string): Promise<{ apodo: string; puntos: number; hoy: number; yo: boolean; racha: number }[]> {
+  if (cache?.uid !== uid || Date.now() - cache.at > 5 * 60000) {
+    try { cache = { uid, at: Date.now(), lista: await semanaDeAmigos() } } catch { if (cache?.uid !== uid) return [] }
+  }
+  const lista = cache?.lista ?? [], mio = lista.find(p => p.uid === uid)
+  if (!mio) return []
+  return armarLiga(lista, data, uid, { apodo: mio.apodo, avatar: mio.avatar }).filas.map(f => ({ apodo: f.apodo, puntos: f.puntos, hoy: f.hoy, yo: f.uid === uid, racha: lista.find(p => p.uid === f.uid)?.racha ?? 0 }))
+}
+
 export type Liga = { filas: (Fila & { hoy: number; medido: Publicado['medido'] })[]; frase: string }
 export function armarLiga(lista: Publicado[], data: AppData, uid: string, yo: { apodo: string; avatar: number }): Liga {
   const d = comun(data), s = miSemana(d), hoy = dateKey()

@@ -7,6 +7,7 @@ import type { Routine } from './model'
 import { saldo } from './minutos'
 import type { EstadoAvisos, EstadoWidget } from './nube'
 import { esCompetir } from './modo'
+import { books, readingStats } from './lectura'
 
 export function estadoWidget(data: AppData, today: string, retos = 0): EstadoWidget {
   const rt = routineFor(data, today)
@@ -191,11 +192,34 @@ function filasRt(data: AppData, today: string, rt: Routine | null): string {
   const filas = rt ? [`${limpio(rt.title, 30)}|${rt.rounds}|${planOf(data).restSeconds || data.settings.restSeconds || 60}`, ...rt.items.slice(0, 24).map(i => [limpio(i.name, 40), i.kind, i.target, roundsOf(rt, i), i.when === 'before' ? 'b' : i.when === 'after' ? 'a' : 'c', i.sides ? 1 : 0, doneCount(data, today, i)].join('|'))] : []
   return filas.join('\n').slice(0, 1800)
 }
-export function relojWidget(data: AppData, today: string): { rt: string; hab: string; cu: string; r15: string; r30: string } {
+const LIBRO_RELOJ = /^[^~|\n]{1,50}$/
+const campo = (t: string, n: number) => limpio(t.replace(/~/g, ' ').replace(/^@+/, ''), n)
+export type AmigoReloj = { apodo: string; puntos: number; hoy: number; yo: boolean; racha: number }
+function lecturaReloj(data: AppData, today: string): { resumen: string[]; libros: string[] } {
+  if (!modulesOf(data.settings).reading) return { resumen: [], libros: [] }
+  const s = readingStats(data, today)
+  return {
+    resumen: [`@l~${s.todayMinutes}~${s.weekMinutes}~${s.streak}`],
+    libros: books(data).filter(b => b.status === 'reading' && LIBRO_RELOJ.test(b.id)).slice(0, 4).map(b => `@b~${b.id}~${campo(b.title, 40)}~${b.currentPage ?? 0}~${b.totalPages ?? 0}`),
+  }
+}
+export function amigosReloj(filas: AmigoReloj[]): AmigoReloj[] {
+  if (filas.length < 2) return []
+  const lugar = filas.findIndex(f => f.yo)
+  if (lugar < 8) return filas.slice(0, 8)
+  return [...filas.slice(0, 6), filas[lugar - 1], filas[lugar]]
+}
+const PESO_RELOJ = 7400
+const peso = (x: unknown) => new TextEncoder().encode(JSON.stringify(x)).length
+export function relojWidget(data: AppData, today: string, amigos: AmigoReloj[] = []): { rt: string; hab: string; cu: string; r15: string; r30: string } {
   const rt = routineFor(data, today)
   const corta = (m: 15 | 30) => !rt || !recortable(rt) ? null : (data.settings.cortas?.[today]?.m === m ? cortaDe(data, today, rt) : null) ?? recortar(rt, m)
   const hechos = new Set(data.habits[today] ?? [])
   const hab = data.settings.habits.filter(h => !h.archived && !h.auto).slice(0, 12).map(h => `${limpio(h.id, 30)}|${limpio(h.label, 30)}|${hechos.has(h.id) ? 1 : 0}`)
   const cu = modulesOf(data.settings).money ? data.cuentas.filter(c => !c.archivada).sort((a, b) => a.orden - b.orden).slice(0, 6).map(c => `${limpio(c.id, 40)}|${limpio(c.nombre, 24)}`) : []
-  return { rt: filasRt(data, today, rt), hab: hab.join('\n').slice(0, 900), cu: cu.join('\n').slice(0, 500), r15: filasRt(data, today, corta(15)), r30: filasRt(data, today, corta(30)) }
+  const base = { rt: filasRt(data, today, rt), hab: hab.join('\n').slice(0, 900), cu: cu.join('\n').slice(0, 500), r15: filasRt(data, today, corta(15)), r30: filasRt(data, today, corta(30)) }
+  const { resumen, libros } = lecturaReloj(data, today)
+  const tabla = amigosReloj(amigos).map(a => `@f~${campo(a.apodo, 16)}~${a.puntos}~${a.hoy}~${a.yo ? 1 : 0}~${a.racha}`)
+  const con = (extra: string[]) => ({ ...base, cu: [base.cu, ...extra].filter(Boolean).join('\n') })
+  return [[...resumen, ...libros, ...tabla], [...resumen, ...libros], resumen].map(con).find(x => peso(x) <= PESO_RELOJ) ?? base
 }

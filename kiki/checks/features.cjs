@@ -1952,7 +1952,7 @@ ok('cámara: medidor de profundidad, media repetición vale cero, ritmo y cuerpo
   const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'x', onboardingComplete: true }, settings: { minLibres: 0 } })
   const record = mi.conCamara(base, day, 'Lagartijas', 'reps', 40, 500)
   assert.equal(record.sets.at(-1).note, 'camara')
-  assert.equal(mi.ganados(record, day), 20, 'cualquier ejercicio con cámara da minutos (rutina, Libre, retos)')
+  assert.equal(mi.ganados(record, day), 20, 'cualquier ejercicio con cámara da minutos en Libre')
   assert.equal(moduleOf('libre').records(record, undefined, true).get('Lagartijas').best, 40)
   let d = mi.conCamara(base, day, 'Lagartijas', 'reps', 11, 1000, true)
   assert.equal(d.sets.at(-1).note, 'redes'); assert.equal(d.sets.at(-1).reps, 11)
@@ -2285,7 +2285,7 @@ async function versionChecks() {
   const w = W.relojWidget(d, dia)
   assert.equal(w.rt, 'Empuje|2|75\nLagartijas|reps|10|2|c|0|0\nPlancha|seconds|30|1|a|0|0')
   assert.ok(w.hab.includes('english|Inglés|0') && !w.hab.includes('pushups'), 'hábitos manuales, sin los automáticos')
-  assert.equal(w.cu, 'c1|Efectivo\nc2|Débito')
+  assert.equal(w.cu, 'c1|Efectivo\nc2|Débito\n@l~0~0~0')
   const at = 1796700000
   const regs = [
     { name: 'n1', id: `${at}001`, tipo: 'serie', cantidad: 12, nota: 'Lagartijas', extra: 'reps', dia, hora: '07:10' },
@@ -2312,6 +2312,52 @@ async function versionChecks() {
   const sinCuentas = Rl.aplicarReloj({ ...d, cuentas: [] }, [regs[4]])
   assert.equal(sinCuentas.movimientos.length, 0, 'sin cuentas no se inventa una')
   ok('Bambú en el reloj: el widget manda rutina, hábitos y cuentas; lo del reloj (series, hábitos, gastos) entra una sola vez')
+}
+{
+  const W = moduleOf('widget'), Rl = moduleOf('reloj')
+  const dia = '2026-12-09', at = 1796900000
+  const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, modules: { reading: true, bible: true, training: true, focus: true, food: true, money: true } }, cuentas: [{ id: 'c1', nombre: 'Efectivo', tipo: 'efectivo', inicial: 0, orden: 0, at: 0 }],
+    works: [{ id: 'work:a', title: 'Hábitos ~ató|micos', status: 'reading', currentPage: 84, totalPages: 320 }, { id: 'work:b', title: 'Terminado', status: 'done' }, { id: 'work:c', title: 'En pausa', status: 'paused' }],
+    reading: [{ id: 'r1', day: dia, minutes: 12, note: '', workId: 'work:a' }, { id: 'r2', day: '2026-12-08', minutes: 20, note: '', workId: 'work:a' }] })
+  const amigos = [['Leo', 21, 4, false, 9], ['Ki~ki', 18, 3, true, 12], ['@Vale', 14, 0, false, 5]].map(([apodo, puntos, hoy, yo, racha]) => ({ apodo, puntos, hoy, yo, racha }))
+  const filas = W.relojWidget(base, dia, amigos).cu.split('\n')
+  assert.deepEqual(filas, ['c1|Efectivo', '@l~12~32~2', '@b~work:a~Hábitos  ató micos~84~320', '@f~Leo~21~4~0~9', '@f~Ki ki~18~3~1~12', '@f~Vale~14~0~0~5'])
+  assert.ok(filas.slice(1).every(f => !f.includes('|')), 'un reloj viejo no los confunde con cuentas')
+  const sin = { ...base, settings: { ...base.settings, modules: { ...base.settings.modules, reading: false } } }
+  assert.ok(!/@l|@b/.test(W.relojWidget(sin, dia).cu), 'con Lectura apagada no viaja nada de libros')
+  const muchos = Array.from({ length: 12 }, (_, i) => ({ apodo: `A${i}`, puntos: 40 - i, hoy: 0, yo: i === 10, racha: 0 }))
+  const corte = W.amigosReloj(muchos)
+  assert.equal(corte.length, 8)
+  assert.ok(corte.some(a => a.yo) && corte.at(-2).apodo === 'A9', 'si vas abajo, sales tú y a quien tienes arriba')
+  assert.deepEqual(W.amigosReloj([muchos[10]]), [], 'sin amigos no hay tabla')
+  const medir = x => new TextEncoder().encode(JSON.stringify(x)).length
+  const conRutina = largo => { const gorda = { title: 'Fuerza', rounds: 3, items: Array.from({ length: 24 }, (_, i) => ({ id: `i${i}`, name: '\u0001'.repeat(largo), kind: 'reps', target: 10 })) }; return normalizeData({ ...base, settings: { ...base.settings, train: { deadline: '19:00', lock: false, restSeconds: 60, week: Array(7).fill(gorda) }, habits: Array.from({ length: 12 }, (_, i) => ({ id: `h${i}`, label: '漢'.repeat(30), mark: 'H' })) }, cuentas: Array.from({ length: 6 }, (_, i) => ({ id: `c${i}`, nombre: '漢'.repeat(24), tipo: 'efectivo', inicial: 0, orden: i, at: 0 })), works: Array.from({ length: 6 }, (_, i) => ({ id: `work:${i}`, title: '漢'.repeat(60), status: 'reading', currentPage: 1, totalPages: 9 })) }) }
+  const largos = Array.from({ length: 8 }, (_, i) => ({ apodo: '漢'.repeat(24), puntos: 42, hoy: 6, yo: i === 0, racha: 999 }))
+  let recortes = 0
+  for (let largo = 1; largo <= 40; largo++) {
+    const x = W.relojWidget(conRutina(largo), dia, largos), sinNuevo = { ...x, cu: x.cu.split('\n').filter(l => !l.startsWith('@')).join('\n') }
+    if (medir(x) > 7400) assert.deepEqual(x, sinNuevo, 'si no cabe, no se agrega nada')
+    if (!x.cu.includes('@f')) recortes++
+  }
+  assert.ok(recortes > 0 && recortes < 40, 'los amigos salen cuando caben y se quitan cuando no')
+
+  const reg = (n, cantidad, extra, dd = dia) => ({ name: `l${n}`, id: `${at}00${n}`, tipo: 'deporte', cantidad, nota: 'lectura', extra, dia: dd, hora: '21:00' })
+  const d1 = Rl.aplicarReloj(base, [reg(1, 754, 'work:a~96')])
+  assert.deepEqual(d1.reading.at(-1), { id: `reloj-${at}001`, day: dia, minutes: 13, seconds: 754, note: '', captureMode: 'timer', source: 'bambu', workId: 'work:a', pageTo: 96 })
+  assert.equal(d1.works.find(w => w.id === 'work:a').currentPage, 96, 'la página avanza')
+  assert.equal(d1.activities.length, 0, 'leer no se vuelve deporte')
+  assert.equal(Rl.pendientesReloj(d1).length, 0, 'ni pregunta si es tuya')
+  assert.equal(Rl.aplicarReloj(d1, [reg(1, 754, 'work:a~96')]), d1, 'la misma lectura dos veces no se duplica')
+  assert.deepEqual(normalizeData(JSON.parse(JSON.stringify(d1))).reading.at(-1), d1.reading.at(-1), 'se guarda igual')
+  assert.equal(Rl.aplicarReloj(base, [reg(2, 600, 'work:a~50')]).works.find(w => w.id === 'work:a').currentPage, 84, 'nunca regresa la página')
+  assert.equal(Rl.aplicarReloj(base, [reg(3, 600, 'work:a~900')]).works.find(w => w.id === 'work:a').currentPage, 320, 'ni pasa del total')
+  const borrado = Rl.aplicarReloj(base, [reg(4, 600, 'work:zz~50')]).reading.at(-1)
+  assert.ok(!('workId' in borrado) && !('pageTo' in borrado) && borrado.minutes === 10, 'libro borrado: queda el tiempo')
+  assert.equal(Rl.aplicarReloj(base, [reg(5, 600, '~0')]).reading.at(-1).minutes, 10, 'sin libro también cuenta')
+  assert.equal(Rl.aplicarReloj(base, [reg(6, 20, 'work:a~90'), reg(7, 600, 'work:a~90', 'mal')]), base, 'muy corta o rara: nada')
+  const noGarmin = { ...base, settings: { ...base.settings, garminModo: 'no' } }
+  assert.equal(Rl.aplicarReloj(noGarmin, [reg(8, 600, '~0')]).reading.length, 3, 'leer no depende de las actividades de Garmin')
+  ok('Lectura y amigos en el reloj: viajan sin confundir a relojes viejos ni pasar del tope; lo leído entra una vez, con su página, y nunca como deporte')
 }
 {
   const Rl = moduleOf('reloj'), Dp = moduleOf('deportes'), Pf = moduleOf('perfil'), Cd = moduleOf('cardio')
@@ -2748,10 +2794,18 @@ async function audioChecks() {
   assert.equal(rut.sets.at(-1).note, 'camara-rutina')
   assert.equal(mi.ganados(rut, day), 0, 'los ejercicios de tu rutina no dan minutos de redes')
   assert.equal(L.records(rut, undefined, true).get('Sentadillas').best, 40, 'pero sí cuentan como récord con cámara')
-  assert.equal(mi.ganados(mi.conCamara(base, day, 'Sentadillas', 'reps', 40, 1000), day), 10, 'Libre y retos sí dan minutos')
+  assert.equal(mi.ganados(mi.conCamara(base, day, 'Sentadillas', 'reps', 40, 1000), day), 10, 'Libre sí da minutos')
+  for (const [ej, kind, valor] of [['Lagartijas', 'reps', 40], ['Plancha', 'seconds', 120], ['Cindy', 'reps', 300]]) {
+    const reto = mi.conReto(base, day, ej, kind, valor, 1000)
+    assert.equal(mi.ganados(reto, day), 0, `competir no da minutos de redes (${ej})`)
+    assert.equal(mi.saldo(reto, day), mi.saldo(base, day), 'el saldo no se mueve')
+    assert.equal(L.records(reto, undefined, true).get(ej).best, valor, 'el reto sí cuenta como récord con cámara')
+  }
+  const duelos = fs.readFileSync(path.join(__dirname, '../src/Duelos.tsx'), 'utf8')
+  assert.ok(duelos.includes('conReto(') && !duelos.includes('conCamara(') && duelos.includes('sinMinutos onCerrar'), 'los retos guardan sin minutos y la cámara no enseña "vas ganando"')
   const src = fs.readFileSync(path.join(__dirname, '../src/MiRutina.tsx'), 'utf8')
   assert.ok(src.includes('Date.now(), false, true)') && src.includes('sinMinutos'), 'la rutina guarda sin minutos y la cámara no enseña "vas ganando"')
-  ok('la rutina no da minutos de redes (Libre, retos y Redes sí)')
+  ok('la rutina y los retos no dan minutos de redes (Libre y Redes sí)')
 }
 
 {
@@ -3522,6 +3576,9 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
     assert.deepEqual([hecho.profile, hecho.settings.train.deadline, hecho.settings.train.lock, hecho.settings.deporteFijo.id], [{ name: 'Ana', onboardingComplete: true }, '18:30', true, 'futbol'], 'la hora para entrenar y el candado salen del inicio')
     assert.equal(I.aplicarInicio(normalizeData({ ...EMPTY_DATA }), { ...r, competir: true }, '2026-12-21').settings.train.lock, false, 'en competir no hay candado')
     assert.equal(I.aplicarInicio(normalizeData({ ...EMPTY_DATA }), { ...r, entreno: undefined }, '2026-12-21').settings.train.deadline, '19:00')
+    const edadDe = x => { const s = normalizeData(I.aplicarInicio(normalizeData({ ...EMPTY_DATA }), x, '2026-12-21')).settings; return [s.sinEdad, s.age] }
+    assert.equal(edadDe(r)[0], true, 'si no pusiste tu edad, no se te inventa una')
+    assert.deepEqual(edadDe({ ...r, age: 30 }), [undefined, 30], 'la edad que sí pusiste se guarda')
     const conRedes = normalizeData(I.aplicarInicio(normalizeData({ ...EMPTY_DATA }), { ...r, minLibres: 30, sinAmigos: true }, '2026-12-21')).settings
     assert.deepEqual([conRedes.minLibres, conRedes.sinAmigos], [30, true], 'el tiempo libre y Amigos para después salen del inicio')
     const sinRedes = normalizeData(I.aplicarInicio(normalizeData({ ...EMPTY_DATA }), r, '2026-12-21')).settings

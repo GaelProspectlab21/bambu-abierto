@@ -1,4 +1,4 @@
-import type { Activity, AppData, Movimiento, TrainingSet } from './model'
+import type { Activity, AppData, Movimiento, Reading, TrainingSet } from './model'
 import type { RegReloj } from './nube'
 import { DEPORTE_PREFIX, deportePorId } from './deportes'
 import { conCorta, routineFor } from './rutina'
@@ -21,6 +21,13 @@ export function actividadReloj(r: RegReloj): Activity | null {
   const km = Number.isFinite(metros) && metros >= 10 ? Math.min(500, Math.round(metros / 10) / 100) : 0
   const sport = (['caminar', 'correr', 'bici'] as const).find(x => x === dep.id)
   return { id: `reloj-${r.id}`, day: r.dia, kind: sport === 'caminar' ? 'walk' : 'other', minutes: Math.max(1, Math.round(seconds / 60)), seconds, deporte: dep.id, note: `${DEPORTE_PREFIX} ${dep.name}`, ...(km ? { km } : {}), ...(sport ? { sport } : {}), sinAjuste: true, ...(nota ? { nota } : {}) }
+}
+
+export function lecturaReloj(r: RegReloj): Reading | null {
+  if (r.tipo !== 'deporte' || r.nota !== 'lectura' || !DIA.test(r.dia) || !r.id || !(r.cantidad >= 30)) return null
+  const seconds = Math.min(14400, Math.round(r.cantidad)), corte = r.extra.lastIndexOf('~')
+  const workId = corte > 0 ? r.extra.slice(0, corte) : '', pagina = Math.round(Number(r.extra.slice(corte + 1)))
+  return { id: `reloj-${r.id}`, day: r.dia, minutes: Math.max(1, Math.round(seconds / 60)), seconds, note: '', captureMode: 'timer', source: 'bambu', ...(workId ? { workId } : {}), ...(workId && pagina >= 1 && pagina <= 20000 ? { pageTo: pagina } : {}) }
 }
 
 function inicioReloj(id: string): number {
@@ -57,6 +64,8 @@ export function aplicarReloj(data: AppData, regs: RegReloj[]): AppData {
   let nuevasPend = false
   const habitos = new Set(data.settings.habits.map(h => h.id))
   const cuentas = data.cuentas.filter(c => !c.archivada)
+  const reading = [...data.reading], idsLec = new Set(reading.map(x => x.id))
+  let works = data.works
   let cambio = false
   for (const r of regs) {
     if (!DIA.test(r.dia) || !r.id) continue
@@ -70,6 +79,14 @@ export function aplicarReloj(data: AppData, regs: RegReloj[]): AppData {
       const dia = habits[r.dia] ?? []
       if (r.cantidad > 0 && !dia.includes(r.nota)) { habits[r.dia] = [...dia, r.nota]; cambio = true }
       if (r.cantidad === 0 && dia.includes(r.nota)) { habits[r.dia] = dia.filter(x => x !== r.nota); cambio = true }
+    } else if (r.tipo === 'deporte' && r.nota === 'lectura') {
+      const l = lecturaReloj(r)
+      if (!l || idsLec.has(id)) continue
+      const libro = works.find(w => w.id === l.workId)
+      const { workId: _w, pageTo: _p, ...suelta } = l
+      const pagina = libro && l.pageTo ? Math.min(l.pageTo, libro.totalPages ?? l.pageTo) : 0
+      reading.push(libro ? { ...l, ...(pagina ? { pageTo: pagina } : {}) } : suelta); idsLec.add(id); cambio = true
+      if (libro && pagina > (libro.currentPage ?? 0)) works = works.map(w => w.id === libro.id ? { ...w, currentPage: pagina } : w)
     } else if (r.tipo === 'deporte' && modo !== 'no' && !idsAct.has(id) && !vistos.has(id)) {
       const a = actividadReloj(r)
       if (a) {
@@ -93,7 +110,7 @@ export function aplicarReloj(data: AppData, regs: RegReloj[]): AppData {
       movimientos.push(m); idsMov.add(id); cambio = true
     }
   }
-  let out = cambio ? { ...data, sets, movimientos, habits, activities } : data
+  let out = cambio ? { ...data, sets, movimientos, habits, activities, reading, works } : data
   if (nuevasPend) out = { ...out, settings: { ...out.settings, relojPend: pend.slice(-20) } }
   for (const r of regs) {
     if (r.tipo !== 'corta' || !DIA.test(r.dia) || ![0, 15, 30].includes(r.cantidad)) continue
