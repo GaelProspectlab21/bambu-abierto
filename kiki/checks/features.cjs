@@ -3150,6 +3150,41 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
   ok('hoy no: quitar un ejercicio solo hoy (progreso, siguiente paso y rutina guardada intactos; vuelve solo al otro día) y dominadas a 5 por serie')
 }
 {
+  const R = moduleOf('rutina')
+  const HS4 = ['Handstand pecho a la pared', 'Despegar pies en handstand', 'Negativas de handstand a ranita', 'Handstand toque de hombros']
+  const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'Kiki', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, train: R.seedWeek() } })
+  const lunes = { title: 'Hombros, pecho y tríceps', rounds: 3, items: [
+    { ...R.newItem('Ranita', 'seconds', 20), when: 'before', rounds: 3 },
+    ...HS4.map((n, k) => R.newItem(n, k ? 'reps' : 'seconds', [30, 5, 3, 7][k])),
+    R.newItem('Fondos', 'reps', 10), R.newItem('Lagartijas inclinadas', 'reps', 15)] }
+  const d = normalizeData({ ...base, settings: { ...base.settings, train: { ...base.settings.train, week: base.settings.train.week.map((rt, i) => i === 0 ? lunes : rt) } } })
+  const dia = '2026-12-21'
+  assert.equal(R.weekIndex(dia), 0)
+  const rutina = (...items) => ({ title: 'x', rounds: 3, items })
+  const it = (n, extra = {}) => ({ ...R.newItem(n, 'reps', 5), ...extra })
+  assert.deepEqual(R.bloquesDe(rutina(it('Handstand libre'), it('Fondos'))), [], 'uno solo no es bloque: para eso está "Hoy no"')
+  assert.deepEqual(R.bloquesDe(rutina(it('Práctica de handstand', { when: 'before' }), it('Handstand libre'), it('Fondos'))), [], 'la práctica de antes no cuenta')
+  assert.deepEqual(R.bloquesDe(rutina(it('Handstand libre'), it('Handstand push up'))), [], 'si todo el día es handstand no se ofrece saltarlo')
+  assert.deepEqual(R.bloquesDe(rutina(it('Pike push ups'), it('Fondos'), it('Lagartijas'))), [])
+  for (const semana of [R.seedWeek().week]) semana.forEach(rt => R.bloquesDe(rt).forEach(b => assert.ok(b.nombres.length >= 2 && b.nombres.every(n => /handstand|parado de/i.test(n)))))
+  assert.deepEqual(R.bloquesDe(R.routineFor(d, dia)), [{ bloque: 'Handstand', nombres: HS4 }])
+  assert.deepEqual(R.bloquesDe(null), [])
+  assert.ok(!R.bloqueEmpezado(d, dia, HS4))
+  assert.ok(R.bloqueEmpezado(R.logSet(d, dia, lunes.items[2], 5), dia, HS4), 'con una serie del bloque ya no se salta entero')
+  const sinHs = R.conHoyNoVarios(R.conHoyNo(d, dia, 'Fondos'), dia, HS4)
+  assert.deepEqual(sinHs.settings.hoyNo, { day: dia, names: ['Fondos', ...HS4] }, 'no borra otros "hoy no"')
+  const rtSin = R.routineFor(R.conHoyNoVarios(d, dia, HS4), dia)
+  assert.deepEqual(rtSin.items.map(i => i.name), ['Ranita', 'Fondos', 'Lagartijas inclinadas'])
+  assert.deepEqual(R.conHoyNoVarios(sinHs, dia, HS4, false).settings.hoyNo, { day: dia, names: ['Fondos'] })
+  assert.equal(R.conHoyNoVarios(R.conHoyNoVarios(d, dia, HS4), dia, HS4, false).settings.hoyNo, undefined)
+  assert.deepEqual(R.planOf(R.conHoyNoVarios(d, dia, HS4)).week[0], R.planOf(d).week[0], 'la rutina guardada no cambia')
+  const mr = fs.readFileSync(path.join(__dirname, '../src/MiRutina.tsx'), 'utf8')
+  assert.ok(mr.includes('commit(d => conHoyNoVarios(d, today, saltaBloque.nombres)) }}>Hoy sin {saltaBloque.bloque.toLowerCase()}</button>') && mr.includes('const saltaBloque = bloqueAqui && !bloqueEmpezado(data, today, bloqueAqui.nombres) ? bloqueAqui : null'), 'el primero del bloque ofrece saltarlo entero')
+  assert.ok(mr.includes('<li className="d-ex-bloque">') && mr.includes('commit(d => conHoyNoVarios(d, today, bq.nombres)) }}>Hoy sin {bq.bloque.toLowerCase()}</button>') && mr.includes('Si no tienes espacio, se puede saltar.'), 'la lista marca el bloque')
+  assert.ok(mr.includes('commit(d => conHoyNoVarios(d, today, b.nombres, false)) }}>Regresar</button>') && mr.includes('const bloquesFuera = bloquesDe(rtBase).filter(b => b.nombres.every(n => fueraHoy.includes(n)))'), 'el bloque saltado se regresa de un toque')
+  ok('bloque que se salta: handstand marcado en la lista, "Hoy sin handstand" quita los 4 solo hoy si no has empezado y Regresar los devuelve')
+}
+{
   const F = moduleOf('finanzas')
   const { diffRecords, applyRecords } = moduleOf('records')
   assert.equal(F.aCentavos('1,250.5'), 125050); assert.equal(F.aCentavos('$ 99'), 9900); assert.equal(F.aCentavos('0.07'), 7); assert.equal(F.aCentavos('10.'), 1000)
