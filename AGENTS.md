@@ -23,6 +23,7 @@ node scripts/cambio_de_dia.mjs              # la app suspendida de noche abre en
 node checks/xp-equivalencia.cjs > a.json    # huella del XP: compárala antes y después de optimizar
 pnpm build && node scripts/transicion_seccion.mjs <carpeta>   # cambio de pestaña cuadro por cuadro: sin "Cargando", barra al instante, scroll recordado
 SONDA=scripts/sonda_detalles.js FIN=1 node scripts/premium_capturas.mjs <carpeta> 320   # textos cortados con "..." y encimados, por sección
+FIN=1 node scripts/finanzas_teclado.mjs <carpeta>      # teclado de Finanzas: teclas, suma, pegar y Enter guarda (GYM=1 en premium_capturas pone Entrenar en el gym)
 ```
 Pruebas contra producción: `export SB_HELPER_DIR='C:\dev\_tools\bambu'` y corre `scripts/prueba_social.py` y `scripts/prueba_retos.py` (`prueba_aislamiento.py` vive fuera de este repo).
 
