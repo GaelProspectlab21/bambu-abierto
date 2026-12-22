@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { esCompetir } from './lib/modo'
 import { dateKey, type AppData } from './lib/model'
 import { gardenStats, rachaOn, shiftDay } from './lib/jardin'
@@ -48,7 +48,7 @@ export function StatsBar({ data, go }: { data: AppData; go: (s: Section) => void
       {!!data.settings.candado?.llave && <button type="button" className={`d-stat redes ${pase ? 'on' : ''}`} onClick={() => window.location.assign(new URL('?candado=redes', document.baseURI).href)} aria-label={pase ? 'Redes abiertas. Ver tu pase' : `${redes} minutos de redes. Abrir mis redes`}>
         <DuoIcon name="reloj" size={28} /><b>{redes}</b>
       </button>}
-      <button type="button" className="d-stat lvl" onClick={() => setSheet('xp')} aria-label={`Nivel ${lv.level}`}>
+      <button type="button" className="d-stat lvl" style={{ '--rk': `var(--d-t${rank.tier})` } as CSSProperties} onClick={() => setSheet('xp')} aria-label={`Nivel ${lv.level}`}>
         <span className={`d-lvl t${rank.tier}`}>{lv.level}</span><b className="d-rank-name">{rank.name}</b>
       </button>
     </div>

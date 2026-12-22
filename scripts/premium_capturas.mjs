@@ -22,7 +22,7 @@ await ctx.route('**/*', r => new URL(r.request().url()).hostname === '127.0.0.1'
 const page = await ctx.newPage()
 await page.clock.setFixedTime(new Date(`${HOY}T16:30:00-06:00`))
 await page.goto(`http://127.0.0.1:${PORT}/`)
-await page.evaluate(async hoy => {
+await page.evaluate(async ([hoy, fin]) => {
   const { normalizeData, EMPTY_DATA } = await import('/src/lib/model.ts')
   const { setStorageScope, saveAppData } = await import('/src/lib/storage.ts')
   const { shiftDay } = await import('/src/lib/jardin.ts')
@@ -40,10 +40,18 @@ await page.evaluate(async hoy => {
   })
   d = F.guardarCuenta(d, { nombre: 'Efectivo', tipo: 'efectivo', saldo: 50000 })
   d = F.guardarMeta(d, { nombre: 'Tenis de fútbol', objetivo: 150000, llevas: 30000 })
+  // FIN=1 (22-dic): Finanzas como la de Gael, cifra de 5 cifras con centavos y categorías de nombre largo.
+  if (fin) {
+    d = F.guardarCuenta(d, { nombre: 'Banco', tipo: 'debito', saldo: 1500000 })
+    d = F.guardarCuenta(d, { nombre: 'Ahorro', tipo: 'ahorro', saldo: 331804 })
+    d = F.guardarMov(d, { tipo: 'ingreso', monto: 898985, cuenta: '', categoria: 'Clientes', day: hoy })
+    for (const [categoria, monto] of [['Porkbun', 141268], ['Suscripciones', 140999], ['Zapmail', 109267], ['Negocio', 41850], ['Otros', 37000], ['Compras', 22399], ['Google', 17539], ['Regalos', 14000], ['Inversión en uno mismo', 9900]])
+      d = F.guardarMov(d, { tipo: 'gasto', monto, cuenta: '', categoria, day: hoy })
+  }
   await saveAppData(d)
   localStorage.setItem('bambu.legacy-owner.v1', 'local')
   localStorage.setItem(`bambu.manana.abierta.${hoy}`, '1')
-}, HOY)
+}, [HOY, !!process.env.FIN])
 
 const SECCIONES = (process.env.SECS || 'hoy,entrenar,tareas,lectura,comida,finanzas,noche,jardin,ajustes,amigos').split(',')
 const errores = []
@@ -55,6 +63,8 @@ for (const s of SECCIONES) {
   for (const x of await page.locator('.d-scrim .d-x, .d-scrim [aria-label="Cerrar"]').all()) await x.click().catch(() => undefined)
   await page.waitForTimeout(200)
   if (process.env.CSS) { await page.addStyleTag({ content: await readFile(process.env.CSS, 'utf8') }); await page.waitForTimeout(150) }
+  // SONDA_ANTES=1: la sonda corre antes de la captura (sirve para poner datos a mano, como el nivel 18 de Gael).
+  if (process.env.SONDA && process.env.SONDA_ANTES) { console.log(s, 'antes', JSON.stringify(await page.evaluate(await readFile(process.env.SONDA, 'utf8')))); await page.waitForTimeout(100) }
   await page.screenshot({ path: join(out, `${s}.png`) })
   await page.screenshot({ path: join(out, `${s}-full.png`), fullPage: true })
   // MAS=1: también abre la hoja "Más" de la barra (22-dic, para ver el menú).
