@@ -4,7 +4,7 @@ import { borrarLaOtra } from './lib/otraCopia'
 import { anotarError } from './lib/errores'
 import { quitarCandado } from './lib/finPrivado'
 import { mergeDuplicateReadings } from './lib/lectura'
-import { Component, Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Component, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from 'react'
 import { AuthScreen } from './AuthScreen'
 import { AudioMiniPlayer } from './BinauralAudio'
 import { Onboarding } from './Onboarding'
@@ -201,6 +201,20 @@ export default function App() {
   const [lost, setLost] = useState(lostUrl)
   const [section, setSection] = useState<Section>(sectionFromUrl)
   useEffect(() => { anotarSeccion(section) }, [section])
+  // 22-dic: la pestaña se marca al tocarla (destino) aunque la sección todavía esté cargando en la transición.
+  const [navPendiente, startNav] = useTransition()
+  const [destino, setDestino] = useState<Section | null>(null)
+  // Cada pestaña recuerda dónde ibas, como en las apps del iPhone. El scroll se aplica DESPUÉS de que la sección
+  // nueva está en pantalla: antes se subía la vieja hasta arriba y se veía el brinco.
+  const paginaRef = useRef<Section | null>(null)
+  const scrollDe = useRef<Partial<Record<Section, number>>>({})
+  const scrollPendiente = useRef<{ y: number | null; hoy: boolean } | null>(null)
+  useLayoutEffect(() => {
+    const p = scrollPendiente.current; if (!p) return
+    scrollPendiente.current = null
+    window.scrollTo({ top: p.y ?? 0 })
+    if (p.y === null && p.hoy) alHoy()
+  }, [section])
   useEffect(() => { alCambiarVersion(() => engine.current ? engine.current.syncNow() : Promise.resolve()); return () => alCambiarVersion(null) }, [])
   const [candado, setCandado] = useState<string | null>(BOOT_CANDADO)
   const [toast, setToast] = useState<Toast | null>(null)
@@ -468,7 +482,24 @@ export default function App() {
   const [masAbierto, setMasAbierto] = useState(false)
   const [focusPreset, setFocusPreset] = useState<Preset | null>(null)
   const [focusKey, setFocusKey] = useState(0)
-  const go = useCallback((target: Section) => { const next: Section = target === 'Enfoque' ? 'Tareas' : target; startTransition(() => { setFocusOpen(target === 'Enfoque'); setSection(next); setLost(false) }); window.scrollTo({ top: 0 }); if (next === 'Hoy') alHoy() }, [])
+  // go: navegar desde el contenido (un botón que lleva a otra sección) siempre abre arriba.
+  const go = useCallback((target: Section) => {
+    const next: Section = target === 'Enfoque' ? 'Tareas' : target
+    if (next === paginaRef.current) { window.scrollTo({ top: 0 }); if (next === 'Hoy') alHoy() } else scrollPendiente.current = { y: null, hoy: next === 'Hoy' }
+    setDestino(next)
+    startNav(() => { setFocusOpen(target === 'Enfoque'); setSection(next); setLost(false) })
+  }, [])
+  // irTab: la barra de abajo. Vuelves a donde ibas en esa pestaña; tocar la pestaña en la que estás sube suave.
+  const irTab = useCallback((id: Section) => {
+    const actual = paginaRef.current
+    if (id === actual) { window.scrollTo({ top: 0, behavior: 'smooth' }); return }
+    if (actual) scrollDe.current[actual] = window.scrollY
+    scrollPendiente.current = { y: scrollDe.current[id] ?? null, hoy: id === 'Hoy' }
+    setDestino(id)
+    startNav(() => { setFocusOpen(false); setSection(id); setLost(false) })
+  }, [])
+  // Con día nuevo, las posiciones guardadas ya no sirven (la sección se vuelve a montar).
+  useEffect(() => { scrollDe.current = {} }, [dia])
   const goHome = useCallback(() => { window.history.replaceState({}, '', window.location.pathname); go('Hoy') }, [go])
   const reportar = useCallback(async (error: Error, donde: string): Promise<Envio> => {
     anotarError(donde, error)
@@ -658,6 +689,9 @@ export default function App() {
   const nav = NAV.filter(n => allowed(n.id))
   const tabs = nav.filter(n => n.id !== 'Ajustes')
   const page: Section = allowed(section) ? section : inicioDe(data.settings, tabs.map(t => t.id))
+  paginaRef.current = page
+  // La barra marca a dónde vas desde el toque, no cuando termina de cargar.
+  const marcada: Section = navPendiente && destino ? destino : page
   const labelOf = (id: Section) => NAV.find(n => n.id === id)?.label ?? id
   const { visibles, enMas } = repartirBarra(tabs.map(t => t.id), data.settings.barra)
   const navDe = (id: Section) => NAV.find(n => n.id === id)!
@@ -665,7 +699,7 @@ export default function App() {
   return <div className="shell d-shell">
     <aside className="side">
       <button className="brand" aria-label="bambú, ir a Hoy" onClick={() => go('Hoy')}><Nombre /></button>
-      <nav className="side-nav" aria-label="Secciones">{nav.map(n => <button key={n.id} className={page === n.id ? 'side-item on' : 'side-item'} aria-current={page === n.id ? 'page' : undefined} onClick={() => go(n.id)}><DuoIcon name={n.icon} size={32} />{n.label}{live[n.id] && <i className="live-dot" aria-label="en curso" />}</button>)}</nav>
+      <nav className="side-nav" aria-label="Secciones">{nav.map(n => <button key={n.id} className={marcada === n.id ? 'side-item on' : 'side-item'} aria-current={marcada === n.id ? 'page' : undefined} onClick={() => irTab(n.id)}><DuoIcon name={n.icon} size={32} />{n.label}{live[n.id] && <i className="live-dot" aria-label="en curso" />}</button>)}</nav>
       {pill()}
     </aside>
     <main className="main">
@@ -698,8 +732,8 @@ export default function App() {
         <footer className="foot">Lo que repites echa raíces.</footer>
       </div>
     </main>
-    <nav className={`bottom-nav d-nav n${visibles.length + (enMas.length ? 1 : 0)}`} aria-label="Secciones principales">{visibles.map(navDe).map(n => <button key={n.id} className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} aria-label={n.label} onClick={() => go(n.id)}><DuoIcon name={n.icon} size={34} /><span>{n.label}</span>{live[n.id] && <i className="live-dot" />}</button>)}
-      {enMas.length > 0 && <button type="button" className={enMas.includes(page) || page === 'Ajustes' ? 'on' : ''} aria-label="Más secciones" aria-haspopup="dialog" onClick={() => setMasAbierto(true)}><DuoIcon name="menu" size={34} /><span>Más</span>{enMas.some(id => live[id]) && <i className="live-dot" />}</button>}
+    <nav className={`bottom-nav d-nav n${visibles.length + (enMas.length ? 1 : 0)}`} aria-label="Secciones principales">{visibles.map(navDe).map(n => <button key={n.id} className={marcada === n.id ? 'on' : ''} aria-current={marcada === n.id ? 'page' : undefined} aria-label={n.label} onClick={() => irTab(n.id)}><DuoIcon name={n.icon} size={34} /><span>{n.label}</span>{live[n.id] && <i className="live-dot" />}</button>)}
+      {enMas.length > 0 && <button type="button" className={enMas.includes(marcada) || marcada === 'Ajustes' ? 'on' : ''} aria-label="Más secciones" aria-haspopup="dialog" onClick={() => setMasAbierto(true)}><DuoIcon name="menu" size={34} /><span>Más</span>{enMas.some(id => live[id]) && <i className="live-dot" />}</button>}
     </nav>
     {masAbierto && <Sheet title="Más" onClose={() => setMasAbierto(false)}>
       <div className="mas-lista crece-nudos">{[...enMas.map(navDe), navDe('Ajustes')].map(n => <button key={n.id} type="button" className={`mas-item ${page === n.id ? 'on' : ''}`} onClick={() => { setMasAbierto(false); go(n.id) }}><DuoIcon name={n.icon} size={36} /><span>{n.label}</span>{live[n.id] && <i className="live-dot" />}</button>)}</div>

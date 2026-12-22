@@ -1426,6 +1426,35 @@ small > .sello { margin-left: 6px; }
 :root .d-shell .page[data-seccion] .d-hero.cabecera .cab-datos dd b { font-size: min(24px, calc(100cqi / (var(--len, 4) * .55))); }
 @media (max-width: 360px) { :root .d-shell .page[data-seccion] .d-hero.cabecera .cab-datos dd b { font-size: min(21px, calc(100cqi / (var(--len, 4) * .55))); } }
 
+/* Etiquetas de los tres datos: a 320 salían "días entrenad..." y "FRUTA Y VERD..." (también a 390). Van en dos
+   renglones si hace falta; con subgrid las tres columnas comparten renglones y las cifras siguen alineadas. */
+:root .d-shell .d-hero.cabecera .cab-datos > div { grid-row: span 3; grid-template-rows: subgrid; row-gap: 3px; }
+:root .d-shell .d-hero.cabecera .cab-datos dt,
+:root .d-shell .d-hero.cabecera .cab-datos dd small { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; text-wrap: balance; }
+:root .d-shell .d-hero.cabecera .cab-datos dt { align-self: end; line-height: 1.15; }
+
+/* Movimientos: el nombre es hijo de una rejilla y su ancho mínimo era la palabra entera ("Suscripciones" medía 118
+   px en un hueco de 100 a 320 y se metía en el monto). Ahora se parte con guion (lang es) en vez de encimarse. */
+:root .d-shell .fin-mov > span:nth-child(2) > * { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+/* A 320 el guion no siempre existe (sin diccionario salía "Suscripcion es"): letra de 16 px y 8 px de aire bastan
+   para que las categorías largas quepan enteras. */
+@media (max-width: 360px) { :root .d-shell .fin-mov { gap: 8px; } :root .d-shell .fin-mov b, :root .d-shell .fin-mov .fin-monto { font-size: 16px; } }
+
+/* "¿Cómo voy?" (Historial): a 320 los dos selectores no cabían lado a lado ("30 días" en dos renglones y
+   "Cumplido" pegado a "XP"). Se acomodan solos: lado a lado si caben, uno debajo del otro si no. */
+:root .d-shell .d-chart-controls { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+:root .d-shell .d-chart-controls .d-seg button { white-space: nowrap; }
+
 /* "En qué se fue": v14.css carga después y volvía rejilla de 3 columnas al li; el botón entero (nombre, barra y
    monto) quedaba metido en la primera, de 30%, y los nombres chocaban con el punto y el monto. */
 :root .d-shell .fin-barras li { display: block; }
+
+/* ==========================================================================
+   8. MEJORAS DE UI (22-dic-2026)
+   ========================================================================== */
+/* "Te toca" respira: un latido lento del frijol verde para que la vista caiga ahí. Va en la propiedad scale (no en
+   transform, que acomoda los escalones y hunde al tocar); al tocar se pausa para que el apachurrón de v8 mande. */
+@keyframes barro-respira { 0%, 100% { scale: 1; } 50% { scale: 1.05; } }
+:root .d-shell .d-unit2 .d-step2.now .d-node2 { animation: barro-respira 2.8s ease-in-out infinite; }
+:root .d-shell .d-unit2 .d-step2.now .d-node2:active { animation: none; }
+@media (prefers-reduced-motion: reduce) { :root .d-shell .d-unit2 .d-step2.now .d-node2 { animation: none; } }

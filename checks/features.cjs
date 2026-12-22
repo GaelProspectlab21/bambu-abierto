@@ -3761,7 +3761,16 @@ async function registroChecks() {
 {
   const app = fs.readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8')
   const css = fs.readFileSync(path.join(__dirname, '../src/bambu.css'), 'utf8')
-  assert.match(app.match(/const go = useCallback\(([^\n]+)/)[1], /startTransition\(\(\) => \{[^}]*setSection\(next\)/, 'go cambia de sección dentro de startTransition')
+  const cuerpo = nombre => app.slice(app.indexOf(`const ${nombre} = useCallback(`), app.indexOf('}, [])', app.indexOf(`const ${nombre} = useCallback(`)))
+  assert.match(app, /const \[navPendiente, startNav\] = useTransition\(\)/, 'la navegación usa una transición')
+  assert.match(cuerpo('go'), /startNav\(\(\) => \{[^}]*setSection\(next\)/, 'go cambia de sección dentro de la transición')
+  assert.match(cuerpo('irTab'), /startNav\(\(\) => \{[^}]*setSection\(id\)/, 'la barra cambia de sección dentro de la transición')
+  // 22-dic (mejoras): la barra marca a dónde vas desde el toque y cada pestaña recuerda dónde ibas.
+  assert.match(app, /const marcada: Section = navPendiente && destino \? destino : page/, 'la barra marca el destino mientras carga')
+  assert.match(app, /aria-label=\{n\.label\} onClick=\{\(\) => irTab\(n\.id\)\}/, 'la barra de abajo usa irTab')
+  assert.match(cuerpo('irTab'), /if \(id === actual\) \{ window\.scrollTo\(\{ top: 0, behavior: 'smooth' \}\)/, 'tocar la pestaña activa sube')
+  assert.match(cuerpo('irTab'), /scrollDe\.current\[actual\] = window\.scrollY/, 'guarda el lugar de la pestaña que dejas')
+  assert.doesNotMatch(cuerpo('go'), /scrollPendiente\.current = \{ y: scrollDe/, 'navegar desde el contenido abre arriba, no donde ibas')
   assert.match(app, /<Suspense fallback=\{<Cargando \/>\}><Guard [^>]*key=\{`\$\{page\}:\$\{dia\}`\}>/, 'el Suspense envuelve al Guard con key, no al revés')
   assert.doesNotMatch(app.slice(app.indexOf('<div className="section-in">')), /^\s*<Suspense/m, 'ningún Suspense nuevo dentro de la sección')
   assert.match(app, /precargarSecciones\b[\s\S]*setTimeout\(precargarSecciones/, 'las secciones se precargan con la app abierta')
@@ -3789,6 +3798,14 @@ async function registroChecks() {
   assert.match(css, /\.fin-tienes \.cab-arte \{ position: absolute;/, 'el ojo sube al renglón de Tienes')
   // "En qué se fue": v14.css volvía rejilla el li y el botón entero cabía en 30%.
   assert.match(css, /:root \.d-shell \.fin-barras li \{ display: block; \}/, 'la fila de categoría usa todo el ancho')
+  // A 320: etiquetas de los datos en dos renglones con las cifras alineadas, Movimientos sin encimarse, "¿Cómo voy?" sin partirse.
+  assert.match(css, /\.cab-datos > div \{ grid-row: span 3; grid-template-rows: subgrid;/, 'las tres columnas de datos comparten renglones')
+  assert.match(css, /\.fin-mov > span:nth-child\(2\) > \* \{ min-width: 0;/, 'el nombre del movimiento no se mete en el monto')
+  assert.match(css, /\.d-chart-controls \{ grid-template-columns: repeat\(auto-fit, minmax\(150px, 1fr\)\); \}/, 'los selectores de la gráfica se acomodan solos')
+  // "Te toca" respira con scale (no transform) y se pausa al tocar.
+  assert.match(css, /\.d-step2\.now \.d-node2 \{ animation: barro-respira /, '"Te toca" respira')
+  assert.match(css, /@keyframes barro-respira \{ 0%, 100% \{ scale: 1; \}/, 'la respiración usa scale, no transform')
+  assert.match(css, /\.d-step2\.now \.d-node2:active \{ animation: none; \}/, 'al tocar manda el apachurrón')
   ok('muebles: barra de arriba, "Te toca" sin halo, cifra que cabe y "En qué se fue" con aire')
 }
 

@@ -2,6 +2,7 @@
 // Siembra datos con el servidor de desarrollo, luego sirve el build real (dist/, con service worker) en el MISMO
 // origen para que la carga de cada sección sea la de producción. Cada cuadro (rAF) registra la altura de .page,
 // si sale "Cargando", la opacidad del contenido y el fondo de .page y .main. También saca capturas en ráfaga.
+// También prueba (22-dic): la barra marca la pestaña al tocar y cada pestaña recuerda su scroll.
 // Uso: pnpm build && node scripts/transicion_seccion.mjs <carpeta> [ancho]
 import { createServer, preview } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -63,13 +64,15 @@ for (const x of await page.locator('.d-scrim .d-x, .d-scrim [aria-label="Cerrar"
 await page.evaluate(() => {
   window.__cuadros = []
   const t0 = { v: 0 }
-  window.__marca = () => { t0.v = performance.now(); window.__cuadros = [] }
+  // El reloj arranca en el click real (Playwright tarda ~100 ms en darlo): así no cuenta cuadros de antes del toque.
+  window.__marca = () => { t0.v = 0; window.__cuadros = []; document.addEventListener('click', () => { t0.v = performance.now() }, { capture: true, once: true }) }
   const paso = () => {
     const p = document.querySelector('.page'); const m = document.querySelector('.main'); const s = document.querySelector('.section-in')
     if (p && t0.v) window.__cuadros.push({
       ms: Math.round(performance.now() - t0.v), sec: p.dataset.seccion, alto: p.offsetHeight,
       cargando: !!document.querySelector('.section-in > .d-hint'), op: s ? Number(getComputedStyle(s).opacity).toFixed(2) : null,
       fondoPage: getComputedStyle(p).backgroundImage.slice(0, 70), fondoMain: getComputedStyle(m).backgroundImage.slice(0, 70),
+      marca: document.querySelector('.bottom-nav button.on')?.getAttribute('aria-label') ?? null,
     })
     requestAnimationFrame(paso)
   }
@@ -87,14 +90,32 @@ for (const nombre of RUTA) {
   const c = await page.evaluate(() => window.__cuadros)
   // Resume: solo los cuadros donde algo cambia.
   const r = []; let prev = ''
-  for (const f of c) { const k = `${f.sec}|${f.alto}|${f.cargando}|${f.op}|${f.fondoPage}|${f.fondoMain}`; if (k !== prev) r.push(f); prev = k }
+  for (const f of c) { const k = `${f.sec}|${f.alto}|${f.cargando}|${f.op}|${f.fondoPage}|${f.fondoMain}|${f.marca}`; if (k !== prev) r.push(f); prev = k }
   informe[nombre] = r
+  // La pestaña se marca desde el primer cuadro después del toque, aunque la sección siga cargando.
+  const tarde = c.find(f => f.marca !== nombre)
+  if (tarde) informe[nombre].push({ ...tarde, pestanaTarde: true })
   console.log('\n==', nombre, `(${c.length} cuadros)`); for (const f of r) console.log(JSON.stringify(f))
 }
+// Cada pestaña recuerda dónde ibas; tocar la pestaña en la que estás sube hasta arriba.
+const tab = n => page.locator(`.bottom-nav button[aria-label="${n}"]`).click()
+await tab('Entrenar'); await page.waitForTimeout(900)
+await page.evaluate(() => window.scrollTo({ top: 900 })); await page.waitForTimeout(200)
+await tab('Lectura'); await page.waitForTimeout(900)
+const enLectura = await page.evaluate(() => scrollY)
+await tab('Entrenar'); await page.waitForTimeout(900)
+const deVuelta = await page.evaluate(() => scrollY)
+await tab('Entrenar'); await page.waitForTimeout(1500)
+const arriba = await page.evaluate(() => scrollY)
+const memoria = { enLectura, deVuelta, arriba }
+console.log('\n== memoria de scroll', JSON.stringify(memoria))
 await writeFile(join(out, 'cuadros.json'), JSON.stringify(informe, null, 1))
 await browser.close(); await srv.close()
 console.log('Listo en', out)
 // La prueba: ningún cuadro enseña "Cargando" ni la luz pintada en .page (se cortaba con la página corta).
-const malos = Object.entries(informe).flatMap(([n, r]) => r.filter(f => f.cargando || f.fondoPage !== 'none').map(f => `${n} a ${f.ms} ms: ${f.cargando ? 'Cargando' : 'luz en .page'} (alto ${f.alto})`))
+const malos = Object.entries(informe).flatMap(([n, r]) => r.filter(f => f.cargando || f.fondoPage !== 'none' || f.pestanaTarde).map(f => `${n} a ${f.ms} ms: ${f.pestanaTarde ? `la barra marcaba ${f.marca}` : f.cargando ? 'Cargando' : 'luz en .page'} (alto ${f.alto})`))
+if (memoria.enLectura !== 0) malos.push(`Lectura abrió en ${memoria.enLectura}, no arriba`)
+if (Math.abs(memoria.deVuelta - 900) > 2) malos.push(`Entrenar volvió en ${memoria.deVuelta}, no en 900`)
+if (memoria.arriba !== 0) malos.push(`tocar la pestaña activa dejó el scroll en ${memoria.arriba}`)
 if (malos.length) { console.log('FALLA\n' + malos.join('\n')); process.exit(1) }
-console.log('PASA: el cambio de sección nunca enseña "Cargando" y la luz no se corta')
+console.log('PASA: sin "Cargando", la luz no se corta, la barra marca al instante y cada pestaña recuerda su lugar')
