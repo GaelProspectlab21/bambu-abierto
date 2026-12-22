@@ -3,7 +3,7 @@ import type { RegReloj } from './nube'
 import { DEPORTE_PREFIX, deportePorId } from './deportes'
 import { conCorta, routineFor } from './rutina'
 import { recortable, recortar } from './armar'
-import { nocheReloj, ponGarmin } from './sueno'
+import { esSueno, nocheReloj, ponGarmin } from './sueno'
 
 const DIA = /^\d{4}-\d{2}-\d{2}$/
 function momento(r: RegReloj): number {
@@ -80,7 +80,7 @@ export function aplicarReloj(data: AppData, regs: RegReloj[]): AppData {
       const dia = habits[r.dia] ?? []
       if (r.cantidad > 0 && !dia.includes(r.nota)) { habits[r.dia] = [...dia, r.nota]; cambio = true }
       if (r.cantidad === 0 && dia.includes(r.nota)) { habits[r.dia] = dia.filter(x => x !== r.nota); cambio = true }
-    } else if (r.tipo === 'deporte' && r.nota === 'sueno') {
+    } else if (esSueno(r)) {
       continue
     } else if (r.tipo === 'deporte' && r.nota === 'lectura') {
       const l = lecturaReloj(r)

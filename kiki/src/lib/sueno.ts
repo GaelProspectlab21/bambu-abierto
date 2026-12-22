@@ -8,6 +8,18 @@ export const AJUSTE_ID = 'sueno:ajuste'
 export const TOLERANCIA = 20
 
 export type Fases = { profundo: number; ligero: number; rem: number; despierto: number }
+export type Detalle = {
+  pulso?: [number, number]
+  hrv?: [number, number, number, number, number]
+  aire?: [number, number, number]
+  oxigeno?: [number, number]
+  estres?: number
+  veces?: number
+  bateria?: [number, number]
+  manana?: number
+  curvaPulso?: number[]
+  curvaHrv?: number[]
+}
 export type Noche = {
   day: string
   durmio?: boolean
@@ -20,6 +32,7 @@ export type Noche = {
   necesita?: number
   garmin?: boolean
   corregida?: boolean
+  detalle?: Detalle
 }
 export type Metas = { cama: string; despertar: string; horas: number }
 
@@ -43,6 +56,48 @@ export function textoMinutos(min: number): string {
   return !h ? `${r} min` : r ? `${h} h ${r} min` : `${h} h`
 }
 
+const PUNTOS_CURVA = 20
+const linea = (v: number[], base: number, paso: number) => v.slice(0, PUNTOS_CURVA).map(x => Math.max(0, Math.min(35, Math.round((x - base) / paso))).toString(36)).join('')
+const deLinea = (t: string, base: number, paso: number) => /^[0-9a-z]{8,20}$/.test(t) ? [...t].map(c => base + parseInt(c, 36) * paso) : undefined
+
+export function escribeDetalle(d: Detalle): string {
+  const p: string[] = [], n = (v: number[]) => v.map(Math.round).join(',')
+  if (d.pulso) p.push(`h${n(d.pulso)}`)
+  if (d.hrv) p.push(`v${n(d.hrv)}`)
+  if (d.aire) p.push(`r${n(d.aire)}`)
+  if (d.oxigeno) p.push(`o${n(d.oxigeno)}`)
+  if (d.estres !== undefined) p.push(`s${Math.round(d.estres)}`)
+  if (d.veces !== undefined) p.push(`w${Math.round(d.veces)}`)
+  if (d.bateria) p.push(`y${n(d.bateria)}`)
+  if (d.manana !== undefined) p.push(`m${Math.round(d.manana)}`)
+  if (d.curvaPulso) p.push(`P${linea(d.curvaPulso, 35, 2)}`)
+  if (d.curvaHrv) p.push(`H${linea(d.curvaHrv, 15, 4)}`)
+  return p.join('.')
+}
+
+export function leeDetalle(t: string): Detalle | undefined {
+  const d: Detalle = {}
+  const varios = (v: string, cuantos: number, min: number, max: number) => {
+    const x = v.split(',').map(y => numero(y, min, max))
+    return x.length === cuantos && x.every(y => y !== undefined) ? x as number[] : undefined
+  }
+  for (const x of t.split('.')) {
+    const k = x[0], v = x.slice(1)
+    if (k === 'h') d.pulso = varios(v, 2, 25, 200) as Detalle['pulso']
+    else if (k === 'v') d.hrv = varios(v, 5, 0, 250) as Detalle['hrv']
+    else if (k === 'r') d.aire = varios(v, 3, 4, 40) as Detalle['aire']
+    else if (k === 'o') d.oxigeno = varios(v, 2, 50, 100) as Detalle['oxigeno']
+    else if (k === 's') d.estres = numero(v, 0, 100)
+    else if (k === 'w') d.veces = numero(v, 0, 60)
+    else if (k === 'y') d.bateria = varios(v, 2, 0, 100) as Detalle['bateria']
+    else if (k === 'm') d.manana = numero(v, 60, 900)
+    else if (k === 'P') d.curvaPulso = deLinea(v, 35, 2)
+    else if (k === 'H') d.curvaHrv = deLinea(v, 15, 4)
+  }
+  const limpio = Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)) as Detalle
+  return Object.keys(limpio).length ? limpio : undefined
+}
+
 export function escribeNoche(n: Noche): string {
   const p: string[] = []
   if (n.durmio !== undefined) p.push(`d${+n.durmio}`)
@@ -55,6 +110,7 @@ export function escribeNoche(n: Noche): string {
   if (n.necesita !== undefined) p.push(`n${Math.round(n.necesita)}`)
   if (n.garmin) p.push('g1')
   if (n.corregida) p.push('c1')
+  if (n.detalle) p.push(`x${escribeDetalle(n.detalle)}`)
   return `${SUENO_PREFIX} ${p.join(' ')}`
 }
 
@@ -74,6 +130,7 @@ export function leeNoche(a: Pick<Activity, 'id' | 'day' | 'note'>): Noche | null
     else if (k === 'n') n.necesita = numero(v, 60, 900)
     else if (k === 'g') n.garmin = true
     else if (k === 'c') n.corregida = true
+    else if (k === 'x') { const d = leeDetalle(v); if (d) n.detalle = d }
     else if (k === 'f') {
       const f = v.split(',').map(y => numero(y, 0, 1200))
       if (f.length === 4 && f.every(y => y !== undefined)) n.fases = { profundo: f[0]!, ligero: f[1]!, rem: f[2]!, despierto: f[3]! }
@@ -127,14 +184,17 @@ export function corrige(n: Noche, durmio: boolean, desperto: boolean): Noche {
   return { ...n, durmio, desperto, ...(n.garmin ? { corregida: true } : {}) }
 }
 
+export const esSueno = (r: RegReloj) => r.tipo === 'deporte' && /^sueno(~|$)/.test(r.nota)
+
 export function nocheReloj(r: RegReloj): Noche | null {
-  if (r.tipo !== 'deporte' || r.nota !== 'sueno' || !/^\d{4}-\d{2}-\d{2}$/.test(r.dia)) return null
+  if (!esSueno(r) || !/^\d{4}-\d{2}-\d{2}$/.test(r.dia)) return null
   const minutos = Math.round(r.cantidad / 60)
   const [p, inicio, fin, prof, lig, rem, desp, nec] = r.extra.split('~')
   if (!(minutos >= 30 && minutos <= 1200) || !HORA.test(inicio ?? '') || !HORA.test(fin ?? '')) return null
   const f = [prof, lig, rem, desp].map(x => numero(x ?? '', 0, 1200))
   const puntos = numero(p, 1, 100), necesita = numero(nec ?? '', 60, 900)
-  return { day: r.dia, inicio, fin, minutos, garmin: true, ...(puntos ? { puntos } : {}), ...(necesita ? { necesita } : {}), ...(f.every(x => x !== undefined) && f.some(x => x! > 0) ? { fases: { profundo: f[0]!, ligero: f[1]!, rem: f[2]!, despierto: f[3]! } } : {}) }
+  const detalle = leeDetalle(r.nota.slice(6))
+  return { day: r.dia, inicio, fin, minutos, garmin: true, ...(detalle ? { detalle } : {}), ...(puntos ? { puntos } : {}), ...(necesita ? { necesita } : {}), ...(f.every(x => x !== undefined) && f.some(x => x! > 0) ? { fases: { profundo: f[0]!, ligero: f[1]!, rem: f[2]!, despierto: f[3]! } } : {}) }
 }
 
 export function ponGarmin(data: AppData, g: Noche): AppData {
@@ -146,9 +206,27 @@ export function ponGarmin(data: AppData, g: Noche): AppData {
   return ya && escribeNoche(ya) === escribeNoche(nueva) ? data : guardaNoche(data, nueva)
 }
 
+export type Calidad = { id: 'excelente' | 'buena' | 'regular' | 'mala'; nombre: string }
+export const calidad = (p: number): Calidad => p >= 90 ? { id: 'excelente', nombre: 'Excelente' } : p >= 80 ? { id: 'buena', nombre: 'Buena' } : p >= 60 ? { id: 'regular', nombre: 'Regular' } : { id: 'mala', nombre: 'Mala' }
+export const IDEAL = { profundo: [16, 33], ligero: [30, 64], rem: [21, 31] } as const
+export const ESTADO_HRV = ['Sin dato', 'Muy baja', 'Baja', 'Fuera de lo normal', 'Normal para ti']
+export function porcentaje(f: Fases, k: keyof Fases): number {
+  const t = f.profundo + f.ligero + f.rem + (k === 'despierto' ? f.despierto : 0)
+  return t ? Math.round(f[k] / t * 100) : 0
+}
+
+export function fraseNoche(n: Noche, metas: Metas): string {
+  const meta = n.necesita ?? metas.horas * 60, m = n.minutos ?? 0
+  const largo = m >= meta - 15 ? 'Dormiste lo que necesitabas' : m >= meta - 60 ? 'Te faltó poco' : 'Fue una noche corta'
+  if (!n.fases) return `${largo}.`
+  const p = porcentaje(n.fases, 'profundo'), r = porcentaje(n.fases, 'rem')
+  const cola = p >= IDEAL.profundo[0] && r >= IDEAL.rem[0] ? 'con buen descanso para el cuerpo y la mente' : p < IDEAL.profundo[0] ? 'con poco sueño profundo' : 'con poco sueño REM'
+  return `${largo}, ${cola}.`
+}
+
 export type Resumen = { dias: { day: string; n: Noche | null }[]; con: Noche[]; promedio: number | null; puntos: number | null; bien: number; medidas: number; varia: number | null }
 
-const media = (v: number[]) => v.length ? v.reduce((a, b) => a + b, 0) / v.length : null
+export const media = (v: number[]) => v.length ? v.reduce((a, b) => a + b, 0) / v.length : null
 
 export function resumenSueno(data: AppData, today: string, dias: number): Resumen {
   const todas = noches(data)
@@ -193,4 +271,39 @@ export function consejoSueno(data: AppData, today: string): Consejo | null {
   const bien = seguidas(data, today, n => !!n.durmio && !!n.desperto)
   if (bien >= 2) return { titulo: `${bien} noches seguidas a tu hora`, texto: `Vas muy bien. Hoy toca a las ${m.cama}.` }
   return { titulo: `Hoy, a dormir a las ${m.cama}`, texto: `Así completas tus ${m.horas} h antes de las ${m.despertar}.` }
+}
+
+export type Extra = { id: string; titulo: string; texto: string }
+
+export function masConsejos(data: AppData, today: string): Extra[] {
+  const m = metasSueno(data), mes = resumenSueno(data, today, 30).con, semana = resumenSueno(data, today, 7).con, hoy = nocheDe(data, today)
+  const out: Extra[] = [], prom = (l: Noche[], f: (n: Noche) => number | undefined) => media(l.flatMap(n => { const v = f(n); return v === undefined ? [] : [v] }))
+  const antes = mes.filter(n => n.day !== today)
+
+  const v = hoy?.detalle?.hrv
+  if (v && v[3] > 0 && v[0] < v[3]) out.push({ id: 'hrv', titulo: 'Hoy entrena más ligero', texto: `Tu variabilidad del pulso fue ${v[0]} y lo normal para ti es de ${v[3]} a ${v[4]}. Tu cuerpo sigue recuperándose.` })
+
+  const p = hoy?.detalle?.pulso?.[0], pm = prom(antes, n => n.detalle?.pulso?.[0])
+  if (p !== undefined && pm !== null && antes.length >= 7 && p >= pm + 5) out.push({ id: 'pulso', titulo: 'Tu pulso durmiendo subió', texto: `Anoche ${p}, tu promedio es ${Math.round(pm)}. Suele pasar por cenar tarde, desvelarte o entrenar muy noche.` })
+
+  const bien = mes.filter(n => n.durmio && n.minutos), tarde = mes.filter(n => n.durmio === false && n.minutos)
+  if (bien.length >= 4 && tarde.length >= 4) {
+    const a = prom(bien, n => n.puntos), b = prom(tarde, n => n.puntos), x = prom(bien, n => n.minutos)!, y = prom(tarde, n => n.minutos)!
+    if (a !== null && b !== null && a - b >= 4) out.push({ id: 'hora', titulo: `A tu hora duermes ${Math.round(a) - Math.round(b)} puntos mejor`, texto: `Cuando te acuestas a tiempo promedias ${Math.round(a)}. Cuando te pasas, ${Math.round(b)}.` })
+    else if (x - y >= 20) out.push({ id: 'hora', titulo: `A tu hora duermes ${textoMinutos(x - y)} más`, texto: `Cuando te acuestas a tiempo duermes ${textoMinutos(x)}. Cuando te pasas, ${textoMinutos(y)}.` })
+  }
+
+  const finde = (n: Noche) => [0, 6].includes(new Date(`${n.day}T12:00:00`).getDay()), hora = (n: Noche) => n.inicio ? desfase(n.inicio, m.cama) : undefined
+  const f = prom(mes.filter(finde), hora), l = prom(mes.filter(n => !finde(n)), hora)
+  if (f !== null && l !== null && mes.filter(finde).length >= 3 && f - l >= 45) out.push({ id: 'finde', titulo: 'El fin de semana te desacomoda', texto: `Viernes y sábado te duermes ${textoMinutos(f - l)} más tarde. Que no pase de media hora y el lunes cuesta menos.` })
+
+  const con = semana.filter(n => n.fases)
+  if (con.length >= 4) {
+    const rem = prom(con, n => porcentaje(n.fases!, 'rem'))!, pro = prom(con, n => porcentaje(n.fases!, 'profundo'))!
+    if (rem < IDEAL.rem[0]) out.push({ id: 'rem', titulo: 'Te falta sueño REM', texto: `Llevas ${Math.round(rem)}% y lo ideal empieza en ${IDEAL.rem[0]}%. Sale sobre todo al final de la noche: dormir media hora más es lo que más ayuda.` })
+    if (pro < IDEAL.profundo[0]) out.push({ id: 'profundo', titulo: 'Te falta sueño profundo', texto: `Llevas ${Math.round(pro)}% y lo ideal empieza en ${IDEAL.profundo[0]}%. Ayuda un cuarto fresco y oscuro, y no entrenar fuerte justo antes de dormir.` })
+  }
+  const w = prom(semana, n => n.detalle?.veces)
+  if (w !== null && semana.length >= 4 && w >= 3) out.push({ id: 'veces', titulo: `Despiertas unas ${Math.round(w)} veces por noche`, texto: 'Prueba tomar menos agua en la última hora y dejar el teléfono fuera de la cama.' })
+  return out.slice(0, 3)
 }
