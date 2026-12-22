@@ -1,0 +1,11 @@
+# Quién aprueba qué en main (main es producción). La prueba "pruebas" es obligatoria para todo.
+# Todo pide la aprobación de Gael: su versión, el servidor, la configuración y las pruebas.
+* @GaelProspectlab21
+
+# La versión de Ricardo (/kiki/) es suya: la fusiona sin esperar aprobación.
+/kiki/
+
+# Excepto lo que toca los datos que comparten las dos versiones: eso lo aprueba Gael.
+/kiki/src/lib/model.ts @GaelProspectlab21
+/kiki/src/lib/records.ts @GaelProspectlab21
+/kiki/src/lib/sync.ts @GaelProspectlab21
