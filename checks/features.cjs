@@ -3647,6 +3647,59 @@ async function registroChecks() {
   assert.equal(csv[2], '2026-12-03,gasto,Comida,"Tacos, con ""salsa""",Banco,-45.50', 'comas y comillas escapadas, gasto en negativo')
   ok('finanzas al 100: pegar cantidades de cualquier formato, el teclado suma y resta, y el mes sale en CSV')
 }
+{
+  // 22-dic-2026 · Gracias y Notas: dos colecciones nuevas que van y vuelven de la nube sin perder renglones.
+  const M = moduleOf('model'), R = moduleOf('records'), G = moduleOf('gracias'), N = moduleOf('notas')
+  let x = { ...M.EMPTY_DATA }
+  x = G.guardarGracia(x, '2026-12-20', ['  Mi familia ', '', 'La salud'])
+  assert.deepEqual(x.gracias[0].items, ['Mi familia', 'La salud'], 'vacíos fuera y orillas recortadas')
+  const igual = G.guardarGracia(x, '2026-12-20', ['Mi familia', 'La salud'])
+  assert.equal(igual, x, 'sin cambios no escribe (no sube a la nube de balde)')
+  x = G.guardarGracia(x, '2026-12-21', ['Un amigo'])
+  assert.equal(G.rachaGracias(x, '2026-12-22'), 2, 'hoy aún no cuenta y la racha no se rompe')
+  x = G.guardarGracia(x, '2026-12-22', ['Hoy'])
+  assert.equal(G.rachaGracias(x, '2026-12-22'), 3)
+  assert.equal(G.rachaGracias(x, '2026-12-24'), 0, 'un día sin gracias la corta')
+  assert.equal(G.guardarGracia(x, '2026-12-22', ['', ' ']).gracias.length, 2, 'sin renglones el día se borra')
+  assert.equal(G.guardarGracia(x, '2026-12-23', Array(10).fill('a')).gracias.find(g => g.day === '2026-12-23').items.length, 7, 'tope de 7')
+  assert.equal(G.recuerdoDe(x, '2026-12-27').cuando, 'Hace una semana')
+  assert.equal(G.recuerdoDe(x, '2026-12-20'), null, 'sin días anteriores no hay recuerdo')
+  let r = N.guardarNota(x, { titulo: '', texto: 'Ideas\nuno\n  dos  \n\n' })
+  x = r.data
+  const id = r.id
+  assert.equal(x.notas[0].texto, 'Ideas\nuno\n  dos', 'conserva renglones y sangría, quita lo vacío del final')
+  assert.equal(N.tituloDe(x.notas[0]), 'Ideas', 'sin título usa el primer renglón')
+  assert.equal(N.guardarNota(x, { titulo: '', texto: 'Ideas\nuno\n  dos' }, id).data, x, 'igual no reescribe')
+  x = N.guardarNota(x, { titulo: 'Escuela', texto: 'Examen de álgebra' }, undefined, 5).data
+  x = N.fijarNota(x, id)
+  assert.equal(N.buscarNotas(x)[0].id, id, 'la fijada va primero')
+  assert.equal(N.buscarNotas(x, 'ALGEBRA').length, 1, 'busca sin acentos ni mayúsculas')
+  assert.equal(N.guardarNota(x, { titulo: ' ', texto: ' ' }, id).data.notas.length, 1, 'vaciar una nota la borra')
+  // Ida y vuelta por la nube y por el limpiador del modelo (el iPhone con copia vieja no la rompe).
+  const filas = R.toRecords(x)
+  assert.ok(filas.some(f => f.collection === 'gracia') && filas.some(f => f.collection === 'nota'))
+  const vuelta = R.applyRecords(M.normalizeData({ ...M.EMPTY_DATA }), filas)
+  assert.deepEqual(M.normalizeData(vuelta).notas.map(n => n.texto).sort(), x.notas.map(n => n.texto).sort())
+  assert.equal(M.normalizeData(vuelta).gracias.length, 3)
+  assert.equal(M.cleanNotaRow({ id: 'a', texto: '   ' }), null, 'nota vacía no entra')
+  assert.equal(M.cleanGraciaRow({ id: 'x', day: 'mal', items: ['a'] }), null, 'día inválido no entra')
+  const mig = fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261222000000_bambu_gracias_notas.sql'), 'utf8')
+  assert.match(mig, /'gracia', 'nota'/, 'la base acepta las dos colecciones')
+  ok('gracias y notas: renglones limpios, racha que no se rompe antes de tiempo, fijadas arriba, búsqueda sin acentos y van y vuelven de la nube')
+}
+{
+  // 22-dic-2026 · Tu caña: crece con el rango, hojas por racha, se enciende con el día. Igual con los mismos datos.
+  const P = moduleOf('piedra')
+  const a = P.piedraDe({ tier: 0, racha: 0, pct: 0, hechos: 0 })
+  assert.equal(a.nudos.length, 3); assert.equal(a.hojas.length, 0); assert.equal(a.estado, 'dormida'); assert.equal(a.luces, 0)
+  const b = P.piedraDe({ tier: 9, racha: 40, pct: 0.85, hechos: 30 })
+  assert.equal(b.nudos.length, 10); assert.equal(b.hojas.length, 6); assert.equal(b.estado, 'dorada'); assert.equal(b.luces, 12)
+  assert.ok(b.nudos.every(n => n.y > 10), 'diez nudos caben en la esfera')
+  assert.equal(P.piedraDe({ tier: 3, racha: 7, pct: 0.4, hechos: 2 }).estado, 'viva')
+  assert.deepEqual(P.piedraDe({ tier: 3, racha: 7, pct: 0.4, hechos: 2 }), P.piedraDe({ tier: 3, racha: 7, pct: 0.4, hechos: 2 }), 'sin azar')
+  assert.equal(P.piedraDe({ tier: 1, racha: 0, pct: NaN, hechos: 0 }).luz, 0.25, 'un porcentaje roto no la rompe')
+  ok('tu caña: nudos por rango, hojas por racha, luz por el día, dorada al 80% y sin azar')
+}
 
 // 4-dic-2026 · Deportes que cuentan: escalar carga espalda, bíceps y antebrazo; el coach lo deja descansar,
 // el día fuerte ya fue tu sesión y cierra anillo y racha. Y el estiramiento cambia cada día y sigue lo que usaste.

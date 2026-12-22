@@ -144,6 +144,11 @@ export type Settings = {
 }
 export type Corta = { m: 15 | 30; r: number; n: string[] }
 /** `north` es en quién te quieres convertir, con tus palabras. La reflexión de la noche te lo pregunta. */
+/** 22-dic (versión de Gael, se conserva aquí): lo que le agradeces a Dios ese día. Un registro por día (id = día), hasta 7 renglones. */
+export type Gracia = { id: string; day: string; items: string[]; at: number }
+/** 22-dic: notas sueltas, de cualquier cosa. fijada sube arriba. */
+export type Nota = { id: string; titulo?: string; texto: string; at: number; editada: number; fijada?: boolean }
+
 export type Profile = { name: string; onboardingComplete: boolean; north?: string }
 
 export type CuentaTipo = 'efectivo' | 'debito' | 'credito' | 'ahorro'
@@ -163,6 +168,7 @@ export type AppData = {
   meals: Meal[]
   training: Training[]
   cuentas: Cuenta[]; movimientos: Movimiento[]; fijos: GastoFijo[]; ahorros: MetaAhorro[]; deudas: Deuda[]
+  gracias: Gracia[]; notas: Nota[]
   activeFocus: ActiveFocus | null; activeReading: ActiveReading | null; activeWorkout: ActiveWorkout | null
   savedAt?: number
 }
@@ -211,6 +217,7 @@ export const EMPTY_DATA: AppData = {
   habits: {}, reading: [], bible: [], works: [], focus: [], tasks: [],
   sets: [], activities: [], checkins: [], body: [], exercises: [], meals: [], training: [],
   cuentas: [], movimientos: [], fijos: [], ahorros: [], deudas: [],
+  gracias: [], notas: [],
   activeFocus: null, activeReading: null, activeWorkout: null,
 }
 
@@ -440,6 +447,20 @@ function cleanPresupuestos(v: unknown): Record<string, number> | undefined {
   const out: Record<string, number> = {}
   for (const [k, m] of Object.entries(v).slice(0, 30)) { const c = centavos(m, 1); if (k.length > 0 && k.length <= 40 && c !== undefined) out[k] = c }
   return Object.keys(out).length ? out : undefined
+}
+export function cleanGraciaRow(value: Rec): Gracia | null {
+  const day = isDay(value.day) ? value.day : isDay(value.id) ? value.id : null
+  const items = texts(value.items, 7, 280)
+  if (!day || !items) return null
+  return { id: day, day, items, at: stamp(value.at) ?? 0 }
+}
+/** El texto de una nota conserva sus renglones (cleanText solo recorta las orillas). */
+export function cleanNotaRow(value: Rec): Nota | null {
+  const id = idOf(value), texto = typeof value.texto === 'string' ? value.texto.replace(/\r\n?/g, '\n').replace(/\s+$/, '').slice(0, 20000) : ''
+  const titulo = cleanText(value.titulo, 120) || undefined
+  if (!id || (!texto.trim() && !titulo)) return null
+  const at = stamp(value.at) ?? 0
+  return compact({ id, titulo, texto, at, editada: stamp(value.editada) ?? at, fijada: value.fijada === true ? true : undefined }) as Nota
 }
 export function cleanAhorroRow(value: Rec): MetaAhorro | null {
   const id = idOf(value), nombre = cleanText(value.nombre, 60), objetivo = centavos(value.objetivo, 1)
@@ -708,6 +729,8 @@ export function normalizeData(value: unknown): AppData {
     fijos: dedupe(list(value.fijos, 100, cleanFijoRow)),
     ahorros: dedupe(list(value.ahorros, 50, cleanAhorroRow)),
     deudas: dedupe(list(value.deudas, 200, cleanDeudaRow)),
+    gracias: dedupe(list(value.gracias, 20000, cleanGraciaRow)),
+    notas: dedupe(list(value.notas, 5000, cleanNotaRow)),
     activeFocus: cleanActiveFocus(value.activeFocus),
     activeReading: cleanActiveReading(value.activeReading),
     activeWorkout: cleanActiveWorkout(value.activeWorkout),

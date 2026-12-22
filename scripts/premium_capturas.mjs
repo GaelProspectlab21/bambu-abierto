@@ -37,6 +37,9 @@ await page.evaluate(async ([hoy, fin]) => {
     sets: Array.from({ length: 6 }, (_, i) => ({ id: 's' + i, day: shiftDay(hoy, -2 - (i % 2) * 2), exerciseId: i % 2 ? 'pushup' : 'squat', reps: 12, rir: 2, at: Date.now() - 86400000 * 2 })),
     meals: [{ id: 'm1', day: hoy, at: Date.now() - 3600000 * 3, slot: 'desayuno', items: [{ name: 'Huevo', qty: 2, unit: 'pieza', kcal: 140, protein: 12, group: 'proteina' }] }],
     habits: { [ayer]: ['bible', 'food'], [hoy]: ['bible', 'cama', 'agua'] },
+    // 22-dic: Gracias y Notas con datos para verlas llenas.
+    gracias: [{ id: shiftDay(hoy, -7), day: shiftDay(hoy, -7), items: ['Que mi abuela salió bien de la operación', 'El partido del sábado'], at: 1 }, { id: ayer, day: ayer, items: ['Mi familia', 'Que terminé la exposición a tiempo', 'Un día sin dolor de rodilla'], at: 2 }, { id: hoy, day: hoy, items: ['La misa de hoy en la mañana'], at: 3 }],
+    notas: [{ id: 'n1', titulo: 'Ideas para Bambú', texto: 'Una esfera que crece con tu rango.\nQue Finanzas acepte pegar cantidades.\nSección de gracias.', at: 1, editada: Date.now() - 3600000, fijada: true }, { id: 'n2', texto: 'Examen de álgebra el jueves\nRepasar factorización y productos notables, capítulo 4 completo con los ejercicios impares', at: 1, editada: Date.now() - 86400000 * 2 }, { id: 'n3', titulo: 'Libros que quiero leer', texto: 'Hábitos atómicos\nEl hombre en busca de sentido', at: 1, editada: Date.now() - 86400000 * 5 }],
   })
   d = F.guardarCuenta(d, { nombre: 'Efectivo', tipo: 'efectivo', saldo: 50000 })
   d = F.guardarMeta(d, { nombre: 'Tenis de fútbol', objetivo: 150000, llevas: 30000 })
@@ -53,7 +56,7 @@ await page.evaluate(async ([hoy, fin]) => {
   localStorage.setItem(`bambu.manana.abierta.${hoy}`, '1')
 }, [HOY, !!process.env.FIN])
 
-const SECCIONES = (process.env.SECS || 'hoy,entrenar,tareas,lectura,comida,finanzas,noche,jardin,ajustes,amigos').split(',')
+const SECCIONES = (process.env.SECS || 'hoy,entrenar,tareas,lectura,comida,finanzas,gracias,notas,noche,jardin,ajustes,amigos').split(',')
 const errores = []
 page.on('pageerror', e => errores.push(String(e)))
 for (const s of SECCIONES) {

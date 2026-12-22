@@ -67,11 +67,13 @@ const TareasSimple = lazy(() => import('./TareasSimple').then(m => ({ default: m
 const JardinPage = lazy(() => import('./Jardin').then(m => ({ default: m.JardinPage })).catch(e => siFaltaArchivo(e)))
 const AjustesSimple = lazy(() => import('./AjustesSimple').then(m => ({ default: m.AjustesSimple })).catch(e => siFaltaArchivo(e)))
 const FinanzasPage = lazy(() => import('./FinanzasPage').then(m => ({ default: m.FinanzasPage })).catch(e => siFaltaArchivo(e)))
+const GraciasPage = lazy(() => import('./Gracias').then(m => ({ default: m.GraciasPage })).catch(e => siFaltaArchivo(e)))
+const NotasPage = lazy(() => import('./Notas').then(m => ({ default: m.NotasPage })).catch(e => siFaltaArchivo(e)))
 const CandadoPage = lazy(() => import('./Candado').then(m => ({ default: m.CandadoPage })).catch(e => siFaltaArchivo(e)))
 const Cargando = () => <p className="d-hint">Cargando</p>
 // 22-dic: con la app ya abierta, baja en ocio el archivo de cada sección. Sin esto, la primera visita a Entrenar
 // o Lectura dejaba ~700 ms "Cargando" con la luz de ambiente cortada en seco (scripts/transicion_seccion.mjs).
-const precargarSecciones = () => { for (const f of [() => import('./MiRutina'), () => import('./ReadingPage'), () => import('./TareasSimple'), () => import('./FoodPage'), () => import('./FinanzasPage'), () => import('./Jardin'), () => import('./AjustesSimple')]) f().catch(() => undefined) }
+const precargarSecciones = () => { for (const f of [() => import('./MiRutina'), () => import('./ReadingPage'), () => import('./TareasSimple'), () => import('./FoodPage'), () => import('./FinanzasPage'), () => import('./Gracias'), () => import('./Notas'), () => import('./Jardin'), () => import('./AjustesSimple')]) f().catch(() => undefined) }
 const VERSION = (() => { try { return new URL(import.meta.url).pathname.split('/').pop() ?? '' } catch { return '' } })()
 import { votesOn } from './lib/identity'
 
@@ -80,6 +82,7 @@ function alHoy() { requestAnimationFrame(() => requestAnimationFrame(() => docum
 const NAV: { id: Section; icon: DuoIconName; label: string }[] = [
   { id: 'Hoy', icon: 'casa', label: 'Hoy' }, { id: 'Entrenar', icon: 'pesa', label: 'Entrenar' }, { id: 'Tareas', icon: 'lista', label: 'Tareas' }, { id: 'Lectura', icon: 'libro', label: 'Lectura' },
   { id: 'Comida', icon: 'plato', label: 'Comida' }, { id: 'Finanzas', icon: 'cartera', label: 'Finanzas' },
+  { id: 'Gracias', icon: 'corazon', label: 'Gracias' }, { id: 'Notas', icon: 'nota', label: 'Notas' },
   { id: 'Historial', icon: 'planta', label: 'Jardín' }, { id: 'Amigos', icon: 'amigos', label: 'Amigos' }, { id: 'Ajustes', icon: 'engrane', label: 'Ajustes' },
 ]
 // ?estirar=noche (o =manana, o solo ?estirar para la que toque por la hora): una etiqueta NFC junto a la cama abre el estiramiento.
@@ -112,7 +115,7 @@ const BOOT_CANDADO: string | null = (() => {
   return app
 })()
 /** ?ir=lectura abre esa sección (lo usan los avisos push). */
-const IR: Record<string, Section> = { comida: 'Comida', noche: 'Noche', hoy: 'Hoy', lectura: 'Lectura', entrenar: 'Entrenar', enfoque: 'Enfoque', tareas: 'Tareas', ajustes: 'Ajustes', jardin: 'Historial', amigos: 'Amigos', finanzas: 'Finanzas', duelos: 'Entrenar', retos: 'Entrenar', redes: 'Entrenar' }
+const IR: Record<string, Section> = { comida: 'Comida', noche: 'Noche', hoy: 'Hoy', lectura: 'Lectura', entrenar: 'Entrenar', enfoque: 'Enfoque', tareas: 'Tareas', ajustes: 'Ajustes', jardin: 'Historial', amigos: 'Amigos', finanzas: 'Finanzas', gracias: 'Gracias', notas: 'Notas', duelos: 'Entrenar', retos: 'Entrenar', redes: 'Entrenar' }
 let bootFocus = false
 function sectionFromUrl(): Section {
   const url = new URL(window.location.href)
@@ -724,6 +727,8 @@ export default function App() {
             : <TareasSimple data={data} commit={commit} onFocus={t => { setFocusPreset(t ? { task: t.text, taskId: t.id } : null); setFocusKey(k => k + 1); setFocusOpen(true); window.scrollTo({ top: 0 }) }} />)}
           {page === 'Comida' && <FoodPage data={data} commit={commit} onMessage={message} />}
           {page === 'Finanzas' && <FinanzasPage data={data} commit={commit} onMessage={message} />}
+          {page === 'Gracias' && <GraciasPage data={data} commit={commit} onMessage={message} />}
+          {page === 'Notas' && <NotasPage data={data} commit={commit} onMessage={message} />}
           {page === 'Historial' && <JardinPage data={data} />}
           {page === 'Amigos' && <AmigosSimple data={data} onMessage={message} onRetar={() => { try { localStorage.setItem('bambu.entreno.modo', 'duelos') } catch { /* solo recuerda la pestaña */ } go('Entrenar') }} />}
           {page === 'Ajustes' && <AjustesSimple data={data} commit={commit} onMessage={message} cloud={cloudConfigured} onExport={exportBackup} onImport={f => void importBackup(f)} onSignOut={() => void signOut()} onDelete={deleteEverything} sync={status} version={VERSION} onSync={() => engine.current ? engine.current.sync() : Promise.resolve(false)} />}

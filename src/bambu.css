@@ -1519,11 +1519,11 @@ small > .sello { margin-left: 6px; }
 .pd-orbe.pulso { animation: pd-pulso .7s var(--ease-pop, ease) both, pd-flota 6s 0.7s ease-in-out infinite; }
 .pd-datos { position: absolute; z-index: 4; left: 8px; right: 8px; bottom: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; text-align: center; }
 .pd-datos button { display: grid; gap: 2px; min-width: 0; padding: 4px 2px; border: 0; background: none; color: var(--d-ink); cursor: pointer; }
-.pd-datos small { color: var(--d-dim); font: 800 11px/1.2 var(--nunito, inherit); letter-spacing: .12em; text-transform: uppercase; }
-.pd-datos b { font: 600 26px/1.1 var(--display); white-space: nowrap; font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+.pd-datos small { color: var(--d-dim); font: 800 11px/1.2 var(--text); letter-spacing: .12em; text-transform: uppercase; }
+.pd-datos b { font: 600 26px/1.1 var(--title); white-space: nowrap; font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
 .pd-datos em { font-style: normal; font-size: 15px; color: var(--d-dim); }
 .pd-up { margin-left: 4px; font-size: 13px; color: var(--d-green-ink); vertical-align: middle; }
-.pd-frase { margin: 0 0 12px; font: 600 22px/1.25 var(--display); color: var(--d-ink); }
+.pd-frase { margin: 0 0 12px; font: 600 22px/1.25 var(--title); color: var(--d-ink); }
 .pd-reglas { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .pd-reglas li { display: grid; gap: 2px; margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--d-surface); }
 .pd-reglas b { color: var(--d-ink); }
@@ -1544,9 +1544,47 @@ small > .sello { margin-left: 6px; }
    ========================================================================== */
 :root .fin-teclado.cuatro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 :root .fin-teclado.cuatro button.op { color: var(--d-green-ink); background: var(--d-surface); font-size: 22px; }
-:root .fin-teclado.cuatro button[aria-label="Pegar una cantidad"] { font: 800 15px/1 var(--nunito, inherit); }
-:root .fin-operacion { margin: 0; text-align: center; color: var(--d-dim); font: 700 16px/1.3 var(--nunito, inherit); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+:root .fin-teclado.cuatro button[aria-label="Pegar una cantidad"] { font: 800 15px/1 var(--text); }
+:root .fin-operacion { margin: 0; text-align: center; color: var(--d-dim); font: 700 16px/1.3 var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 :root .fin-pantalla { cursor: copy; }
 :root .fin-teclas { display: none; }
 @media (hover: hover) and (pointer: fine) { :root .fin-teclas { display: block; } }
 :root .d-shell .fin-csv { margin-top: 6px; }
+
+/* ==========================================================================
+   11. GRACIAS Y NOTAS (22-dic-2026)
+   ========================================================================== */
+/* Gracias: dorado suave, como una vela. Renglones numerados que se palomean al guardarse. */
+.gr .gr-cita { display: inline-block; font-style: normal; color: var(--d-gold); font-weight: 800; }
+.gr-lista { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.gr-lista li { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 10px; margin: 0; }
+.gr-num { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--d-gold-light); color: var(--d-gold); font: 800 15px/1 var(--text); transition: background var(--dur, .26s), color var(--dur, .26s); }
+.gr-lista li.ok .gr-num { background: var(--d-gold); color: var(--d-on-bright); }
+.gr-input { width: 100%; min-width: 0; min-height: 48px; padding: 10px 14px; border: 2px solid var(--d-off); border-radius: 14px; background: var(--d-bg); color: var(--d-ink); font: 600 16px/1.3 var(--text); }
+.gr-input:focus { outline: none; border-color: var(--d-gold); }
+.gr-input::placeholder { color: var(--d-faint); }
+.gr-otra { margin-top: 10px; }
+.gr-recuerdo { border-color: var(--d-gold-lip); background: linear-gradient(160deg, var(--d-gold-light), var(--d-surface) 70%); }
+.gr-eyebrow { display: block; margin-bottom: 8px; color: var(--d-gold); font: 800 12px/1.3 var(--text); letter-spacing: .1em; text-transform: uppercase; }
+.gr-recuerdo ul, .gr-dia ul { display: grid; gap: 6px; margin: 0; padding: 0 0 0 18px; }
+.gr-recuerdo li, .gr-dia li { margin: 0; color: var(--d-ink); overflow-wrap: break-word; }
+.gr-recuerdo li { font: 600 18px/1.35 var(--title); }
+.gr-dia { padding: 12px 0; border-top: 1px solid var(--d-off); }
+.gr-dia:first-of-type { border-top: 0; }
+.gr-dia h3 { margin: 0 0 6px; color: var(--d-dim); font: 800 13px/1.2 var(--text); }
+/* Notas: tarjetas que se leen como papel en la noche; las fijadas llevan un filo verde. */
+.nt-barra { display: grid; gap: 10px; margin: 0 0 12px; }
+.nt-barra .d-btn { justify-self: start; }
+.nt-lista { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.nt-lista li { margin: 0; }
+.nt-card { display: grid; gap: 6px; width: 100%; padding: 14px 16px; border: 2px solid var(--d-off); border-radius: 18px; background: var(--d-surface); color: var(--d-ink); text-align: left; cursor: pointer; }
+.nt-card.fijada { border-color: var(--d-green-lip); box-shadow: inset 4px 0 0 var(--d-green); }
+.nt-card b { font: 600 19px/1.25 var(--title); overflow-wrap: break-word; }
+.nt-resumen { display: block; max-height: calc(1.45em * 3); line-height: 1.45; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, var(--d-ink) 60%, transparent); mask-image: linear-gradient(to bottom, var(--d-ink) 60%, transparent); color: var(--d-dim); white-space: pre-line; overflow-wrap: break-word; }
+.nt-card small { color: var(--d-faint); font-weight: 700; }
+:root .nt-titulo { width: 100%; padding: 6px 0; border: 0; border-bottom: 2px solid var(--d-off); background: transparent; color: var(--d-ink); font: 600 24px/1.25 var(--title); }
+:root .nt-titulo:focus, :root .nt-texto:focus { outline: none; border-color: var(--d-green); }
+:root .nt-texto { width: 100%; min-height: 220px; margin-top: 12px; padding: 12px 0; border: 0; background: transparent; color: var(--d-ink); font: 500 17px/1.55 var(--text); resize: none; overflow: hidden; }
+:root .nt-acciones { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; margin-top: 10px; }
+:root .nt-borrar { margin-top: 12px; color: var(--d-red); }
+@media (min-width: 900px) { .nt-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nt-barra { grid-template-columns: auto minmax(0, 1fr); align-items: center; } }
