@@ -23,7 +23,9 @@
     <script src="./entrada.js"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- 21-dic: portada inmediata. Antes la raíz iba vacía y en un teléfono cansado se veía negro 2 a 5 s mientras
+         carga el código. React la reemplaza sola al arrancar; no usa JavaScript ni pide nada a la red. -->
+    <div id="root"><div style="position:fixed;inset:0;display:grid;place-items:center;align-content:center;gap:14px;background:#090e0b;color:#eef4f0;font:800 30px/1 Georgia,serif;letter-spacing:-.5px"><img src="brote.svg" width="96" height="96" alt="" style="animation:bmb-res 1.6s ease-in-out infinite" />bambú<style>@keyframes bmb-res{50%{transform:translateY(-6px)}}@media (prefers-reduced-motion:reduce){#root img{animation:none!important}}</style></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

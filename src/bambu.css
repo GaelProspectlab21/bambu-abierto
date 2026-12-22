@@ -1228,3 +1228,105 @@ details.fb-lista { display: block; padding: 0; background: var(--d-bg); }
 small > .sello { margin-left: 6px; }
 .am-nombre .sello { margin-top: 4px; }
 .d-deporte-hechos b { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+
+/* 22-dic-2026 · FUSIÓN (rediseño de la versión de Gael, sesión nocturna). Tres cambios de estructura, no de piel:
+   1. La portada de cada sección deja de ser cartelón ("parecía una web hecha en Sites"): sin caja de color, la cifra
+      que mides enorme en Fraunces, una línea de apoyo y tres datos en una fila callada. Brote se queda chico.
+   2. Hoy: lo que te toca va al frente (opción A, elegida en lámina el 20-dic) y el camino de nodos es el protagonista.
+   3. Compu: la navegación baja a un muelle flotante (pedido de Gael, como la versión de Ricardo y Gaia). En el
+      celular se queda la cápsula flotante de abajo: de lado dejaba 318 px de contenido y el pulgar no llega. */
+:root .d-shell .page[data-seccion] .d-hero.cabecera:is(.campo, .brasa, .red) {
+  background: none; border: 0; border-radius: 0; box-shadow: none; padding: 6px 4px 4px; gap: 18px; color: var(--d-ink);
+}
+:root .d-shell .page[data-seccion] .d-hero.cabecera:is(.campo, .brasa, .red)::before,
+:root .d-shell .page[data-seccion] .d-hero.cabecera:is(.campo, .brasa, .red)::after { display: none; }
+:root .d-shell .page[data-seccion] .d-hero.cabecera .cab-top { min-height: 0; align-items: flex-end; }
+:root .d-shell .page[data-seccion] .d-hero.cabecera .d-hero-text p { font-size: 13px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: var(--amb, var(--d-green-ink)); opacity: 1; }
+:root .d-shell .page[data-seccion] .d-hero.cabecera.red .d-hero-text p { color: var(--d-red); }
+:root .d-shell .page[data-seccion] .d-hero.cabecera .d-hero-text h1 { font-size: 34px; color: var(--d-ink); }
+:root .d-shell .page[data-seccion] .d-hero.cabecera .d-hero-text > span { color: var(--d-dim); opacity: 1; font-weight: 700; }
+/* La cifra: lo primero que ves de la sección. */
+:root .d-shell .d-hero.cabecera h1.con-cifra { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
+:root .d-shell .d-hero.cabecera h1 .cab-num { display: block; max-width: 100%; font: 600 76px/0.92 var(--title); font-variation-settings: 'SOFT' 100, 'WONK' 0; letter-spacing: -.045em; font-variant-numeric: tabular-nums; color: var(--d-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root .d-shell .d-hero.cabecera.brasa h1 .cab-num { color: var(--d-orange); }
+:root .d-shell .d-hero.cabecera h1 .cab-num-de { display: block; font: 800 19px/1.2 var(--text); letter-spacing: 0; color: var(--d-dim); -webkit-line-clamp: unset; }
+:root .d-shell .page[data-seccion] .d-hero.cabecera .cab-arte { width: 76px; height: 76px; }
+:root .d-shell .page[data-seccion] .d-hero.cabecera .cab-arte > :is(.brote-art, img, .tallo-3d) { width: 84px; height: 84px; }
+/* Los tres datos: fila callada, sin cajas ni raya de color; la pista es un hilo. */
+:root .d-shell .page[data-seccion] .d-hero.cabecera .cab-datos { border-top: 0; padding-top: 0; gap: 14px; }
+:root .d-shell .page[data-seccion] .d-hero.cabecera .cab-datos dt { color: var(--d-faint); opacity: 1; }
+:root .d-shell .page[data-seccion] .d-hero.cabecera .cab-datos dd b { color: var(--d-ink); font-size: 24px; }
+:root .d-shell .page[data-seccion] .d-hero.cabecera .cab-datos dd small { color: var(--d-faint); opacity: 1; }
+:root .d-shell .page[data-seccion] .d-hero.cabecera .cab-datos > .bien dd b { color: var(--d-green-ink); }
+:root .d-shell .page[data-seccion] .d-hero.cabecera .cab-pista { height: 4px; background: var(--d-off); }
+:root .d-shell .page[data-seccion] .d-hero.cabecera .cab-pista > i { background: var(--amb, var(--d-green)); }
+:root .d-shell .page[data-seccion] .d-hero.cabecera.brasa .cab-pista > i { background: var(--d-orange); }
+@media (max-width: 360px) { :root .d-shell .d-hero.cabecera h1 .cab-num { font-size: 62px; } :root .d-shell .page[data-seccion] .d-hero.cabecera .d-hero-text h1 { font-size: 29px; } }
+
+/* 2. Hoy, opción A: la portada baja a una línea y el escalón de ahora es la única voz fuerte. */
+@media (max-width: 1199px) {
+  :root .d-shell .d-unit2.today .hoy-cab .cab-datos, :root .d-shell .d-unit2.today .hoy-cab .d-hero-text > span { display: none; }
+  :root .d-shell .d-unit2.today .hoy-cab .d-hero-text h1 { font-size: 30px; }
+  :root .d-shell .d-unit2.today .hoy-cab .cab-arte { width: 60px; height: 60px; }
+  :root .d-shell .d-unit2.today .hoy-cab .cab-arte svg { width: 60px; height: 60px; }
+}
+:root .d-shell .d-step2.now { background: var(--d-surface); border: 2px solid var(--d-green); border-radius: var(--p-radius-xl); box-shadow: inset 0 2px 0 var(--p-hi), 0 4px 0 var(--d-green-lip); padding-block: 22px 26px; margin-block: 10px 22px; }
+:root .d-shell .d-step2.now .d-step2-label b { font-family: var(--title); font-variation-settings: 'SOFT' 100; font-weight: 640; font-size: 34px; line-height: 1.05; }
+:root .d-shell .d-step2.now .d-step2-label small { font-size: 16px; color: var(--d-dim); white-space: nowrap; }
+:root .d-shell .d-step2.now .d-mascot { transform: scale(.75); transform-origin: right center; }
+:root .d-shell .d-step2.dice { display: none; }
+:root .d-shell .d-step2:is(.todo, .chest) { opacity: .6; }
+
+/* 3. Compu: muelle flotante abajo, con nombre en cada botón. La barra lateral se va. */
+@media (min-width: 701px) {
+  :root .shell.d-shell { display: block; padding-bottom: 120px; }
+  :root .d-shell > .side { display: none; }
+  :root .d-nav.bottom-nav {
+    display: flex; position: fixed; z-index: 30; left: 50%; right: auto; bottom: 20px; transform: translateX(-50%);
+    width: max-content; max-width: calc(100vw - 32px); gap: 4px; padding: 6px;
+    border: 2px solid var(--d-line); border-radius: 26px; background: var(--d-nav);
+    -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 2px 0 var(--p-hi), var(--p-float);
+  }
+  :root .d-nav.bottom-nav > button { flex: none; display: flex; align-items: center; gap: 8px; min-height: 52px; margin: 0; padding: 0 18px 0 12px; border: 0; border-radius: 20px; background: none; box-shadow: none; color: var(--d-dim); cursor: pointer; transition: background var(--d-t-cambio) var(--d-ease-asiento); }
+  :root .d-nav.bottom-nav > button span { display: inline; font-size: 15px; font-weight: 800; letter-spacing: 0; text-transform: none; }
+  :root .d-nav.bottom-nav > button:hover { background: var(--d-soft); }
+  :root .d-nav.bottom-nav > button.on { background: var(--d-green-light); color: var(--d-green-ink); box-shadow: inset 0 2px 0 var(--p-hi); }
+  :root .d-nav.bottom-nav > button .duo-icon { width: 26px; height: 26px; }
+  :root .d-shell .toast { bottom: 104px; }
+}
+
+/* 4. Perfil (arriba de Ajustes): el rango es el avatar, el nombre en Fraunces y cuatro cifras en una sola tarjeta
+   partida en cuatro (no cuatro cajas iguales). La barra de nivel es la única voz de color: sol, porque es lo ganado. */
+.perfil { display: grid; gap: 16px; padding: 6px 4px 4px; }
+.perfil-top { display: flex; align-items: center; gap: 18px; min-width: 0; }
+.perfil-avatar { flex: none; display: grid; place-items: center; width: 104px; height: 104px; border-radius: 50%; background: var(--d-surface); border: 2px solid var(--d-line); box-shadow: inset 0 2px 0 var(--p-hi), 0 4px 0 var(--d-page-2); }
+.perfil-avatar img { width: 84px; height: 84px; }
+.perfil-quien { display: grid; gap: 4px; min-width: 0; }
+.perfil-quien h1 { margin: 0; font: 600 34px/1.05 var(--title); font-variation-settings: 'SOFT' 100; letter-spacing: -.025em; color: var(--d-ink); overflow-wrap: break-word; }
+.perfil-quien p { margin: 0; font-size: 16px; font-weight: 900; color: var(--d-gold); }
+.perfil-quien small { font-size: 14px; font-weight: 700; color: var(--d-dim); }
+.perfil-nivel { display: grid; gap: 6px; }
+.perfil-pista { display: block; height: 10px; border-radius: 99px; background: var(--d-off); overflow: hidden; }
+.perfil-pista > i { display: block; height: 100%; border-radius: inherit; background: var(--d-gold); }
+.perfil-nivel small { font-size: 13px; font-weight: 800; color: var(--d-faint); }
+.perfil-cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; border: 2px solid var(--d-line); border-radius: 24px; background: var(--d-surface); box-shadow: inset 0 2px 0 var(--p-hi), 0 4px 0 var(--d-page-2); overflow: hidden; }
+.perfil-cifras > div { display: grid; gap: 2px; padding: 14px 16px; min-width: 0; }
+.perfil-cifras > div:nth-child(odd) { border-right: 2px solid var(--d-line); }
+.perfil-cifras > div:nth-child(-n + 2) { border-bottom: 2px solid var(--d-line); }
+.perfil-cifras dt { font-size: 12px; font-weight: 900; letter-spacing: .09em; text-transform: uppercase; color: var(--d-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.perfil-cifras dd { margin: 0; display: grid; }
+.perfil-cifras dd b { font: 600 30px/1.05 var(--title); font-variation-settings: 'SOFT' 100; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--d-ink); }
+.perfil-cifras dd small { font-size: 13px; font-weight: 800; color: var(--d-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.perfil-nota { margin: 0; font-size: 14px; font-weight: 700; color: var(--d-dim); }
+@media (max-width: 360px) { .perfil-avatar { width: 84px; height: 84px; } .perfil-avatar img { width: 68px; height: 68px; } .perfil-quien h1 { font-size: 28px; } }
+@media (min-width: 1200px) { .perfil { max-width: 720px; } }
+
+/* 5. Más: una lista de renglones en una sola tarjeta (como el "Más" de Duolingo y las filas de Gaia), no mosaicos.
+   Ícono, nombre y flecha; la sección donde estás va en verde claro. */
+:root .d-scrim .mas-lista, :root .mas-lista { grid-template-columns: minmax(0, 1fr); gap: 0; border: 2px solid var(--d-line); border-radius: 24px; background: var(--d-surface); box-shadow: inset 0 2px 0 var(--p-hi), 0 4px 0 var(--d-page-2); overflow: hidden; }
+:root .mas-lista .mas-item { display: flex; align-items: center; justify-items: start; gap: 14px; min-height: 60px; padding: 8px 18px 8px 14px; border: 0; border-bottom: 2px solid var(--d-line); border-radius: 0; background: none; box-shadow: none; font-size: 17px; text-align: left; cursor: pointer; }
+:root .mas-lista .mas-item:last-child { border-bottom: 0; }
+:root .mas-lista .mas-item > .duo-icon { flex: none; width: 32px; height: 32px; }
+:root .mas-lista .mas-item::after { content: '›'; margin-left: auto; font-size: 26px; line-height: 1; color: var(--d-faint); }
+:root .mas-lista .mas-item.on { background: var(--d-green-light); color: var(--d-green-ink); box-shadow: none; }
+:root .mas-lista .mas-item:active { transform: none; background: var(--d-soft); }

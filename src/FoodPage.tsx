@@ -222,7 +222,7 @@ export function FoodPage({ data, commit, onMessage }: Props) {
   const prot = Math.round(t.protein)
   const slotsHoy = new Set(meals.map(m => m.slot)).size
   return <section className="d-page d-comida">
-    <Cabecera eyebrow="Comida de hoy" title={<>{t.kcal}<small> kcal</small></>} text={dice}
+    <Cabecera eyebrow="Comida de hoy" title={`${Math.round(t.kcal)} kcal`} text={dice}
       datos={[
         { label: 'Proteína', valor: prot, unidad: metas ? `de ${metas.protein} g` : 'gramos', ...(metas ? { pct: prot / metas.protein * 100, bien: prot >= metas.protein } : {}) },
         { label: 'Comidas', valor: slotsHoy, unidad: 'de 4 tiempos', pct: slotsHoy / 4 * 100, bien: slotsHoy >= 4 },

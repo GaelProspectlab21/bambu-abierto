@@ -10,9 +10,8 @@ import { PauseSetup } from './PauseSetup'
 import { CandadoSetup } from './Candado'
 import { AvisosSetup, WidgetSetup } from './Widget'
 import { AdminAccounts } from './AdminAccounts'
-import { Cabecera } from './ui'
-import { AjustesDiagnostico, hace, versionCorta } from './AjustesDiagnostico'
-import { totalRegistros } from './lib/revisarDatos'
+import { Perfil } from './Perfil'
+import { AjustesDiagnostico, hace } from './AjustesDiagnostico'
 import type { SyncStatus } from './lib/sync'
 import { Sugerencias } from './Sugerencias'
 import { LegalCard } from './Legal'
@@ -115,13 +114,7 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
   ]
 
   return <section className="d-page">
-    <Cabecera eyebrow="Ajustes" title="Tu Bambú" text={cloud ? 'Perfil, barra, avisos y el diagnóstico de tu app.' : 'Sin cuenta: todo vive en este teléfono. Baja un respaldo seguido.'}
-      datos={[
-        { label: 'Versión', valor: versionCorta(version), unidad: `datos ${data.schemaRevision}` },
-        cloud ? { label: 'Nube', valor: sync?.pending ? sync.pending : 'al día', unidad: sync?.pending ? 'sin subir' : hace(sync?.lastSyncAt), bien: !sync?.pending } : { label: 'Nube', valor: 'apagada', unidad: 'sin cuenta' },
-        { label: 'Registros', valor: totalRegistros(data).toLocaleString('es-MX'), unidad: 'en total' },
-      ]}
-      aside={<DuoIcon name="engrane" size={60} />} />
+    <Perfil data={data} nota={cloud ? (sync?.pending ? `Nube: ${sync.pending} sin subir.` : `Nube al día, ${hace(sync?.lastSyncAt)}.`) : 'Sin cuenta: todo vive en este teléfono. Baja un respaldo seguido.'} />
 
 
     <TarjetaVersion conCuenta={cloud} />

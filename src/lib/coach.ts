@@ -3,7 +3,7 @@
  * toca. Nada aquí adivina: cada recomendación sale de lo que registraste y de una regla
  * escrita (casi todas del método de Juanma, ver juanma.ts).
  */
-import { porDatos, seriesDel } from './memo'
+import { porDatos, seriesDel, seriesDeEjercicio } from './memo'
 import { dateKey, type Activity, type AppData, type TrainingSet } from './model'
 import { proteinMealsOn } from './nutrition'
 import { exercise, grupoDeSerie, ladder, musculosDeSerie, MUSCLES, nextInLadder, prevInLadder, SHIELD_SLOTS, TEMPLATES, type Exercise, type Muscle, type Slot } from './exercises'
@@ -134,11 +134,24 @@ export function available(ex: Exercise, equipment: string[]): boolean {
   return ex.equipment.every(e => e === 'nada' || equipment.includes(e))
 }
 
+/**
+ * La serie más reciente de esos ejercicios (21-dic). Antes se copiaba y ORDENABA todo data.sets por cada patrón (17)
+ * en cada pantalla: con un año era lo que más bloqueaba al abrir Hoy. Ahora mira solo las series de esos ejercicios
+ * (índice de memo.ts). Mismo resultado: la de mayor `at` y, si empatan, la que va primero en data.sets.
+ */
+function ultimaDe(data: AppData, ejercicios: string[]): TrainingSet | undefined {
+  let mejor: TrainingSet | undefined
+  for (const id of ejercicios) for (const s of seriesDeEjercicio(data, id)) {
+    if (!mejor || s.at > mejor.at || (s.at === mejor.at && data.sets.indexOf(s) < data.sets.indexOf(mejor))) mejor = s
+  }
+  return mejor
+}
+
 /** El escalón en el que estás en un patrón: el último que registraste, o el de arranque. */
 export function currentForSlot(data: AppData, slot: Slot): Exercise {
   const options = ladder(slot)
   const ids = new Set(options.map(e => e.id))
-  const last = [...data.sets].filter(s => ids.has(s.exercise)).sort((a, b) => b.at - a.at)[0]
+  const last = ultimaDe(data, options.map(e => e.id))
   // v11.4: el escalón que elegiste (diagnóstico o "no me sale") gana si es más nuevo que tu última serie.
   const elegido = data.settings.escalones?.[slot]
   const ex = elegido && ids.has(elegido.id) ? exercise(elegido.id) : undefined
@@ -270,7 +283,16 @@ export function alternarHoyNo(data: AppData, today: string, id: string): AppData
   return { ...data, settings: { ...data.settings, hoyNo: names.length ? { day: today, names } : undefined } }
 }
 
+/**
+ * 21-dic: el plan del día se pedía desde Hoy, el siguiente paso, la rutina, el tallo y el coach, cada uno con su
+ * propio `now`, y se recalculaba entero cada vez (recorre la semana y los 13 músculos). Se guarda por objeto de
+ * datos y por minuto: dentro del mismo minuto la respuesta es la misma.
+ */
+const planPorMinuto = porDatos((data: AppData, minuto: string) => calcularPlan(data, Number(minuto) * 60000))
 export function todayPlan(data: AppData, now = Date.now()): TodayPlan {
+  return planPorMinuto(data, String(Math.floor(now / 60000)))
+}
+function calcularPlan(data: AppData, now: number): TodayPlan {
   const today = dateKey(new Date(now))
   // Si anoche reportaste dolor de pecho en la reflexión y hoy aún no hay check-in, la precaución sigue vigente.
   const checkin = data.checkins.find(c => c.day === today) ?? (data.checkins.find(c => c.day === shift(today, -1))?.pain === 'pecho' ? data.checkins.find(c => c.day === shift(today, -1)) : undefined)

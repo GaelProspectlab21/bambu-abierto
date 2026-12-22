@@ -1226,6 +1226,12 @@ ok('votos por tu norte: un voto por acción real, entreno por día, rescates y n
   assert.equal(nuevo.settings.trainingLevel, 1, 'el nivel sobrevive al limpiar')
   assert.ok(currentForSlot(nuevo, 'empuje').level < currentForSlot(avanzado, 'empuje').level, 'nivel 1 arranca más abajo que nivel 4')
   assert.equal(currentForSlot(base, 'empuje').id, 'pushup', 'sin nivel, arranca como antes')
+  // 21-dic: el escalón sale de la serie más reciente aunque no sea la última de la lista; si empatan, la primera.
+  const serie = (id, exercise, at) => ({ id, day: '2026-12-01', exercise, reps: 10, at })
+  const desorden = normalizeData({ ...base, sets: [serie('a', 'pushup-wall', 500), serie('b', 'pushup-knee', 900), serie('c', 'squat', 999), serie('d', 'pushup-incline', 100)] })
+  assert.equal(currentForSlot(desorden, 'empuje').id, 'pushup-knee', 'la serie más reciente del patrón, no la última de la lista')
+  const empate = normalizeData({ ...base, sets: [serie('a', 'pushup-incline', 700), serie('b', 'pushup-wall', 700)] })
+  assert.equal(currentForSlot(empate, 'empuje').id, 'pushup-incline', 'con empate gana la que va primero, como el sort de antes')
 }
 ok('versículos sueltos se suman al capítulo y el coach arranca en el escalón de tu nivel')
 
@@ -3728,8 +3734,16 @@ async function registroChecks() {
 // el verde sólido es LA acción: ninguna sección vuelve a abrir con una tarjeta amarilla o verde sólida propia.
 {
   const src = f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')
-  for (const f of ['TareasSimple.tsx', 'FoodPage.tsx', 'FinanzasPage.tsx', 'Jardin.tsx', 'AjustesSimple.tsx', 'Night.tsx'])
+  for (const f of ['TareasSimple.tsx', 'FoodPage.tsx', 'FinanzasPage.tsx', 'Jardin.tsx', 'Night.tsx'])
     assert.match(src(f), /<(Cabecera|Heading)\b/, `${f} abre con la Cabecera de Bambú`)
+  // 22-dic (fusión): Ajustes abre con el Perfil (avatar del rango, nombre y cuatro cifras), a la Duolingo.
+  assert.match(src('AjustesSimple.tsx'), /<Perfil\b/, 'Ajustes abre con el Perfil')
+  // La cifra del título va enorme y sola: "20 días leyendo" se parte en 20 y "días leyendo"; "Torso" no se toca.
+  const re = new RegExp(src('ui.tsx').match(/const cifra = typeof title === 'string' \? \/(.+?)\/\.exec\(title\)/)[1])
+  assert.deepEqual([...re.exec('20 días leyendo')].slice(1), ['20', 'días leyendo'])
+  assert.deepEqual([...re.exec('140 kcal')].slice(1), ['140', 'kcal'])
+  assert.deepEqual([...re.exec('$1,250.50')].slice(1), ['$1,250.50', undefined])
+  assert.equal(re.exec('Torso'), null); assert.equal(re.exec('Capítulo 2'), null); assert.equal(re.exec('Buenas tardes'), null); assert.equal(re.exec('3er lugar'), null, 'no corta un título que solo empieza con número')
   for (const f of ['TareasSimple.tsx', 'FoodPage.tsx', 'MiRutina.tsx', 'TrainingPage.tsx', 'ReadingPage.tsx'])
     assert.doesNotMatch(src(f), /d-hero (gold|green|blue)\b|d-comida-hero/, `${f}: la cabecera no es dorada ni verde sólida`)
   assert.match(src('ui.tsx'), /className=\{`d-hero \$\{tono\} cabecera/, 'la Cabecera pinta d-hero con su tono (campo por defecto)')
@@ -3910,7 +3924,7 @@ async function otrasLigasChecks() {
 
   // El código: una portada en todas las secciones, Comida sin "Lo de siempre" y sin calorías a un menor.
   const src = f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')
-  for (const f of ['FoodPage.tsx', 'FinanzasPage.tsx', 'TareasSimple.tsx', 'Jardin.tsx', 'AmigosSimple.tsx', 'AjustesSimple.tsx', 'HoyLista.tsx', 'MiRutina.tsx', 'RachaLectura.tsx']) assert.match(src(f), /datos=\{/, `${f} usa la portada con sus tres datos`)
+  for (const f of ['FoodPage.tsx', 'FinanzasPage.tsx', 'TareasSimple.tsx', 'Jardin.tsx', 'AmigosSimple.tsx', 'HoyLista.tsx', 'MiRutina.tsx', 'RachaLectura.tsx']) assert.match(src(f), /datos=\{/, `${f} usa la portada con sus tres datos`)
   assert.doesNotMatch(src('FoodPage.tsx'), /Lo de siempre, en un toque/, 'el bloque repetido de Comida se fue (vive en Repetir)')
   const mc = src('MetaComida.tsx')
   assert.match(mc, /cifra: \{ valor: t\.kcal, unidad: 'kcal hoy' \}/, 'la cifra del festejo son tus kcal, también en crecimiento (Gael: es muy importante)')
