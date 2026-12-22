@@ -62,7 +62,7 @@ export function stage(pct: number): 0 | 1 | 2 | 3 | 4 {
 export function firstDay(data: AppData, today: string): string {
   const days = [
     ...Object.keys(data.habits), ...data.sets.map(s => s.day), ...data.tasks.flatMap(t => t.completedOn ? [t.completedOn] : []),
-    ...data.reading.map(r => r.day), ...data.activities.map(a => a.day),
+    ...data.reading.map(r => r.day), ...data.activities.flatMap(a => a.id.startsWith('sueno:') ? [] : [a.day]),
   ].filter(d => d <= today).sort()
   return days[0] ?? today
 }

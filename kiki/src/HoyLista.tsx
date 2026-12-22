@@ -16,6 +16,7 @@ import { DuoIcon, type DuoIconName } from './DuoIcons'
 import { ReadSheet } from './LeerSheet'
 import { MorningSheet, morningAnswered, morningDone } from './Manana'
 import { setupMorning } from './lib/manana'
+import { contestada, nocheDe, suenoActivo } from './lib/sueno'
 import { alternarTarea } from './lib/tareas'
 import { removeWalkFromRoutine, walkDone, walkLabel, walkProgress, WALK_KM, WALK_MIN } from './lib/cardio'
 import { CardioSheet } from './Cardio'
@@ -138,7 +139,8 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
     try {
       if (new Date().getHours() >= 13 || localStorage.getItem(flag)) return
       const m = morningDone(data, today)
-      if (!m.total || m.done >= m.total || morningAnswered(today).length) return
+      const sinSueno = suenoActivo(data) && !contestada(nocheDe(data, today))
+      if (!sinSueno && (!m.total || m.done >= m.total || morningAnswered(today).length)) return
       localStorage.setItem(flag, '1')
       setSheet('manana')
     } catch { return }

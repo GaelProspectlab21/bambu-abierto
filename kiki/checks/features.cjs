@@ -1755,6 +1755,43 @@ ok('dónde entrenas: casa, gym o mixto, con pesas, máquinas, remo y calentamien
   ok('Carril a Bambú: carreras y desafíos llegan con su resultado y no se duplican con lo de Garmin')
 }
 {
+  const S = moduleOf('sueno'), Rl = moduleOf('reloj'), J = moduleOf('jardin'), P = moduleOf('perfil'), T = moduleOf('tablaAmigos')
+  const hoy = '2026-12-22'
+  const casa = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, sleepTarget: 8, reminders: { on: false, checkin: '07:00', read: '20:00', train: '17:30', wake: '05:00', photos: false }, habits: [{ id: 'd1', label: 'Dormir a mi hora', mark: 'D', when: 'manana' }, { id: 'p1', label: 'Sin pantallas antes de dormir', mark: 'P', when: 'manana' }] } })
+  const m = S.metasSueno(casa)
+  assert.deepEqual(m, { cama: '21:00', despertar: '05:00', horas: 8 })
+  assert.equal(S.desfase('00:10', '23:50'), 20); assert.equal(S.desfase('20:30', '21:00'), -30)
+  assert.equal(S.aTiempo('21:20', '21:00'), true); assert.equal(S.aTiempo('21:21', '21:00'), false, '20 minutos de tolerancia')
+  assert.equal(S.suenoActivo(casa), true, 'con el hábito de dormir ya pregunta'); assert.equal(S.suenoActivo(EMPTY_DATA), false)
+  assert.equal(S.suenoActivo(S.ponSueno(casa, false, hoy)), false, 'se puede apagar')
+  let d = S.guardaNoche(casa, S.respuesta(hoy, m, '22:30', '05:00', false, true))
+  assert.deepEqual(d.habits[hoy] ?? [], [], 'fallar no marca el hábito')
+  assert.equal(S.nocheDe(d, hoy).minutos, 390); assert.equal(S.contestada(S.nocheDe(d, hoy)), true)
+  assert.deepEqual(S.nocheDe(normalizeData(d), hoy), S.nocheDe(d, hoy), 'la noche sobrevive a guardarse en la nube')
+  const reg = (extra, cantidad = 27000, id = '1766400000123') => ({ id, tipo: 'deporte', nota: 'sueno', cantidad, extra, dia: hoy, hora: '05:10' })
+  const g = Rl.aplicarReloj(d, [reg('84~21:10~05:04~71~245~88~8~480')])
+  const n = S.nocheDe(g, hoy)
+  assert.deepEqual([n.garmin, n.puntos, n.inicio, n.fin, n.minutos, n.durmio, n.desperto, n.fases.rem], [true, 84, '21:10', '05:04', 450, true, true, 88], 'el Garmin corrige lo que contestaste')
+  assert.deepEqual(g.habits[hoy], ['d1'], 'marca solo el hábito de dormir, no el de pantallas')
+  assert.equal(Rl.aplicarReloj(g, [reg('84~21:10~05:04~71~245~88~8~480', 27000, '1766400000999')]), g, 'la misma noche no se repite')
+  const c = S.guardaNoche(g, S.corrige(n, false, true))
+  assert.deepEqual(c.habits[hoy], []); assert.equal(S.nocheDe(Rl.aplicarReloj(c, [reg('85~21:12~05:05~71~245~88~8~480')]), hoy).durmio, false, 'tu corrección manda')
+  for (const mala of ['84~25:10~05:04', '', '84~21:10']) assert.equal(Rl.aplicarReloj(casa, [reg(mala)]), casa, 'dato malo no entra')
+  assert.equal(S.escribeNoche({ day: hoy, durmio: false, desperto: false, inicio: '22:22', fin: '05:05', minutos: 1200, puntos: 100, fases: { profundo: 1200, ligero: 1200, rem: 1200, despierto: 1200 }, necesita: 900, garmin: true, corregida: true }).length < 300, true)
+  let serie = casa
+  for (const [i, h] of ['22:40', '22:50', '22:45'].entries()) { const day = J.shiftDay(hoy, i - 2); serie = S.guardaNoche(serie, S.respuesta(day, m, h, '05:00')) }
+  assert.equal(S.consejoSueno(serie, hoy).titulo, 'Llevas 3 noches tarde'); assert.match(S.consejoSueno(serie, hoy).texto, /22:15, media hora antes/)
+  assert.equal(S.consejoSueno(S.guardaNoche(casa, S.respuesta(hoy, m, '01:00', '05:00')), hoy).corta, true, 'dormir muy poco sugiere la rutina corta')
+  assert.equal(S.consejoSueno(casa, hoy), null)
+  const r = S.resumenSueno(serie, hoy, 7)
+  assert.deepEqual([r.dias.length, r.con.length, r.bien, r.medidas], [7, 3, 0, 3]); assert.equal(Math.round(r.promedio), 375); assert.equal(r.varia, 3)
+  assert.equal(J.firstDay(serie, hoy), hoy, 'las noches no mueven el inicio de la racha')
+  assert.equal(P.soloPuntos({ nivel: 0, xp: 0, rango: '' }), true); assert.equal(P.soloPuntos({ nivel: 6, xp: 1212, rango: 'Raíces' }), false)
+  assert.deepEqual(T.semanaDe({ uid: 'x', apodo: 'X', avatar: 0, racha: 2, semanaDe: '2026-12-21', puntos: 3, puntosPrev: 4, hoy: { dia: hoy, puntos: 2 } }, hoy), { puntos: 3, prev: 4, hoy: 2 })
+  assert.deepEqual(T.semanaDe({ uid: 'x', apodo: 'X', avatar: 0, racha: 2, semanaDe: '2026-12-14', puntos: 9, hoy: { dia: '2026-12-20', puntos: 2 } }, hoy), { puntos: 0, prev: 9, hoy: 0 })
+  ok('sueño: dos preguntas o el Garmin, 20 min de tolerancia, tu corrección manda, consejo del día y rutina corta; amigos de la otra versión enseñan sus puntos')
+}
+{
   const R = moduleOf('rutina'), P = moduleOf('pesas'), G = moduleOf('guias')
   const { toRecords: aReg, applyRecords: deReg } = moduleOf('records')
   const it = (name, target, kg) => ({ id: name.slice(0, 8), name, kind: 'reps', target, ...(kg ? { kg } : {}) })

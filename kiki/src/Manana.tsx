@@ -10,6 +10,8 @@ import { rewardSound } from './ui'
 import { BroteArt } from './Brote'
 import { DuoIcon } from './DuoIcons'
 import { Sheet } from './Sheet'
+import { PreguntasSueno } from './SuenoPreguntas'
+import { contestada, habitosSueno, nocheDe, suenoActivo } from './lib/sueno'
 
 type Commit = (update: (d: AppData) => AppData) => void
 const KEY = (day: string) => `bambu.manana.${day}`
@@ -27,11 +29,14 @@ export function morningDone(data: AppData, day: string): { done: number; total: 
 
 export function MorningSheet({ data, commit, onClose }: { data: AppData; commit: Commit; onClose: () => void }) {
   const today = dateKey()
-  const list = morningHabits(data)
+  const [pide, setPide] = useState(() => suenoActivo(data) && !contestada(nocheDe(data, today)))
+  const deSueno = new Set(suenoActivo(data) ? habitosSueno(data).map(h => h.id) : [])
+  const todos = morningHabits(data)
+  const list = todos.filter(h => !deSueno.has(h.id))
   const [answered, setAnswered] = useState<string[]>(() => morningAnswered(today))
   const [step, setStep] = useState(() => { const i = list.findIndex(h => !morningAnswered(today).includes(h.id)); return i < 0 ? list.length : i })
   const h = list[step]
-  const yes = list.filter(x => habitOn(data, x, today)).length
+  const yes = todos.filter(x => habitOn(data, x, today)).length
 
   function answer(v: boolean, el: HTMLElement) {
     if (!h) return
@@ -46,6 +51,7 @@ export function MorningSheet({ data, commit, onClose }: { data: AppData; commit:
     setStep(step + 1)
   }
 
+  if (pide) return <Sheet title={`Buenos días${data.profile.name ? `, ${data.profile.name}` : ''}`} tall onClose={onClose}><PreguntasSueno data={data} commit={commit} onListo={() => setPide(false)} /></Sheet>
   return <Sheet title={`Buenos días${data.profile.name ? `, ${data.profile.name}` : ''}`} tall onClose={onClose}>
     <div className="d-bar green"><span style={{ width: `${list.length ? Math.min(step, list.length) / list.length * 100 : 0}%` }} /></div>
     {h ? <div className="d-quiz">
@@ -58,11 +64,11 @@ export function MorningSheet({ data, commit, onClose }: { data: AppData; commit:
       </div>
       {step > 0 && <button type="button" className="d-link" onClick={() => setStep(step - 1)}>Atrás</button>}
     </div> : <div className="d-quiz">
-      <BroteArt mood={yes === list.length ? 'orgulloso' : 'feliz'} size={120} />
-      <h2 className="d-quiz-q">{yes === list.length ? '¡Mañana perfecta!' : `${yes} de ${list.length} listos`}</h2>
-      <ul className="d-quiz-sum">{list.map(x => { const ok = habitOn(data, x, today); return <li key={x.id} className={ok ? 'ok' : ''}><span>{ok ? '✓' : '×'}</span>{x.label}</li> })}</ul>
+      <BroteArt mood={yes === todos.length ? 'orgulloso' : 'feliz'} size={120} />
+      <h2 className="d-quiz-q">{yes === todos.length ? '¡Mañana perfecta!' : `${yes} de ${todos.length} listos`}</h2>
+      <ul className="d-quiz-sum">{todos.map(x => { const ok = habitOn(data, x, today); return <li key={x.id} className={ok ? 'ok' : ''}><span>{ok ? '✓' : '×'}</span>{x.label}</li> })}</ul>
       <button type="button" className="d-btn green wide" onClick={onClose}>Listo</button>
-      <button type="button" className="d-link" onClick={() => { setStep(0) }}>Cambiar respuestas</button>
+      <button type="button" className="d-link" onClick={() => { setStep(0); setPide(suenoActivo(data)) }}>Cambiar respuestas</button>
     </div>}
   </Sheet>
 }
