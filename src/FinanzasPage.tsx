@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState, type CSSProperties, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { dateKey, type AppData, type CuentaTipo, type DeudaTipo, type MetaAhorro, type Movimiento, type MovTipo } from './lib/model'
 import {
   aCentavos, activas, categoriasOrdenadas, cobrarFijos, confirmar, borrarMov, cadaTexto, deudas, diasSinAnotar, favoritos, fijosMes,
   guardarCuenta, guardarDeuda, guardarFijo, guardarMeta, guardarMov, guardarPresupuestos, mesDe, mesMas, movimientosMes, nombreMes,
   pesos, porConfirmar, presupuestoMes, progresoMeta, quitarCuenta, quitarDeuda, quitarFijo, quitarMeta, resumenMes, saldoDe, totales, ultimosMeses,
-  CATEGORIAS_GASTO, TIPO_CUENTA, type NuevoMov,
+  CATEGORIAS_GASTO, TIPO_CUENTA, cuentaDeTexto, csvMes, montoDePegado, type NuevoMov,
 } from './lib/finanzas'
 import { Sheet } from './Sheet'
 import { DuoIcon } from './DuoIcons'
@@ -155,7 +155,7 @@ function FinanzasContenido({ data, commit, onMessage, onCerrar }: Props & { onCe
 
     <Metas data={data} hoy={hoy} onNueva={() => setForma({ tipo: 'meta' })} onEditar={id => setForma({ tipo: 'meta', id })} onApartar={setApartar} />
     <Mes data={data} mes={mes} hoy={hoy} setMes={m => { setMes(m); setFiltro(null) }} filtro={filtro} onFiltrar={setFiltro} onTopes={() => setForma({ tipo: 'topes' })} />
-    <Movimientos key={mes} data={data} mes={mes} filtro={filtro} onQuitarFiltro={() => setFiltro(null)} onEditar={m => setAnotar({ tipo: m.tipo, editar: m })} />
+    <Movimientos key={mes} data={data} mes={mes} filtro={filtro} onQuitarFiltro={() => setFiltro(null)} onEditar={m => setAnotar({ tipo: m.tipo, editar: m })} onMessage={t => onMessage(t)} />
     <FijosDeudas data={data} hoy={hoy} onNueva={tipo => setForma({ tipo })} onEditar={(tipo, id) => setForma({ tipo, id })} onAbonar={setAbono} />
     <Cuentas data={data} onNueva={() => setForma({ tipo: 'cuenta' })} onEditar={id => setForma({ tipo: 'cuenta', id })} />
     <SeisMeses data={data} mes={mes} />
@@ -163,7 +163,8 @@ function FinanzasContenido({ data, commit, onMessage, onCerrar }: Props & { onCe
 
     {anotar && <Anotar data={data} hoy={hoy} tipo={anotar.tipo} editar={anotar.editar} onClose={() => setAnotar(null)}
       onBorrar={anotar.editar ? () => { borrar(anotar.editar!); setAnotar(null) } : undefined}
-      onGuardar={(mov, el) => { guardar(mov, anotar.editar?.id, el); setAnotar(null) }} />}
+      onGuardar={(mov, el) => { guardar(mov, anotar.editar?.id, el); setAnotar(null) }}
+      onRepetir={(mov, el) => { guardar(mov, undefined, el); setAnotar(null) }} onMessage={t => onMessage(t)} />}
     {forma && <Formas forma={forma} data={data} commit={commit} onClose={() => setForma(null)} onMessage={onMessage} />}
     {apartar && <Apartar meta={apartar} onClose={() => setApartar(null)} onGuardar={(c, el, saco) => {
       const m = apartar
@@ -266,12 +267,12 @@ function Mes({ data, mes, hoy, setMes, filtro, onFiltrar, onTopes }: { data: App
 
 /** Los movimientos del mes por día, con su total. Enseña los tres días más recientes y el resto a un toque.
  *  Cada fila se toca para cambiarla o borrarla (5-dic: ahora lo dice, antes nadie lo descubría). */
-function Movimientos({ data, mes, filtro, onQuitarFiltro, onEditar }: { data: AppData; mes: string; filtro: string | null; onQuitarFiltro: () => void; onEditar: (m: Movimiento) => void }) {
+function Movimientos({ data, mes, filtro, onQuitarFiltro, onEditar, onMessage }: { data: AppData; mes: string; filtro: string | null; onQuitarFiltro: () => void; onEditar: (m: Movimiento) => void; onMessage: (t: string) => void }) {
   const [todo, setTodo] = useState(false)
   const [buscar, setBuscar] = useState('')
   const q = buscar.trim().toLowerCase()
   const delMes = movimientosMes(data, mes).filter(m => !m.porConfirmar)
-  const movs = delMes.filter(m => (!filtro || (m.tipo === 'gasto' && (m.categoria ?? 'Otros') === filtro)) && (!q || `${m.nota ?? ''} ${m.categoria ?? ''}`.toLowerCase().includes(q)))
+  const movs = delMes.filter(m => (!filtro || (m.tipo === 'gasto' && (m.categoria ?? 'Otros') === filtro)) && (!q || `${m.nota ?? ''} ${m.categoria ?? ''} ${m.monto / 100} ${(m.monto / 100).toFixed(2)}`.toLowerCase().includes(q.replace(/[$,]/g, ''))))
   const nombre = new Map(data.cuentas.map(c => [c.id, c.nombre]))
   const porDia = new Map<string, Movimiento[]>()
   for (const m of [...movs].sort((a, b) => b.day.localeCompare(a.day) || b.at - a.at)) porDia.set(m.day, [...(porDia.get(m.day) ?? []), m])
@@ -281,6 +282,7 @@ function Movimientos({ data, mes, filtro, onQuitarFiltro, onEditar }: { data: Ap
     <div className="d-card-head"><h2>Movimientos</h2>{delMes.length > 0 && <small className="fin-movs-n">{delMes.length}</small>}</div>
     {delMes.length > 6 && <input className="d-input fin-buscar" type="search" value={buscar} onChange={e => setBuscar(e.target.value)} placeholder="Buscar: tacos, camión, Kiki" aria-label="Buscar movimientos" />}
     {filtro && <div className="fin-filtro"><span>Solo <b>{filtro}</b>: {pesos(total)}</span><button type="button" className="d-link" onClick={onQuitarFiltro}>Ver todos</button></div>}
+    {q && !filtro && movs.length > 0 && <div className="fin-filtro"><span>{movs.length} {movs.length === 1 ? 'movimiento' : 'movimientos'}, salió <b>{pesos(total)}</b></span></div>}
     {!movs.length && <p className="d-hint left">{q || filtro ? 'Nada con eso en este mes.' : `Sin movimientos en ${nombreMes(mes)}.`}</p>}
     {movs.length > 0 && !filtro && !q && <p className="d-hint left fin-toca">Toca uno para cambiar el monto, la categoría o borrarlo.</p>}
     {(todo || filtro || q ? dias : dias.slice(0, 3)).map(([day, lista]) => {
@@ -298,13 +300,18 @@ function Movimientos({ data, mes, filtro, onQuitarFiltro, onEditar }: { data: Ap
       </div>
     })}
     {!filtro && !q && dias.length > 3 && <button type="button" className="d-link" onClick={() => setTodo(!todo)}>{todo ? 'Ver menos' : `Ver los ${dias.length} días`}</button>}
+    {delMes.length > 0 && <button type="button" className="d-link fin-csv" onClick={async () => {
+      try { await navigator.clipboard.writeText(csvMes(data, mes)); haptic(6); onMessage(`Copiado ${nombreMes(mes)}: pégalo en Excel o Sheets.`) } catch { onMessage('No se pudo copiar.') }
+    }}>Copiar el mes para Excel</button>}
   </div>
 }
+
+const TECLA_NOMBRE: Record<string, string> = { borrar: 'Borrar un número', '.': 'Punto', '+': 'Sumar', '-': 'Restar', '=': 'Ver el total', pegar: 'Pegar una cantidad' }
 
 /** El teclado propio: el monto primero, luego tocas la categoría y se guarda. Dos toques.
  *  Al CAMBIAR uno (5-dic): la primera tecla reemplaza el monto (antes se pegaba al final: $12 y un 5 daba $125),
  *  la categoría se elige sin guardar y hay un botón claro de Guardar cambios. */
-function Anotar({ data, hoy, tipo: tipo0, editar, onGuardar, onBorrar, onClose }: { data: AppData; hoy: string; tipo: MovTipo; editar?: Movimiento; onGuardar: (m: NuevoMov, el?: HTMLElement) => void; onBorrar?: () => void; onClose: () => void }) {
+function Anotar({ data, hoy, tipo: tipo0, editar, onGuardar, onRepetir, onBorrar, onClose, onMessage }: { data: AppData; hoy: string; tipo: MovTipo; editar?: Movimiento; onGuardar: (m: NuevoMov, el?: HTMLElement) => void; onRepetir?: (m: NuevoMov, el?: HTMLElement) => void; onBorrar?: () => void; onClose: () => void; onMessage: (t: string) => void }) {
   const cuentas = activas(data)
   const ultima = [...data.movimientos].sort((a, b) => b.at - a.at).find(m => m.cuenta)?.cuenta ?? ''
   const [tipo, setTipo] = useState<MovTipo>(tipo0)
@@ -316,30 +323,66 @@ function Anotar({ data, hoy, tipo: tipo0, editar, onGuardar, onBorrar, onClose }
   const [nota, setNota] = useState(editar?.nota ?? '')
   const [cat, setCat] = useState<string | undefined>(editar?.categoria)
   const [nueva, setNueva] = useState<string | null>(null)
-  const monto = aCentavos(txt) ?? 0
+  const monto = cuentaDeTexto(txt) ?? 0
+  const operacion = /\d[+-]/.test(txt)
   const cats = categoriasOrdenadas(data, tipo === 'ingreso' ? 'ingreso' : 'gasto')
+  // 22-dic: el teclado suma y resta (120+45), acepta las teclas de la compu y lo que pegues.
   const tecla = (k: string) => {
     const t = fresco ? '' : txt
     setFresco(false)
+    const ultimo = t.split(/[+-]/).pop() ?? ''
     if (k === 'borrar') { setTxt(t.slice(0, -1)); return }
-    if (k === '.') { setTxt(t.includes('.') ? t : `${t || '0'}.`); return }
-    if (/\.\d\d$/.test(t) || t.replace('.', '').length >= 9) { setTxt(t); return }
-    setTxt(t === '0' ? k : t + k)
+    if (k === 'limpiar') { setTxt(''); return }
+    if (k === '=') { if (monto) setTxt(String(monto / 100)); return }
+    if (k === '+' || k === '-') { if (!t) return; setTxt(/[+-]$/.test(t) ? t.slice(0, -1) + k : t.replace(/\.$/, '') + k); return }
+    if (k === '.') { setTxt(ultimo.includes('.') ? t : `${t}${ultimo ? '' : '0'}.`); return }
+    if (/\.\d\d$/.test(ultimo) || ultimo.replace('.', '').length >= 9 || t.length >= 40) { setTxt(t); return }
+    setTxt(ultimo === '0' ? t.slice(0, -1) + k : t + k)
   }
+  const pegar = (texto: string) => {
+    const c = montoDePegado(texto)
+    if (!c) { onMessage('No encontré una cantidad en lo que pegaste.'); return }
+    haptic(8); setFresco(false); setTxt(String(c / 100))
+  }
+  const pegarBoton = async () => {
+    try { pegar(await navigator.clipboard.readText()) } catch { onMessage('Tu teléfono no dejó pegar. Mantén el dedo en la cifra y elige Pegar.') }
+  }
+  const copiar = async () => {
+    if (!monto) return
+    try { await navigator.clipboard.writeText((monto / 100).toFixed(2)); haptic(6); onMessage(`Copiado: ${pesos(monto, false, true)}`) } catch { onMessage('No se pudo copiar.') }
+  }
+  const ref = useRef({ tecla, pegar, monto, editar, cats, listo: (_c: string | undefined) => {} })
+  useEffect(() => {
+    const escribiendo = (e: Event) => { const el = e.target as HTMLElement | null; return !!el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA' || el.isContentEditable) }
+    const tecleo = (e: KeyboardEvent) => {
+      if (escribiendo(e) || e.metaKey || e.ctrlKey || e.altKey) return
+      const r = ref.current
+      const k = e.key === ',' ? '.' : e.key === 'Backspace' ? 'borrar' : e.key === 'Delete' ? 'limpiar' : e.key === '*' ? '' : e.key
+      if (/^[0-9.+=-]$/.test(k) || k === 'borrar' || k === 'limpiar') { e.preventDefault(); r.tecla(k); return }
+      if (e.key === 'Enter' && r.monto) { e.preventDefault(); r.listo(r.editar ? r.editar.categoria : r.cats[0]) }
+    }
+    const pegado = (e: ClipboardEvent) => { if (escribiendo(e)) return; const t = e.clipboardData?.getData('text') ?? ''; if (t) { e.preventDefault(); ref.current.pegar(t) } }
+    window.addEventListener('keydown', tecleo); window.addEventListener('paste', pegado)
+    return () => { window.removeEventListener('keydown', tecleo); window.removeEventListener('paste', pegado) }
+  }, [])
   const listo = (categoria: string | undefined, el?: HTMLElement) => {
     if (monto <= 0) return
     onGuardar({ tipo, monto, cuenta, destino: tipo === 'mover' ? destino : undefined, categoria, nota: nota.trim() || undefined, day }, el)
   }
+  ref.current = { tecla, pegar, monto, editar, cats, listo: (c: string | undefined) => listo(editar ? cat : c) }
   const elegir = (c: string, el: HTMLElement) => { if (editar) { setCat(c); haptic(6) } else listo(c, el) }
   const otroDia = day !== hoy && day !== ayer(hoy)
   return <Sheet title={editar ? 'Cambiar movimiento' : tipo === 'ingreso' ? 'Me entró' : tipo === 'mover' ? 'Mover entre cuentas' : 'Anotar gasto'} onClose={onClose}>
     <div className="d-mode three" role="tablist">
       {(['gasto', 'ingreso', ...(cuentas.length >= 2 ? ['mover'] : [])] as MovTipo[]).map(t => <button key={t} type="button" role="tab" aria-selected={tipo === t} className={tipo === t ? 'on' : ''} onClick={() => { if (t !== tipo) setCat(undefined); setTipo(t) }}>{t === 'gasto' ? 'Gasto' : t === 'ingreso' ? 'Ingreso' : 'Mover'}</button>)}
     </div>
-    <output className={`fin-pantalla ${monto ? '' : 'vacio'} ${fresco ? 'fresco' : ''}`} aria-live="polite">{monto ? pesos(monto, false, true) : '$0'}</output>
+    {operacion && <p className="fin-operacion" aria-hidden="true">{txt.replace(/-/g, ' − ').replace(/\+/g, ' + ')}</p>}
+    <output className={`fin-pantalla ${monto ? '' : 'vacio'} ${fresco ? 'fresco' : ''}`} aria-live="polite" onClick={copiar} title="Toca para copiar">{monto ? pesos(monto, false, true) : '$0'}</output>
     {editar && fresco && <p className="d-hint fin-ayuda">Escribe el monto correcto: el de antes se reemplaza.</p>}
-    <div className="fin-teclado">{['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'borrar'].map(k =>
-      <button key={k} type="button" onClick={() => tecla(k)} aria-label={k === 'borrar' ? 'Borrar un número' : k === '.' ? 'Punto' : k}>{k === 'borrar' ? '⌫' : k}</button>)}</div>
+    <div className="fin-teclado cuatro">{['1', '2', '3', '+', '4', '5', '6', '-', '7', '8', '9', 'pegar', '.', '0', 'borrar', '='].map(k =>
+      <button key={k} type="button" className={/^\d$|^\.$/.test(k) ? undefined : 'op'} onClick={() => k === 'pegar' ? pegarBoton() : tecla(k)}
+        aria-label={TECLA_NOMBRE[k] ?? k}>{k === 'borrar' ? '⌫' : k === '-' ? '−' : k === 'pegar' ? 'Pegar' : k}</button>)}</div>
+    <p className="d-hint fin-teclas">En la compu escribe con tus teclas, pega con Ctrl V y Enter guarda{editar ? '' : cats[0] ? ` en ${cats[0]}` : ''}.</p>
     <div className="fin-donde">
       <span className="fin-chips">{[[hoy, 'Hoy'], [ayer(hoy), 'Ayer']].map(([d, t]) => <button key={d} type="button" className={day === d ? 'on' : ''} onClick={() => setDay(d)}>{t}</button>)}
         <label className={otroDia ? 'on' : ''}>{otroDia ? fmtDay(day) : 'Otro día'}<input type="date" max={hoy} value={day} onChange={e => e.target.value && setDay(e.target.value)} /></label></span>
@@ -360,6 +403,7 @@ function Anotar({ data, hoy, tipo: tipo0, editar, onGuardar, onBorrar, onClose }
           <button type="submit" className="d-btn white" disabled={nueva.trim().length < 2}>{editar ? 'Usar' : 'Guardar'}</button>
         </form>}
         {editar && <button type="button" className="d-btn green wide" disabled={!monto} onClick={e => listo(cat, e.currentTarget)}>Guardar cambios</button>}</>}
+    {editar && onRepetir && <button type="button" className="d-btn white wide" disabled={!monto} onClick={e => onRepetir({ tipo, monto, cuenta, destino: tipo === 'mover' ? destino : undefined, categoria: cat, nota: nota.trim() || undefined, day: hoy }, e.currentTarget)}>Repetirlo hoy</button>}
     {onBorrar && <button type="button" className="d-link fin-borrar" onClick={onBorrar}>Borrar este movimiento</button>}
   </Sheet>
 }

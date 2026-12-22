@@ -3626,6 +3626,27 @@ async function registroChecks() {
   assert.deepEqual(normalizeData({ ...d, settings: { ...d.settings, barra: { n: 5, orden: ['Hoy', '<script>', 'Finanzas'] } } }).settings.barra, { n: 5, orden: ['Hoy', 'Finanzas'] })
   ok('finanzas: favoritos que salen solos, categorías por uso y las 5 colecciones de Ricardo van y vuelven de la nube')
 }
+{
+  // 22-dic-2026 · Finanzas al 100: pegar del banco, sumar en el teclado y el mes en CSV.
+  const F = moduleOf('finanzas')
+  for (const [t, c] of [['$1,234.56', 123456], ['MXN 450', 45000], ['1.234,56', 123456], ['Total: 89.90 pesos', 8990], ['45,5', 4550], ['12,000', 1200000], ['1.000.000', 100000000], ['$ 99', 9900]])
+    assert.equal(F.montoDePegado(t), c, `pegar "${t}"`)
+  assert.equal(F.montoDePegado('sin cifra'), null)
+  assert.equal(F.montoDePegado('0'), null, 'cero no es monto')
+  assert.equal(F.cuentaDeTexto('120+45'), 16500)
+  assert.equal(F.cuentaDeTexto('120+45-10.5'), 15450)
+  assert.equal(F.cuentaDeTexto('120+'), 12000, 'el signo al final no estorba')
+  assert.equal(F.cuentaDeTexto('10-20'), null, 'un total negativo no se guarda')
+  assert.equal(F.cuentaDeTexto('1.234'), null, 'tres decimales no')
+  let x = F.guardarCuenta({ ...moduleOf('model').EMPTY_DATA }, { nombre: 'Banco', tipo: 'debito', saldo: 0 })
+  x = F.guardarMov(x, { tipo: 'gasto', monto: 4550, cuenta: x.cuentas[0].id, categoria: 'Comida', nota: 'Tacos, con "salsa"', day: '2026-12-03' })
+  x = F.guardarMov(x, { tipo: 'ingreso', monto: 10000, cuenta: x.cuentas[0].id, categoria: 'Domingo', day: '2026-12-01' })
+  const csv = F.csvMes(x, '2026-12').split('\n')
+  assert.equal(csv[0], 'fecha,tipo,categoria,nota,cuenta,monto')
+  assert.equal(csv[1], '2026-12-01,ingreso,Domingo,,Banco,100.00', 'ordenado por fecha')
+  assert.equal(csv[2], '2026-12-03,gasto,Comida,"Tacos, con ""salsa""",Banco,-45.50', 'comas y comillas escapadas, gasto en negativo')
+  ok('finanzas al 100: pegar cantidades de cualquier formato, el teclado suma y resta, y el mes sale en CSV')
+}
 
 // 4-dic-2026 · Deportes que cuentan: escalar carga espalda, bíceps y antebrazo; el coach lo deja descansar,
 // el día fuerte ya fue tu sesión y cierra anillo y racha. Y el estiramiento cambia cada día y sigue lo que usaste.

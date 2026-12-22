@@ -1538,3 +1538,15 @@ small > .sello { margin-left: 6px; }
 @media (prefers-reduced-motion: reduce) { .pd-halo, .pd-orbe, .pd-nebula, .pd-polvo i, .pd-hoja, .pd-luces, .pd-orbe.pulso { animation: none; } }
 @media (min-width: 1200px) { .pd { --pd-orbe: 230px; } }
 @media (max-width: 360px) { .pd-datos b { font-size: 22px; } .pd-datos em { font-size: 13px; } }
+
+/* ==========================================================================
+   10. FINANZAS AL 100 (22-dic-2026): teclado de 4 columnas que suma y resta, pegar, copiar y teclas de la compu.
+   ========================================================================== */
+:root .fin-teclado.cuatro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+:root .fin-teclado.cuatro button.op { color: var(--d-green-ink); background: var(--d-surface); font-size: 22px; }
+:root .fin-teclado.cuatro button[aria-label="Pegar una cantidad"] { font: 800 15px/1 var(--nunito, inherit); }
+:root .fin-operacion { margin: 0; text-align: center; color: var(--d-dim); font: 700 16px/1.3 var(--nunito, inherit); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+:root .fin-pantalla { cursor: copy; }
+:root .fin-teclas { display: none; }
+@media (hover: hover) and (pointer: fine) { :root .fin-teclas { display: block; } }
+:root .d-shell .fin-csv { margin-top: 6px; }
