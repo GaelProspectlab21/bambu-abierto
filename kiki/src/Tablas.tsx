@@ -1,7 +1,7 @@
 import { localStorage } from './lib/almacen'
 import { useEffect, useMemo, useState } from 'react'
 import { dateKey, type AppData } from './lib/model'
-import { boards, buildPerfil, ranking, RECORD_EXERCISES, sameStats, type Board, type Dir, type Perfil, type Relacion } from './lib/perfil'
+import { boards, buildPerfil, ranking, RECORD_EXERCISES, sameStats, soloPuntos, type Board, type Dir, type Perfil, type Relacion } from './lib/perfil'
 import { borrarPerfil, cuenta, cuentaActiva, publicarPerfil, setLocalOnly } from './lib/nube'
 import { MONSTERS } from './lib/aventura'
 import { mondayOf } from './lib/libre'
@@ -70,14 +70,26 @@ export function FollowButton({ rel, privada, onToggle }: { rel: Relacion; privad
   return <button type="button" className="d-btn blue small d-follow" onClick={onToggle}>{privada ? 'Solicitar' : 'Agregar'}</button>
 }
 
-export function PerfilView({ p, dir, me, rel, onBack, onToggle, back = 'Volver a las tablas' }: { p: Perfil | null; dir: Dir; me: Perfil | null; rel: Relacion; onBack: () => void; onToggle?: () => void; back?: string }) {
+export function PerfilView({ p, dir, me, rel, onBack, onToggle, semana, back = 'Volver a las tablas' }: { semana?: { puntos: number; prev: number; hoy: number }; p: Perfil | null; dir: Dir; me: Perfil | null; rel: Relacion; onBack: () => void; onToggle?: () => void; back?: string }) {
   const isMe = me?.uid === dir.uid
-  const head = <div className="d-tb-head"><Avatar n={dir.avatar} size={96} /><div><b>{dir.apodo}{isMe && <em>Tú</em>}{dir.privada && <DuoIcon name="candado" size={20} />}</b><span>{p ? `${p.rango} · nivel ${p.nivel}` : `Nivel ${dir.nivel}`}</span>{p && <small>{p.xp.toLocaleString('es-MX')} XP</small>}</div></div>
+  const head = <div className="d-tb-head"><Avatar n={dir.avatar} size={96} /><div><b>{dir.apodo}{isMe && <em>Tú</em>}{dir.privada && <DuoIcon name="candado" size={20} />}</b><span>{!p ? (dir.nivel > 0 ? `Nivel ${dir.nivel}` : 'En Bambú') : soloPuntos(p) ? 'Usa la otra versión' : `${p.rango} · nivel ${p.nivel}`}</span>{p && !soloPuntos(p) && <small>{p.xp.toLocaleString('es-MX')} XP</small>}</div></div>
   const relRow = !isMe && me && onToggle && <div className={`d-rel ${rel}`}>{REL_TEXT[rel] && <span>{REL_TEXT[rel]}</span>}<FollowButton rel={rel} privada={dir.privada} onToggle={onToggle} /></div>
   if (!p) return <div className="d-tb-profile">
     {head}
     {relRow}
     <div className="d-am-locked"><DuoIcon name="candado" size={44} /><b>Cuenta privada</b><span>{rel === 'pendiente' ? 'Cuando te acepte vas a ver sus números.' : 'Mándale solicitud para ver sus números y competir.'}</span></div>
+    <button type="button" className="d-btn white wide" onClick={onBack}>{back}</button>
+  </div>
+  if (soloPuntos(p)) return <div className="d-tb-profile">
+    {head}
+    {relRow}
+    <div className="d-tb-stats">
+      <span><b>{semana ? semana.puntos : '…'}</b><small>Puntos esta semana</small></span>
+      <span><b>{semana ? `${semana.hoy} de 6` : '…'}</b><small>Hoy</small></span>
+      <span><b>{semana ? semana.prev : '…'}</b><small>Semana pasada</small></span>
+      <span><b>{p.racha} {p.racha === 1 ? 'día' : 'días'}</b><small>Racha</small></span>
+    </div>
+    <p className="d-hint left">Los puntos se cuentan igual en las dos versiones. Para ver también su nivel y sus récords, {dir.apodo} tiene que abrir la versión de Kiki una vez y crear su perfil en Amigos.</p>
     <button type="button" className="d-btn white wide" onClick={onBack}>{back}</button>
   </div>
   const week = p.semanaDe === mondayOf(dateKey())
@@ -103,7 +115,7 @@ export function RankList({ rows, uid, unit, onOpen }: { rows: { perfil: Perfil; 
     <button type="button" className={`d-tb-row ${r.perfil.uid === uid ? 'me' : ''} p${Math.min(r.place, 4)}`} onClick={() => onOpen(r.perfil)}>
       <span className="d-tb-place">{r.place}</span>
       <Avatar n={r.perfil.avatar} size={44} />
-      <span className="d-tb-name"><b>{r.perfil.apodo}</b><small>{r.perfil.rango} · nivel {r.perfil.nivel}</small></span>
+      <span className="d-tb-name"><b>{r.perfil.apodo}</b><small>{soloPuntos(r.perfil) ? 'Usa la otra versión' : `${r.perfil.rango} · nivel ${r.perfil.nivel}`}</small></span>
       <span className="d-tb-val">{fmt(r.value, unit)}</span>
     </button>
   </li>)}</ol>

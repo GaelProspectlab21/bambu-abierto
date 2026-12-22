@@ -1,7 +1,7 @@
 import { localStorage } from './lib/almacen'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { dateKey, type AppData } from './lib/model'
-import { boards, buildPerfil, ranking, type Dir } from './lib/perfil'
+import { boards, buildPerfil, ranking, soloPuntos, type Dir } from './lib/perfil'
 import { cuenta, cuentaActiva, pedirAmistad, setLocalOnly } from './lib/nube'
 import { buscarPersonas, type Hallado } from './lib/buscarAmigos'
 import { Avatar, FollowButton, Join, PerfilView, RankList, type Commit } from './Tablas'
@@ -10,10 +10,12 @@ import { Sheet } from './Sheet'
 import { DuoIcon } from './DuoIcons'
 import { esCompetir } from './lib/modo'
 import { AMIGO_KEY, SEEN_KEY, avisos } from './amigosNuevos'
+import type { SemanaAmigo } from './lib/tablaAmigos'
 
 export { AMIGO_KEY }
 
 const TablaPuntos = lazy(() => import('./TablaPuntos'))
+const RetosCard = lazy(() => import('./Duelos').then(m => ({ default: m.RetosCard })))
 const LIGA = ['puntos', 'xpSemana', 'reps', 'racha', 'xp'] as const
 const LIGA_LABEL: Record<(typeof LIGA)[number], string> = { puntos: 'Puntos', xpSemana: 'XP semana', reps: 'Reps semana', racha: 'Racha', xp: 'Nivel' }
 
@@ -52,6 +54,16 @@ export function AmigosPage({ data, commit, onMessage }: { data: AppData; commit:
     if (!uid || !social) return
     try { localStorage.setItem(SEEN_KEY(uid), JSON.stringify(avisos(social, uid))) } catch { return }
   }, [social, uid])
+  const [semanas, setSemanas] = useState<Record<string, SemanaAmigo>>({})
+  useEffect(() => {
+    if (!uid || !social || !social.perfiles.some(soloPuntos)) return
+    let vivo = true
+    import('./lib/tablaAmigos').then(async m => {
+      const lista = await m.semanaDeAmigos()
+      if (vivo) setSemanas(Object.fromEntries(lista.map(p => [p.uid, m.semanaDe(p)])))
+    }).catch(() => undefined)
+    return () => { vivo = false }
+  }, [uid, social])
   const buscada = (q.trim() || invite).trim()
   useEffect(() => {
     if (!uid || !joined || buscada.length < 2) { setHallados(null); return }
@@ -109,7 +121,9 @@ export function AmigosPage({ data, commit, onMessage }: { data: AppData; commit:
   const invited = invite && !q.trim() ? hallados?.[0] : undefined
   const yaEs = (h: Hallado) => others.some(d => d.apodo === h.apodo && d.avatar === h.avatar && amigos.includes(d.uid))
   const board = boards(today).find(b => b.id === (liga === 'puntos' ? 'xpSemana' : liga))!
-  const rows = ranking([...(social?.perfiles ?? []).filter(p => visibles.some(v => v.uid === p.uid)), { ...me, racha: social?.miRacha ?? me.racha }], board)
+  const comparten = (social?.perfiles ?? []).filter(p => visibles.some(v => v.uid === p.uid) && (liga === 'racha' || !soloPuntos(p)))
+  const callados = liga === 'puntos' || liga === 'racha' ? [] : visibles.filter(v => !comparten.some(p => p.uid === v.uid))
+  const rows = ranking([...comparten, { ...me, racha: social?.miRacha ?? me.racha }], board)
   const openDir = open === uid ? { uid, apodo: me.apodo, avatar: me.avatar, nivel: me.nivel, privada: !me.publica, siguiendo: me.siguiendo } : open ? dirOf(open) : undefined
   const dropInvite = () => { try { localStorage.removeItem(AMIGO_KEY) } catch { return } setInvite('') }
   const row = (d: Dir, sub: string) => <div className="d-am-row" key={d.uid}>
@@ -164,9 +178,11 @@ export function AmigosPage({ data, commit, onMessage }: { data: AppData; commit:
       {failed && <p className="d-hint">No se pudo cargar. Revisa tu señal.</p>}
       {!failed && !social && <p className="d-hint">Cargando…</p>}
       {social && (visibles.length && liga === 'puntos' ? <Suspense fallback={<p className="d-hint">Cargando…</p>}><TablaPuntos data={data} commit={commit} uid={uid} yo={yoTabla} vuelta={vuelta} onOpen={setOpen} /></Suspense> : visibles.length
-        ? <RankList rows={rows} uid={uid} unit={board.unit} onOpen={p => setOpen(p.uid)} />
+        ? <><RankList rows={rows} uid={uid} unit={board.unit} onOpen={p => setOpen(p.uid)} />{callados.length > 0 && <p className="d-hint left">{callados.map(d => d.apodo).join(', ')} {callados.length === 1 ? 'usa' : 'usan'} la otra versión y aquí no {callados.length === 1 ? 'comparte' : 'comparten'} número. Compitan en Puntos.</p>}</>
         : <p className="d-hint left">Todavía no tienes amigos. Invita a alguien con tu código o búscalo aquí abajo.</p>)}
     </div>
+
+    {social && visibles.length > 0 && <Suspense fallback={null}><RetosCard uid={uid} amigos={visibles.filter(d => relDe(uid, amigos, d, social) === 'amigos')} dirOf={dirOf} commit={commit} onMessage={onMessage} /></Suspense>}
 
     <div className="d-card">
       <h2>Agregar a un amigo</h2>
@@ -181,11 +197,11 @@ export function AmigosPage({ data, commit, onMessage }: { data: AppData; commit:
 
     <div className="d-card">
       <div className="d-am-title"><h2>Tus amigos</h2><small className="d-hint">{visibles.length}</small></div>
-      {friends.length ? friends.map(d => row(d, relDe(uid, amigos, d, social) === 'pendiente' ? 'Solicitud enviada' : activo(d.actualizado) || `Nivel ${d.nivel}`)) : <p className="d-hint left">Todavía no tienes amigos. Búscalos arriba o invita con tu código.</p>}
+      {friends.length ? friends.map(d => row(d, relDe(uid, amigos, d, social) === 'pendiente' ? 'Solicitud enviada' : activo(d.actualizado) || (d.nivel > 0 ? `Nivel ${d.nivel}` : 'Amigo'))) : <p className="d-hint left">Todavía no tienes amigos. Búscalos arriba o invita con tu código.</p>}
     </div>
 
     {openDir && <Sheet title={openDir.uid === uid ? 'Mi perfil' : 'Perfil'} tall onClose={() => setOpen(null)}>
-      <PerfilView p={openDir.uid === uid ? me : social?.perfiles.find(p => p.uid === openDir.uid) ?? null} dir={openDir} me={me} rel={relDe(uid, amigos, openDir, social)} back="Cerrar" onBack={() => setOpen(null)} onToggle={() => void toggle(openDir)} />
+      <PerfilView p={openDir.uid === uid ? me : social?.perfiles.find(p => p.uid === openDir.uid) ?? null} dir={openDir} me={me} rel={relDe(uid, amigos, openDir, social)} semana={semanas[openDir.uid]} back="Cerrar" onBack={() => setOpen(null)} onToggle={() => void toggle(openDir)} />
     </Sheet>}
     {edit && <Sheet title="Mi perfil" onClose={() => setEdit(false)}><Join data={data} commit={d => { commit(d); setEdit(false); onMessage('Perfil guardado.') }} uid={uid} /></Sheet>}
   </section>
