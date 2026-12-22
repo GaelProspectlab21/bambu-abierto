@@ -1293,6 +1293,24 @@ function seriesDel(data, day) {
 	}
 	return porDia.get(day) ?? NINGUNA;
 }
+var porEjercicio = /* @__PURE__ */ new WeakMap();
+/**
+* Las series de un ejercicio (6-dic). El reto de la semana se calcula para cada semana del historial (lo pide el
+* XP) y miraba récords de TODOS los ejercicios para quedarse con uno. Mismo orden que data.sets. Solo lectura.
+*/
+function seriesDeEjercicio(data, name) {
+	let porNombre = porEjercicio.get(data.sets);
+	if (!porNombre) {
+		porNombre = /* @__PURE__ */ new Map();
+		for (const s of data.sets) {
+			const l = porNombre.get(s.exercise);
+			if (l) l.push(s);
+			else porNombre.set(s.exercise, [s]);
+		}
+		porEjercicio.set(data.sets, porNombre);
+	}
+	return porNombre.get(name) ?? NINGUNA;
+}
 function mealTotals(meal) {
 	return meal.items.reduce((t, i) => ({
 		kcal: t.kcal + i.kcal,
@@ -3140,11 +3158,21 @@ var DEFAULT_START = {
 function available(ex, equipment) {
 	return ex.equipment.every((e) => e === "nada" || equipment.includes(e));
 }
+/**
+* La serie más reciente de esos ejercicios (21-dic). Antes se copiaba y ORDENABA todo data.sets por cada patrón (17)
+* en cada pantalla: con un año era lo que más bloqueaba al abrir Hoy. Ahora mira solo las series de esos ejercicios
+* (índice de memo.ts). Mismo resultado: la de mayor `at` y, si empatan, la que va primero en data.sets.
+*/
+function ultimaDe(data, ejercicios) {
+	let mejor;
+	for (const id of ejercicios) for (const s of seriesDeEjercicio(data, id)) if (!mejor || s.at > mejor.at || s.at === mejor.at && data.sets.indexOf(s) < data.sets.indexOf(mejor)) mejor = s;
+	return mejor;
+}
 /** El escalón en el que estás en un patrón: el último que registraste, o el de arranque. */
 function currentForSlot(data, slot) {
 	const options = ladder(slot);
 	const ids = new Set(options.map((e) => e.id));
-	const last = [...data.sets].filter((s) => ids.has(s.exercise)).sort((a, b) => b.at - a.at)[0];
+	const last = ultimaDe(data, options.map((e) => e.id));
 	const elegido = data.settings.escalones?.[slot];
 	const ex = elegido && ids.has(elegido.id) ? exercise(elegido.id) : void 0;
 	if (ex && (!last || elegido.at > last.at)) return ex;
@@ -3310,7 +3338,16 @@ function semanaFlexible(data, today = dateKey()) {
 		alcanza: faltan <= quedanDias
 	};
 }
+/**
+* 21-dic: el plan del día se pedía desde Hoy, el siguiente paso, la rutina, el tallo y el coach, cada uno con su
+* propio `now`, y se recalculaba entero cada vez (recorre la semana y los 13 músculos). Se guarda por objeto de
+* datos y por minuto: dentro del mismo minuto la respuesta es la misma.
+*/
+var planPorMinuto = porDatos((data, minuto) => calcularPlan(data, Number(minuto) * 6e4));
 function todayPlan(data, now = Date.now()) {
+	return planPorMinuto(data, String(Math.floor(now / 6e4)));
+}
+function calcularPlan(data, now) {
 	const today = dateKey(new Date(now));
 	const checkin = data.checkins.find((c) => c.day === today) ?? (data.checkins.find((c) => c.day === shift$1(today, -1))?.pain === "pecho" ? data.checkins.find((c) => c.day === shift$1(today, -1)) : void 0);
 	if (checkin?.pain === "pecho") return {
