@@ -12,18 +12,106 @@
     e.innerHTML = chico ? '' : '<i style="top:16%"></i><i style="top:52%"></i>'
     bosque.append(e); return { e, en }
   })
-  let va = 0, meta = 0, corre = 0
-  const suave = t => t * t * (3 - 2 * t)
-  const pinta = () => canas.forEach(({ e, en }) => { const c = suave(Math.min(1, Math.max(0, (va - en * .7) / .45))); e.style.transform = `translate3d(0,${((1 - c) * 102).toFixed(2)}%,0)` })
-  const paso = () => { va += (meta - va) * .07; if (Math.abs(meta - va) < .0006) { va = meta; corre = 0 } pinta(); if (corre) corre = requestAnimationFrame(paso) }
-  const barra = $('.barra')
-  const rueda = () => {
-    meta = scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)
-    barra.classList.toggle('paso', scrollY > innerHeight * .7)
-    if (calmado) { va = meta; return pinta() }
-    if (!corre) corre = requestAnimationFrame(paso)
+
+  const R = document.documentElement, lim = v => Math.min(1, Math.max(0, v)), mez = (a, b, t) => a + (b - a) * t
+  const suave = t => t * t * (3 - 2 * t), tramo = (v, a, b) => lim((v - a) / (b - a))
+  R.classList.add('con-js')
+
+  const estrellas = $('.estrellas')
+  for (let i = 0; i < 44; i++) {
+    const e = document.createElement('i'), t = 1 + Math.random() * 2
+    e.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:${t}px;height:${t}px;opacity:${.35 + Math.random() * .6};animation-delay:${-Math.random() * 4}s`
+    if (i % 6 === 0) e.className = 'viva'
+    estrellas.append(e)
   }
-  addEventListener('scroll', rueda, { passive: true }); addEventListener('resize', rueda, { passive: true }); rueda()
+
+  // Hojas que saltan: solo cuando pasa algo bueno
+  const hojas = (el, n = 9) => {
+    if (calmado) return
+    const c = el.getBoundingClientRect(), x = c.left + c.width / 2, y = c.top + c.height * .3
+    for (let i = 0; i < n; i++) {
+      const h = document.createElement('i'), a = Math.PI * (1.12 + Math.random() * .76), f = 80 + Math.random() * 130, g = Math.random() * 360, t = .6 + Math.random() * .7
+      h.className = 'hoja-suelta'; document.body.append(h)
+      const dx = x + Math.cos(a) * f, dy = y + Math.sin(a) * f
+      h.animate([{ transform: `translate(${x}px,${y}px) rotate(${g}deg) scale(${t})`, easing: 'cubic-bezier(.15,.8,.3,1)' }, { offset: .3, opacity: 1, transform: `translate(${dx}px,${dy}px) rotate(${g + 90}deg) scale(${t})`, easing: 'ease-in' }, { opacity: 0, transform: `translate(${dx + Math.random() * 80 - 40}px,${dy + 190}px) rotate(${g + 330}deg) scale(${t})` }], 1900 + Math.random() * 500).onfinish = () => h.remove()
+    }
+  }
+  const saluda = b => { b.classList.remove('saluda'); void b.offsetWidth; b.classList.add('saluda'); hojas(b); setTimeout(() => b.classList.remove('saluda'), 1150) }
+  $('#brote').addEventListener('click', e => saluda(e.currentTarget))
+  if ('IntersectionObserver' in window) { const v = new IntersectionObserver(l => l.forEach(x => x.target.classList.toggle('lejos-de-aqui', !x.isIntersecting))); $$('.brote, .suelo, footer').forEach(b => v.observe(b)) }
+
+  // El cielo. Se mide al cambiar el tamaño y nunca dentro del bucle.
+  const barra = $('.barra'), sol = $('.sol'), rayos = $('.sol i'), luna = $('.luna'), secciones = $$('main > section'), color = $('meta[name=theme-color]')
+  const tel = $('.portada .tel'), texto = $('.portada .texto'), brote = $('#brote'), suelo = $('.suelo'), tarima = $('.tarima'), final = $('#brote-final')
+  const COLOR = { noche: '#0a1128', alba: '#1d2459', manana: '#a9dcfa', dia: '#9bd8f8', ocaso: '#221a4d' }
+  let W = 0, H = 0, tope = [], fin = 1, ruta = [], noche = [], y = scrollY, previo = 0, corre = 0, cielo = '', despierto = calmado || scrollY > 40, alba = despierto ? 1 : 0, t0 = 0
+  const lugar = (el, raiz) => { let x = 0, yy = 0; for (let e = el; e && e !== raiz; e = e.offsetParent) { x += e.offsetLeft; yy += e.offsetTop } return [x, yy] }
+  const mide = () => {
+    W = innerWidth; H = innerHeight; fin = Math.max(1, R.scrollHeight - H); tope = secciones.map(s => s.offsetTop)
+    const c = W < 861, [tx, ty] = lugar(tel, tarima), T = Object.fromEntries(secciones.map((s, i) => [s.id, tope[i]]))
+    // [scroll, x, y, tamaño, rayos]
+    ruta = [[0, tx + tel.offsetWidth / 2 + (c ? 34 : 0), ty + tel.offsetHeight * (c ? .34 : .46), c ? 330 : 470, 1],
+      [H * .7, W * (c ? .95 : .57), H * (c ? .19 : .21), c ? 64 : 104, 0], [T.dentro - H * .5, W * (c ? .95 : .57), H * (c ? .19 : .21), c ? 64 : 104, 0], [T.dentro, W * (c ? .95 : .87), H * .2, c ? 64 : 104, 0],
+      [T.amigos - H * .75, W * (c ? .95 : .8), H * .3, c ? 64 : 130, 0], [T.amigos - H * (c ? .3 : .1), W * (c ? .95 : .5), H * 1.02, c ? 64 : 230, 0], [T.amigos + H * .1, W * .5, H * 1.6, 230, 0],
+      [Math.max(T.amigos + H * .2, fin - H * .55), W * .5, H * 1.6, c ? 280 : 400, 1], [fin, W * .5, lugar(final, null)[1] + final.offsetHeight * .52 - fin, c ? 260 : 286, 1]]
+    noche = [[T.noche - H * .7, H * 1.1], [T.noche - H * .1, H * .2], [T.extras - H * .6, H * .16], [T.extras, H * -.1]]
+  }
+  const sitio = (k, v) => { let i = 0; while (i < k.length - 2 && v >= k[i + 1][0]) i++; const t = suave(tramo(v, k[i][0], k[i + 1][0])); return k[i].map((n, j) => mez(n, k[i + 1][j], t)) }
+  const pinta = () => {
+    const total = y / fin
+    canas.forEach(({ e, en }) => { const c = suave(lim((total - en * .7) / .45)); e.style.transform = `translate3d(0,${((1 - c) * 102).toFixed(2)}%,0)` })
+    const [, sx, sy, d, ray] = sitio(ruta, y)
+    sol.style.transform = `translate3d(${sx.toFixed(1)}px,${mez(H * 1.35, sy, alba).toFixed(1)}px,0) scale(${(d / 470).toFixed(4)})`; rayos.style.opacity = (ray * alba).toFixed(3); rayos.style.display = ray * alba < .01 ? 'none' : ''
+    luna.style.transform = `translate3d(${(W * .5).toFixed(1)}px,${sitio(noche, y)[1].toFixed(1)}px,0)`
+    if (calmado || y > H * 1.6) return
+    const p = lim(y / (H * .5)), q = p * p * (1.6 - .6 * p)
+    tel.style.translate = `0 ${(q * H).toFixed(1)}px`; brote.style.translate = `0 ${(p * H * .7).toFixed(1)}px`
+    texto.style.translate = `0 ${(-p * H * .16).toFixed(1)}px`; texto.style.opacity = lim(1.15 - p * 1.7).toFixed(3); suelo.style.translate = `0 ${(tramo(p, .45, 1) * 150).toFixed(1)}px`
+  }
+  const viste = () => {
+    let i = 0; while (i < tope.length - 1 && tope[i + 1] <= scrollY + H * .62) i++
+    const c = i || despierto ? secciones[i].dataset.cielo : 'noche'
+    if (c !== cielo) { cielo = c; R.dataset.cielo = c; color.content = COLOR[c] }
+    barra.classList.toggle('paso', scrollY > 24)
+  }
+  const paso = t => {
+    const dt = Math.min(.05, (t - previo) / 1000 || .016); previo = t; y += (scrollY - y) * (1 - Math.exp(-dt * 9))
+    if (t0) { const k = lim((t - t0) / 1700); alba = 1 - (1 - k) ** 3; if (k === 1) t0 = 0 }
+    const sigue = t0 || Math.abs(scrollY - y) > .3; if (!sigue) y = scrollY
+    pinta(); corre = sigue ? requestAnimationFrame(paso) : 0
+  }
+  const anda = () => { if (!corre) { previo = performance.now(); corre = requestAnimationFrame(paso) } }
+  const rueda = () => { if (scrollY > 40) amanece(); viste(); if (calmado) { y = scrollY; pinta() } else anda() }
+  function amanece () { if (despierto) return; despierto = true; t0 = performance.now(); viste(); anda() }
+  const remide = () => { mide(); viste(); pinta() }
+  addEventListener('scroll', rueda, { passive: true }); addEventListener('resize', remide, { passive: true })
+  mide(); viste(); pinta()
+  if ('ResizeObserver' in window) new ResizeObserver(remide).observe($('main'))
+
+  // El logo grande vuela a su lugar en la barra. Si algo falla, el CSS solo lo desvanece.
+  const gigante = $('.gigante'), chica = $('.logo.chica'), reloj = document.timeline?.currentTime ?? 0
+  if (calmado || scrollY > 40 || !gigante.animate) gigante.style.display = 'none'
+  else {
+    const css = gigante.getAnimations().find(a => a.animationName === 'se-va'), ini = css?.startTime ?? reloj
+    setTimeout(amanece, Math.max(0, ini + 900 - reloj))
+    const a = gigante.getBoundingClientRect(), b = chica.getBoundingClientRect()
+    const vuela = gigante.animate([{ transform: 'none' }, { transform: `translate(${b.left - a.left}px,${b.top - a.top}px) scale(${b.width / a.width})` }], { duration: 800, easing: 'cubic-bezier(.6,0,.15,1)', fill: 'both' })
+    vuela.startTime = ini + 1150; css?.cancel(); gigante.style.animation = 'none'
+    const quita = () => { gigante.style.display = 'none' }
+    vuela.onfinish = quita
+    // Quien ya quiere bajar no espera la entrada
+    const salta = () => { if (scrollY < 41) return; removeEventListener('scroll', salta); quita(); $('.barra').getAnimations({ subtree: true }).concat($('.tarima').getAnimations({ subtree: true })).forEach(n => { if (n.effect.getTiming().iterations === 1) n.finish() }) }
+    addEventListener('scroll', salta, { passive: true })
+  }
+
+  // Lo de abajo entra una vez, al verse, y en orden
+  if (!calmado && 'IntersectionObserver' in window) {
+    const entra = new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting) { x.target.classList.add('ve'); entra.unobserve(x.target) } }), { rootMargin: '0px 0px -8% 0px' })
+    secciones.slice(1).forEach(s => $$('h2, .baja, .marcas, .prueba, .fichas, .liga, .vara, .tabs, .visor > .tel, .junta, .extras li, .faq, .accion, .ancho > .chica', s).forEach((e, i) => {
+      if (e.getBoundingClientRect().top < 0) return
+      e.style.setProperty('--r', `${Math.min(.32, (e.matches('.extras li') ? (i - 1) * .06 : i * .08)).toFixed(2)}s`); e.classList.add('sube'); entra.observe(e)
+    }))
+  }
 
   // Doce apps que se vuelven una. Corre sola una vez, al verse; con movimiento reducido se queda en el final.
   const junta = $('#junta'), seccion = $('#una'), cuantas = $('#cuantas'), palabra = $('#palabra'), apps = $$('.casa li'), casa = $('.casa')
@@ -56,13 +144,28 @@
     })
   }
   const pantallas = $$('.visor .tel img')
-  elige($$('.tabs button'), 'aria-selected', b => pantallas.forEach(p => p.classList.toggle('on', p.id === b.getAttribute('aria-controls'))))
+  const tabs = $('.tabs'), ficha = document.createElement('i')
+  ficha.className = 'ficha'; ficha.setAttribute('aria-hidden', 'true'); tabs.append(ficha)
+  // La ficha blanca se desliza a donde va a quedar el botón, aunque el texto todavía se esté abriendo
+  const desliza = b => {
+    const s = $('small', b), libre = getComputedStyle(s).position === 'absolute', alto = b.offsetHeight - (libre ? 0 : s.offsetHeight)
+    const arriba = libre ? b.offsetTop : $$('button', tabs).indexOf(b) * (alto + parseFloat(getComputedStyle(tabs).rowGap))
+    ficha.style.width = `${b.offsetWidth}px`; ficha.style.height = `${alto + (libre ? 0 : s.firstElementChild.scrollHeight)}px`; ficha.style.transform = `translate(${b.offsetLeft}px,${arriba}px)`
+  }
+  elige($$('.tabs button'), 'aria-selected', b => {
+    const va = pantallas.findIndex(p => p.id === b.getAttribute('aria-controls'))
+    pantallas.forEach((p, i) => { p.classList.toggle('on', i === va); p.classList.toggle('fue', i < va) }); desliza(b)
+  })
+  const acomoda = () => desliza($('.tabs [aria-selected=true]'))
+  acomoda(); addEventListener('resize', acomoda, { passive: true }); document.fonts?.ready.then(acomoda)
 
   // Liga de prueba: cada parte del día da 2 puntos
   const filas = $$('.liga li'), tu = $('.liga .tu'), frase = $('#liga-frase')
+  let puesto = 2
   const ordena = () => {
     const o = [...filas].sort((a, b) => b.dataset.p - a.dataset.p), i = o.indexOf(tu), arriba = o[i - 1]
     o.forEach((f, k) => { f.style.setProperty('--l', k); $('.lugar', f).textContent = k + 1; $('strong', f).textContent = f.dataset.p })
+    if (i < puesto) hojas(tu, i ? 7 : 16); puesto = i
     const d = arriba ? arriba.dataset.p - tu.dataset.p : 0
     frase.textContent = !arriba ? '¡Vas en primer lugar!' : `${d === 1 ? 'Te falta 1 punto' : `Te faltan ${d} puntos`} para alcanzar a ${$('b', arriba).textContent}.`
   }
