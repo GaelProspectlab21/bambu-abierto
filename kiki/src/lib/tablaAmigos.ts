@@ -45,6 +45,12 @@ export async function ligaReloj(data: AppData, uid: string): Promise<{ apodo: st
   return armarLiga(lista, data, uid, { apodo: mio.apodo, avatar: mio.avatar }).filas.map(f => ({ apodo: f.apodo, puntos: f.puntos, hoy: f.hoy, yo: f.uid === uid, racha: lista.find(p => p.uid === f.uid)?.racha ?? 0 }))
 }
 
+export type SemanaAmigo = { puntos: number; prev: number; hoy: number }
+export function semanaDe(p: Publicado, today = dateKey()): SemanaAmigo {
+  const f = tabla([p], '', today).filas[0]
+  return { puntos: f.puntos, prev: f.puntos - f.mejora, hoy: puntosHoy(p, today) }
+}
+
 export type Liga = { filas: (Fila & { hoy: number; medido: Publicado['medido'] })[]; frase: string }
 export function armarLiga(lista: Publicado[], data: AppData, uid: string, yo: { apodo: string; avatar: number }): Liga {
   const d = comun(data), s = miSemana(d), hoy = dateKey()

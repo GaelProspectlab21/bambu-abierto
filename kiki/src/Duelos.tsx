@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { dateKey, type AppData } from './lib/model'
 import type { Dir } from './lib/perfil'
 import { borrarReto, crearReto, cuenta, cuentaActiva, leerReto, marcarReto, misRetos } from './lib/nube'
-import { MAX_PERSONAS, SEG_REPS, TIPOS, TOPE_AGUANTE, aVencer, estadoReto, lugarDe, lugares, nombreTipo, valorTexto, visibles, type Reto, type TipoReto } from './lib/retos'
+import { MAX_PERSONAS, SEG_REPS, TIPOS, TOPE_AGUANTE, aVencer, estadoReto, leQueda, lugarDe, lugares, nombreTipo, valorTexto, visibles, type Reto, type TipoReto } from './lib/retos'
 import { conReto } from './lib/minutos'
 import { CAMARA } from './lib/conteo'
 import { norm } from './lib/libre'
@@ -113,10 +113,12 @@ export function RetosCard({ uid, amigos, dirOf, commit, onMessage }: { uid: stri
     const listos = r.participantes.filter(p => p in r.marcas).length
     const top = aVencer(r)
     const l = lugarDe(r, uid)
-    const titulo = e === 'te-toca' ? `${nombre(r.de)} te retó` : e === 'esperando' ? (r.de === uid ? 'Tu reto' : `Reto de ${nombre(r.de)}`) : e === 'vencido' ? 'Se te pasó el tiempo' : l && l.lugar === 1 ? (l.empate ? 'Empate en primer lugar' : '¡Ganaste!') : l ? `Quedaste ${lugarTexto(l.lugar)} de ${l.de}` : 'Reto terminado'
-    const sub = `${nombreTipo(r.tipo)} · ${r.ejercicio} · ${e === 'te-toca' && top && top.valor > 0 ? `a vencer ${valorTexto(r, top.valor)} (${nombre(top.uid)})` : `${listos} de ${r.participantes.length} listos`}`
+    const faltan = r.participantes.filter(p => !(p in r.marcas))
+    const queda = leQueda(r)
+    const titulo = e === 'te-toca' ? `${nombre(r.de)} te retó` : e === 'esperando' ? (faltan.length === 1 ? `Le toca a ${nombre(faltan[0])}` : `Faltan ${faltan.length} por contestar`) : e === 'vencido' ? 'Se te pasó el tiempo' : l && l.lugar === 1 ? (l.empate ? 'Empate en primer lugar' : '¡Ganaste!') : l ? `Quedaste ${lugarTexto(l.lugar)} de ${l.de}` : 'Reto terminado'
+    const sub = e === 'te-toca' ? [r.ejercicio, top && top.valor > 0 ? `a vencer ${valorTexto(r, top.valor)}` : '', queda].filter(Boolean).join(' · ') : e === 'esperando' ? [r.ejercicio, `tú ${valorTexto(r, r.marcas[uid])}`, queda].filter(Boolean).join(' · ') : `${nombreTipo(r.tipo)} · ${r.ejercicio} · ${listos} de ${r.participantes.length} listos`
     return <div className={`d-am-row d-duelo ${e === 'terminado' && l?.lugar === 1 ? 'gane' : e}`} key={r.id}>
-      <button type="button" className="d-am-who" onClick={() => setVer(r)}><Avatar n={dirOf(r.de)?.avatar ?? 0} size={46} /><span><b>{titulo}</b><small>{sub}</small></span></button>
+      <button type="button" className="d-am-who" onClick={() => setVer(r)}><Avatar n={dirOf(e === 'esperando' && faltan.length === 1 ? faltan[0] : r.de)?.avatar ?? 0} size={46} /><span><b>{titulo}</b><small>{sub}</small></span></button>
       {e === 'te-toca' && <button type="button" className="d-btn green small" disabled={busy} onClick={() => { haptic(8); setCam({ tipo: r.tipo, ej: r.ejercicio, reto: r }) }}>Aceptar</button>}
       {e === 'terminado' && <button type="button" className="d-btn white small" onClick={() => abrirNuevo(r)}>Revancha</button>}
       {e !== 'te-toca' && e !== 'esperando' && <button type="button" className="d-x" aria-label="Quitar" onClick={() => ocultar(r)}>×</button>}
