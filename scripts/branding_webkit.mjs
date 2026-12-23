@@ -77,7 +77,9 @@ async function inventario(page) {
     // 5-dic (tarde): la portada mide lo mismo en todas las secciones. Alto de la caja de arriba y renglones del título.
     const cabEl = root.querySelector('.cabecera')
     const h1 = cabEl?.querySelector('h1')
-    const portada = cabEl ? { alto: Math.round(cabEl.getBoundingClientRect().height), arriba: Math.round(cabEl.querySelector('.cab-top')?.getBoundingClientRect().height ?? 0), renglones: h1 ? Math.round(h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight)) : 0, datos: cabEl.querySelectorAll('.cab-datos > div').length, cifra: !!cabEl.querySelector('.cab-num') } : null
+    const portada = cabEl ? { alto: Math.round(cabEl.getBoundingClientRect().height), arriba: Math.round(cabEl.querySelector('.cab-top')?.getBoundingClientRect().height ?? 0), renglones: h1 ? Math.round(h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight)) : 0, datos: cabEl.querySelectorAll('.cab-datos > div').length, cifra: !!cabEl.querySelector('.cab-num'),
+      // 22-dic (Tu caña v2): la portada de Hoy lleva sus tres datos dentro de la caña (Tu día, hechos, XP).
+      cana: !!cabEl.querySelector('.tc .tc-cifra b') && /hechos/.test(cabEl.querySelector('.tc-cifra span')?.textContent ?? '') && /XP/.test(cabEl.querySelector('.tc-cifra span')?.textContent ?? '') } : null
     return { portada, cab, primeraCaja, primero: primero ? `${primero.tagName.toLowerCase()}.${[...primero.classList].join('.')}` : '', verdes: uniq(verdes), blur: uniq(blur).slice(0, 8), borde1: uniq(borde1).slice(0, 8), gritos: uniq(gritos).slice(0, 8), titulos: titulos.slice(0, 6), desborde: uniq(desborde).slice(0, 6), alto: Math.round(document.documentElement.scrollHeight) }
   })
 }
@@ -125,10 +127,12 @@ for (const ancho of ANCHOS) {
   if (!p.length) continue
   console.log(`-- portadas a ${ancho}: ${p.map(([s, x]) => `${s} ${x.arriba}+${x.alto - x.arriba}px ${x.renglones}r ${x.datos}d`).join(' | ')}`)
   // 22-dic (fusión): las portadas con cifra enorme ("20 días leyendo") son más altas a propósito; se comparan entre ellas.
+  // La de Hoy con Tu caña es otro molde (la caña es la protagonista) y no entra en la comparación de alturas.
   for (const conCifra of [true, false]) {
-    const altos = p.filter(([, x]) => !!x.cifra === conCifra).map(([, x]) => x.arriba)
+    const altos = p.filter(([, x]) => !x.cana && !!x.cifra === conCifra).map(([, x]) => x.arriba)
     if (altos.length > 1 && Math.max(...altos) - Math.min(...altos) > 40) fallas.push(`portadas ${conCifra ? 'con' : 'sin'} cifra a ${ancho}: la parte de arriba va de ${Math.min(...altos)} a ${Math.max(...altos)} px (máximo 40 de diferencia)`)
   }
-  for (const [s, x] of p) if (x.datos !== 3) fallas.push(`portada de ${s} a ${ancho}: ${x.datos} cifras, el molde lleva 3`)
+  for (const [s, x] of p) if (s === 'hoy' && !x.cana) fallas.push(`portada de hoy a ${ancho}: sin Tu caña con sus datos (Tu día, hechos, XP)`)
+  for (const [s, x] of p) if (!x.cana && x.datos !== 3) fallas.push(`portada de ${s} a ${ancho}: ${x.datos} cifras, el molde lleva 3`)
 }
 console.log(fallas.length ? 'FALLAS:\n' + fallas.join('\n') : 'Sin desbordes ni errores.')

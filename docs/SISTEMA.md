@@ -93,7 +93,8 @@ Reglas:
 - La cifra dice algo de HOY o de ESTA SEMANA. Nada de totales históricos que no cambian.
 - `bien: true` pinta el dato en verde: solo cuando de verdad llegaste (cerraste, ganaste, vas primero).
 - Tono: `campo` en todas; `brasa` solo en Lectura (la racha de leer).
-- Si la portada se toca (Hoy abre el detalle de anillos), lleva `onClick` y `label`: es un botón de verdad.
+- Si la portada se toca, lleva `onClick` y `label`: es un botón de verdad.
+- **Excepción, Hoy (22-dic-2026): Tu caña.** La portada de Hoy es la caña (`src/TuCana.tsx`, `lib/cana.ts`) con sus tres datos dentro: Tu día, hechos y XP. Cada tramo es un paso del camino y se llena con lo que llevas; las hojas son la racha; al 80% se pone dorada. Los anillos viven en la hoja que abre al tocarla. Gael la eligió en lámina ("caña sola") contra la esfera en cueva, que era ingeniería inversa de Opal con temática fantasiosa.
 - Pruébalo con `node scripts/branding_webkit.mjs <carpeta>`: falla si las alturas se separan más de 40 px o si una
   sección no trae sus tres datos.
 

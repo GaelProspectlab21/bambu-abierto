@@ -28,7 +28,7 @@ import { AnillosDia, AnillosLeyenda } from './Anillos'
 import { ofrecerOro, oroDe, type Ring } from './lib/oro'
 import { OroInvite, OroSheet } from './Oro'
 import { BroteHabito } from './BroteHabito'
-import { Piedra } from './Piedra'
+import { TuCana } from './TuCana'
 import { BroteGlobo, BroteToca, useBroteHoy } from './BroteHoy'
 import { NotaPlegable, TareaDetalle } from './TareaDetalle'
 import { openStretch, planEstiramiento, stretchedOn, stretchSlot, totalSeconds, type StretchWhen } from './lib/stretch'
@@ -154,7 +154,6 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
   const [oro, setOro] = useState<Ring | null>(null)
   const [text, setText] = useState('')
   const [daily, setDaily] = useState(false)
-  const [verAnillos, setVerAnillos] = useState(false)
   const [edit, setEdit] = useState(false)
   const [editando, setEditando] = useState<string | null>(null)
   const live = !!data.activeReading
@@ -243,18 +242,17 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
         // tocar la portada abre qué cuenta en cada uno (antes era una línea y el detalle escondido).
         const oro = oroDe(data, today, anillos)
         const vivos = ANILLO_NOMBRE.filter(([k]) => anillos[k] !== null)
-        return <Cabecera className="hoy-cab" eyebrow={dayTitle(day)} title={saludo('')} label="Tus anillos de hoy" onClick={() => setVerAnillos(v => !v)}
-          text={`${cerrados(anillos)} de ${vivos.length} anillos. ${verAnillos ? 'Toca para cerrar.' : 'Toca para ver qué falta.'}`}
-          datos={vivos.map(([k, label]) => { const v = anillos[k] ?? 0; return { label, valor: `${Math.round(Math.min(1, v) * 100)}%`, unidad: oro[k] ? 'de oro' : v >= 1 ? 'cerrado' : 'abierto', pct: v * 100, bien: v >= 1 } })}
-          aside={<AnillosDia a={anillos} oro={oro} size={92} />}>
-          {verAnillos && <AnillosLeyenda a={anillos} oro={oro} detalle={detalleAnillos(data, today)} />}
+        // 22-dic (v2): la portada de Hoy es Tu caña. En compu ocupa la columna fija de la izquierda (donde
+        // estaban los anillos con tres barras) y los anillos se ven al tocarla, en su hoja.
+        return <Cabecera className="hoy-cab" eyebrow={dayTitle(day)} title={saludo('')} label="Tu día">
+          <TuCana data={data} today={today} pasos={todayNodes.map(n => n.state === 'done' ? 1 : n.partial ?? 0)} ahora={todayNodes.findIndex(n => n.state === 'now')} faltan={todayNodes.filter(n => n.state !== 'done').map(n => ({ label: n.label, ir: () => tap(n, today) }))}
+            anillos={vivos.length ? <div className="tc-anillos"><AnillosDia a={anillos} oro={oro} size={96} /><p>{cerrados(anillos)} de {vivos.length} cerrados.</p><AnillosLeyenda a={anillos} oro={oro} detalle={detalleAnillos(data, today)} /></div> : undefined} />
         </Cabecera>
       })() : <header className="d-unit2-head">
         <div><b>{kind === 'future' && day === shiftDay(today, 1) ? 'Mañana' : dayTitle(day)}</b>
           <span>{kind === 'future' ? (rt ? rt.title : 'Día de descanso') : `${done} de ${nodes.length} hechos`}</span></div>
         <DuoIcon name={kind === 'future' ? 'candado' : kind === 'past' && done === nodes.length && nodes.length ? 'check' : 'casa'} size={36} />
       </header>}
-      {kind === 'today' && <Piedra data={data} today={today} hechos={hechosHoy} total={todayNodes.length} />}
       {kind === 'today' && ofrecerOro(data, today, anillos) && <OroInvite ring={ofrecerOro(data, today, anillos)!} onOpen={() => setOro(ofrecerOro(data, today, anillos))} />}
       {/* 6-dic: lo que dice Brote ya no va apretado bajo el paso: es un globo a lo ancho que sale de él. */}
       {nodes.flatMap((n, i) => {

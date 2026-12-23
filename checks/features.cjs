@@ -3690,17 +3690,30 @@ async function registroChecks() {
   ok('gracias y notas: renglones limpios, racha que no se rompe antes de tiempo, fijadas arriba, búsqueda sin acentos y van y vuelven de la nube')
 }
 {
-  // 22-dic-2026 · Tu caña: crece con el rango, hojas por racha, se enciende con el día. Igual con los mismos datos.
-  const P = moduleOf('piedra')
-  const a = P.piedraDe({ tier: 0, racha: 0, pct: 0, hechos: 0 })
-  assert.equal(a.nudos.length, 3); assert.equal(a.hojas.length, 0); assert.equal(a.estado, 'dormida'); assert.equal(a.luces, 0)
-  const b = P.piedraDe({ tier: 9, racha: 40, pct: 0.85, hechos: 30 })
-  assert.equal(b.nudos.length, 10); assert.equal(b.hojas.length, 6); assert.equal(b.estado, 'dorada'); assert.equal(b.luces, 12)
-  assert.ok(b.nudos.every(n => n.y > 10), 'diez nudos caben en la esfera')
-  assert.equal(P.piedraDe({ tier: 3, racha: 7, pct: 0.4, hechos: 2 }).estado, 'viva')
-  assert.deepEqual(P.piedraDe({ tier: 3, racha: 7, pct: 0.4, hechos: 2 }), P.piedraDe({ tier: 3, racha: 7, pct: 0.4, hechos: 2 }), 'sin azar')
-  assert.equal(P.piedraDe({ tier: 1, racha: 0, pct: NaN, hechos: 0 }).luz, 0.25, 'un porcentaje roto no la rompe')
-  ok('tu caña: nudos por rango, hojas por racha, luz por el día, dorada al 80% y sin azar')
+  // 22-dic-2026 · Tu caña v2: cada tramo es un paso de hoy, hojas por racha, dorada al 80%, sin azar. Sin cueva ni esfera.
+  const K = moduleOf('cana')
+  const a = K.canaDe({ pasos: [1, 1, 0.5, 0, 0], ahora: 2, racha: 7, pct: 0.46 })
+  assert.equal(a.tramos.length, 5, 'un tramo por paso'); assert.equal(a.hechos, 2); assert.equal(a.total, 5); assert.equal(a.encendidos, 2)
+  assert.deepEqual(a.tramos.map(t => t.estado), ['ok', 'ok', 'sig', 'falta', 'falta'], 'hechos, el que te toca y lo que falta')
+  assert.equal(a.tramos[2].lleno, 0.5, '"1 de 2" llena medio tramo')
+  assert.equal(a.hojas.length, 2, 'una hoja cada 3 días de racha'); assert.equal(a.estado, 'viva')
+  assert.deepEqual(K.canaDe({ pasos: [0, 1, 0], ahora: 0, racha: 0, pct: 0.3 }).tramos.map(t => t.estado), ['sig', 'ok', 'falta'], 'cada tramo es SU paso, en el orden del camino')
+  const vacia = K.canaDe({ pasos: [], racha: 0, pct: 0 })
+  assert.equal(vacia.tramos.length, 3, 'sin pasos se dibujan 3 tramos apagados'); assert.ok(vacia.tramos.every(t => t.estado === 'falta')); assert.equal(vacia.estado, 'dormida')
+  const llena = K.canaDe({ pasos: Array(30).fill(1), racha: 400, pct: 0.85 })
+  assert.equal(llena.tramos.length, 10, 'tope de 10 tramos'); assert.ok(llena.tramos.every(t => t.estado === 'ok')); assert.equal(llena.hojas.length, 6); assert.equal(llena.estado, 'dorada')
+  const veinte = K.canaDe({ pasos: [...Array(6).fill(1), ...Array(14).fill(0)], racha: 0, pct: 0.3 })
+  assert.equal(veinte.encendidos, 3, 'con 20 pasos cada tramo junta 2 y se enciende al completarlos')
+  assert.equal(K.canaDe({ pasos: [7, -2], racha: 0, pct: 1 }).tramos[0].lleno, 1, 'valores fuera de rango no salen de la caña')
+  assert.ok(llena.tramos.every(t => t.y > 0 && t.y + t.h <= K.LIENZO.h), 'diez tramos caben en el lienzo')
+  assert.ok(llena.hojas.every(h => h.y > 0 && h.y < K.LIENZO.h))
+  assert.equal(new Set(llena.hojas.map(h => h.y)).size, 3, 'las hojas se reparten en 3 nudos, no se enciman')
+  assert.deepEqual(K.canaDe({ pasos: [1, 1, 0.5, 0, 0], ahora: 2, racha: 7, pct: 0.46 }), a, 'sin azar')
+  assert.equal(K.canaDe({ pasos: [NaN], racha: NaN, pct: NaN }).luz, 0.25, 'datos rotos no la rompen')
+  const hoy = fs.readFileSync(path.join(__dirname, '../src/HoyLista.tsx'), 'utf8')
+  assert.ok(/<Cabecera[^>]*hoy-cab[\s\S]{0,300}<TuCana/.test(hoy), 'Tu caña vive dentro de la portada de Hoy (columna izquierda en compu)')
+  assert.ok(!/pd-orbe|pd-rocas|pd-nebula/.test(fs.readFileSync(path.join(__dirname, '../src/bambu.css'), 'utf8')), 'sin cueva ni esfera')
+  ok('tu caña: un tramo por paso de hoy, hojas por racha, dorada al 80%, en la portada de Hoy y sin azar')
 }
 {
   // 22-dic-2026 · Gimnasio: escalera propia por patrón, historial aparte de casa y se progresa con kilos.
@@ -4075,9 +4088,9 @@ async function otrasLigasChecks() {
   assert.match(textos, /1 registro repetido/); assert.match(textos, /después de hoy/); assert.match(textos, /Comidas: 1 sin alimentos/)
   assert.ok(R.totalRegistros(sucio) >= 7)
 
-  // El código: una portada en todas las secciones, Comida sin "Lo de siempre" y sin calorías a un menor.
+  // El código: una portada en todas las secciones (Hoy lleva sus tres datos dentro de Tu caña), Comida sin "Lo de siempre" y sin calorías a un menor.
   const src = f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')
-  for (const f of ['FoodPage.tsx', 'FinanzasPage.tsx', 'TareasSimple.tsx', 'Jardin.tsx', 'AmigosSimple.tsx', 'HoyLista.tsx', 'MiRutina.tsx', 'RachaLectura.tsx']) assert.match(src(f), /datos=\{/, `${f} usa la portada con sus tres datos`)
+  for (const f of ['FoodPage.tsx', 'FinanzasPage.tsx', 'TareasSimple.tsx', 'Jardin.tsx', 'AmigosSimple.tsx', 'MiRutina.tsx', 'RachaLectura.tsx']) assert.match(src(f), /datos=\{/, `${f} usa la portada con sus tres datos`)
   assert.doesNotMatch(src('FoodPage.tsx'), /Lo de siempre, en un toque/, 'el bloque repetido de Comida se fue (vive en Repetir)')
   const mc = src('MetaComida.tsx')
   assert.match(mc, /cifra: \{ valor: t\.kcal, unidad: 'kcal hoy' \}/, 'la cifra del festejo son tus kcal, también en crecimiento (Gael: es muy importante)')

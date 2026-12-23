@@ -1460,84 +1460,78 @@ small > .sello { margin-left: 6px; }
 @media (prefers-reduced-motion: reduce) { :root .d-shell .d-unit2 .d-step2.now .d-node2 { animation: none; } }
 
 /* ==========================================================================
-   9. TU CAÑA (22-dic-2026): la esfera de Hoy, el elemento que roba la vista (como la piedra de Opal).
-   Cueva oscura, roca de base, esfera de vidrio con nebulosa que gira y tu caña adentro. Se enciende con
-   --pd-luz (0.25 a 1, sale de tu día) y se pone dorada al 80%. Solo tokens, sin colores sueltos.
+   9. TU CAÑA (v2, 22-dic-2026): el objeto de Hoy, de pie sobre la página como la piedra de Opal.
+   Sin cueva, rocas, nebulosa ni esfera: Gael eligió en lámina la opción A "Caña sola", más impactante.
+   Cada tramo es un paso de hoy; la luz de atrás sube con --tc-luz (0.25 a 1) y al 80% todo se pone dorado.
+   Vive dentro de la portada de Hoy: en compu queda en la columna fija de la izquierda. Solo tokens.
    ========================================================================== */
-.pd { --pd-a: var(--d-green); --pd-b: var(--d-t2); --pd-c: var(--d-purple); --pd-orbe: min(54vw, 210px);
-  position: relative; margin: 4px 0 14px; }
-.pd-dorada { --pd-a: var(--d-gold); --pd-b: var(--d-orange); --pd-c: var(--d-green); }
-.pd-dormida { --pd-a: var(--d-t3); --pd-b: var(--d-t2); --pd-c: var(--d-purple); }
-.pd-stage { position: relative; display: grid; place-items: center; width: 100%; height: calc(var(--pd-orbe) + 112px); align-items: start;
-  padding: 14px 0 0; border: 0; border-radius: 28px; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent;
-  background:
-    radial-gradient(60% 45% at 50% 34%, color-mix(in srgb, var(--pd-a) calc(var(--pd-luz) * 18%), transparent), transparent 70%),
-    radial-gradient(120% 80% at 50% 0%, var(--d-surface-hi), var(--d-page) 75%);
-  box-shadow: inset 0 1px 0 var(--d-white-60), 0 18px 40px var(--d-shade); }
-.pd-rocas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.pd-roca { fill: color-mix(in srgb, var(--d-bg) 70%, var(--d-page)); }
-.pd-roca.far { fill: color-mix(in srgb, var(--d-surface-hi) 55%, var(--d-page)); opacity: .9; }
-.pd-bruma { position: absolute; inset: auto 0 0; height: 42%;
-  background: linear-gradient(to top, color-mix(in srgb, var(--pd-b) calc(var(--pd-luz) * 14%), var(--d-page)), transparent); }
-.pd-halo { position: absolute; width: calc(var(--pd-orbe) * 1.5); aspect-ratio: 1; top: 50%; left: 50%; translate: -50% 0; top: calc(14px - var(--pd-orbe) * .25);
-  border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--pd-a) calc(var(--pd-luz) * 45%), transparent) 0%, transparent 62%);
-  filter: blur(8px); animation: pd-latido 5s ease-in-out infinite; }
-.pd-orbe { position: relative; z-index: 2; width: var(--pd-orbe); aspect-ratio: 1; border-radius: 50%; overflow: hidden; isolation: isolate;
-  background: radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--pd-a) calc(var(--pd-luz) * 22%), var(--d-page)) 0%, var(--d-page) 68%);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--d-white) 18%, transparent), 0 0 calc(30px + var(--pd-luz) * 40px) color-mix(in srgb, var(--pd-a) calc(var(--pd-luz) * 70%), transparent),
-    inset 0 -18px 40px color-mix(in srgb, var(--pd-b) 45%, transparent), inset 0 10px 30px color-mix(in srgb, var(--d-white) 10%, transparent);
-  animation: pd-flota 6s ease-in-out infinite; }
-.pd-nebula { position: absolute; inset: -20%; filter: blur(22px) saturate(1.5); opacity: calc(.18 + var(--pd-luz) * .42); animation: pd-gira 22s linear infinite; }
-.pd-nebula i { position: absolute; width: 46%; aspect-ratio: 1; border-radius: 50%; mix-blend-mode: screen; }
-.pd-nebula i:nth-child(1) { left: 6%; top: 18%; background: var(--pd-a); }
-.pd-nebula i:nth-child(2) { right: 4%; top: 30%; background: var(--pd-c); }
-.pd-nebula i:nth-child(3) { left: 24%; bottom: 2%; background: var(--pd-b); }
-.pd-polvo { position: absolute; inset: 0; z-index: 1; }
-.pd-polvo i { position: absolute; left: var(--x); top: var(--y); width: calc(var(--s) * 3px); aspect-ratio: 1; border-radius: 50%;
-  background: var(--d-white); box-shadow: 0 0 6px var(--d-white); animation: pd-titila var(--d) ease-in-out infinite; }
-.pd-cana { position: absolute; z-index: 2; inset: 8% 18% 0; width: 64%; height: 92%; overflow: visible;
-  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--pd-a) 70%, transparent)); }
-.pd-tramo { fill: var(--d-cane); }
-.pd-nudo { fill: var(--d-leaf-2); }
-.pd-hoja { fill: var(--d-leaf); transform-box: fill-box; transform-origin: 0 50%; animation: pd-hoja 4s ease-in-out infinite; animation-delay: calc(var(--i) * -.7s); }
-.pd-brote { fill: var(--d-green-ink); filter: drop-shadow(0 0 6px var(--d-green-ink)); }
-.pd-dorada .pd-tramo { fill: var(--d-gold); }
-.pd-dorada .pd-nudo, .pd-dorada .pd-brote { fill: var(--sol-100); }
-.pd-dormida .pd-cana { filter: saturate(.55) brightness(.8); }
-.pd-vidrio { position: absolute; inset: 0; z-index: 3; border-radius: 50%; pointer-events: none;
-  background:
-    radial-gradient(24% 14% at 34% 16%, color-mix(in srgb, var(--d-white) 42%, transparent), transparent 70%),
-    radial-gradient(70% 70% at 50% 50%, transparent 62%, color-mix(in srgb, var(--d-white) 14%, transparent) 72%, transparent 76%),
-    conic-gradient(from 200deg, transparent, color-mix(in srgb, var(--pd-c) 30%, transparent), transparent 30%, color-mix(in srgb, var(--pd-a) 25%, transparent), transparent 60%); }
-.pd-luces { position: absolute; z-index: 3; top: calc(14px - var(--pd-orbe) * .14); left: 50%; width: calc(var(--pd-orbe) * 1.28); aspect-ratio: 1; translate: -50% 0; animation: pd-gira 18s linear infinite; pointer-events: none; }
-.pd-luces i { position: absolute; top: 50%; left: 50%; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--d-gold);
-  box-shadow: 0 0 10px var(--d-gold), 0 0 2px var(--d-white); rotate: calc(360deg / var(--n) * var(--k)); translate: calc(var(--pd-orbe) * .64) 0; }
-.pd-base { position: absolute; z-index: 1; top: calc(14px + var(--pd-orbe) * .9); left: 50%; width: calc(var(--pd-orbe) * .66); height: 30px; translate: -50% 0;
-  border-radius: 50% 50% 14px 14px / 40% 40% 14px 14px;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--d-silver) 30%, var(--d-surface-hi)), var(--d-bg) 70%);
-  box-shadow: inset 0 3px 0 color-mix(in srgb, var(--d-white) 14%, transparent), 0 -6px 24px color-mix(in srgb, var(--pd-a) calc(var(--pd-luz) * 50%), transparent); }
-.pd-orbe.pulso { animation: pd-pulso .7s var(--ease-pop, ease) both, pd-flota 6s 0.7s ease-in-out infinite; }
-.pd-datos { position: absolute; z-index: 4; left: 8px; right: 8px; bottom: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; text-align: center; }
-.pd-datos button { display: grid; gap: 2px; min-width: 0; padding: 4px 2px; border: 0; background: none; color: var(--d-ink); cursor: pointer; }
-.pd-datos small { color: var(--d-dim); font: 800 11px/1.2 var(--text); letter-spacing: .12em; text-transform: uppercase; }
-.pd-datos b { font: 600 26px/1.1 var(--title); white-space: nowrap; font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
-.pd-datos em { font-style: normal; font-size: 15px; color: var(--d-dim); }
-.pd-up { margin-left: 4px; font-size: 13px; color: var(--d-green-ink); vertical-align: middle; }
-.pd-frase { margin: 0 0 12px; font: 600 22px/1.25 var(--title); color: var(--d-ink); }
-.pd-reglas { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.pd-reglas li { display: grid; gap: 2px; margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--d-surface); }
-.pd-reglas b { color: var(--d-ink); }
-.pd-reglas span, .pd-falta { color: var(--d-dim); overflow-wrap: break-word; }
-.pd-falta { margin: 12px 0 0; }
-@keyframes pd-gira { to { rotate: 360deg; } }
-@keyframes pd-flota { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
-@keyframes pd-latido { 0%, 100% { opacity: .75; scale: 1; } 50% { opacity: 1; scale: 1.06; } }
-@keyframes pd-titila { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
-@keyframes pd-hoja { 0%, 100% { rotate: 0deg; } 50% { rotate: -8deg; } }
-@keyframes pd-pulso { 0% { scale: 1; } 35% { scale: 1.09; filter: brightness(1.5); } 100% { scale: 1; filter: none; } }
-@media (prefers-reduced-motion: reduce) { .pd-halo, .pd-orbe, .pd-nebula, .pd-polvo i, .pd-hoja, .pd-luces, .pd-orbe.pulso { animation: none; } }
-@media (min-width: 1200px) { .pd { --pd-orbe: 230px; } }
-@media (max-width: 360px) { .pd-datos b { font-size: 22px; } .pd-datos em { font-size: 13px; } }
+.tc { --tc-a: var(--d-leaf-2); --tc-b: var(--d-cane); --tc-c: var(--d-green-lip); --tc-glow: var(--d-green); --tc-alto: 204px;
+  position: relative; display: grid; justify-items: center; margin: 0; }
+:root .d-shell .d-unit2.today > .hoy-cab { margin-bottom: 6px; }
+.tc-dorada { --tc-a: var(--sol-100); --tc-b: var(--d-gold); --tc-c: var(--d-gold-lip); --tc-glow: var(--d-gold); }
+.tc-escena { position: relative; display: grid; place-items: end center; width: 100%; height: calc(var(--tc-alto) + 16px); padding: 0; border: 0;
+  background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tc-luz { position: absolute; left: 50%; bottom: 0; width: min(calc(var(--tc-alto) * 1.3), 100%); aspect-ratio: 1; translate: -50% 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--tc-glow) calc(var(--tc-luz) * 34%), transparent) 0%,
+    color-mix(in srgb, var(--tc-glow) calc(var(--tc-luz) * 14%), transparent) 45%, transparent 100%);
+  animation: tc-respira 5s ease-in-out infinite; }
+.tc-cana { position: relative; z-index: 1; height: var(--tc-alto); width: auto; aspect-ratio: 120 / 260; overflow: visible; }
+.tc-tallo { transform-box: view-box; transform-origin: 50% 97%; animation: tc-mece 7s ease-in-out infinite; }
+.tc-laca-a { stop-color: var(--tc-a); }
+.tc-laca-b { stop-color: var(--tc-b); }
+.tc-laca-c { stop-color: var(--tc-c); }
+/* Apagada sigue siendo caña (sólida y oscura); la luz la llena tramo por tramo desde abajo. */
+.tc-tramo { fill: color-mix(in srgb, var(--d-cane) 26%, var(--d-surface)); }
+.tc-nudo { fill: color-mix(in srgb, var(--d-cane) 30%, var(--d-surface-hi)); }
+.tc-t.ok .tc-tramo { fill: url(#tc-laca); stroke: none; }
+.tc-parcial { fill: url(#tc-laca); opacity: .8; }
+.tc-t.ok .tc-nudo { fill: var(--tc-a); }
+.tc-brillo { fill: var(--d-white); opacity: .08; }
+.tc-t.ok .tc-brillo { opacity: .34; }
+.tc-t.sig .tc-tramo { stroke: var(--d-green-ink); stroke-width: 2.5; stroke-dasharray: 6 5; animation: tc-late 1.8s ease-in-out infinite; }
+.tc-t.nuevo { transform-box: fill-box; transform-origin: 50% 100%; animation: tc-crece var(--d-resorte-festejo-t) var(--d-resorte-festejo) both;
+  animation-delay: calc(var(--i) * 160ms + 300ms); }
+.tc-hoja { fill: var(--d-leaf); transform-box: fill-box; transform-origin: 0 50%; animation: tc-hoja 4.5s ease-in-out infinite; animation-delay: calc(var(--i) * -.8s); }
+.tc-brote { fill: var(--d-surface-hi); }
+.tc-viva .tc-brote { fill: var(--d-green-ink); }
+.tc-dorada .tc-hoja { fill: var(--d-gold); }
+.tc-dorada .tc-brote { fill: var(--sol-100); }
+.tc-dormida .tc-hoja { fill: color-mix(in srgb, var(--d-leaf) 40%, var(--d-surface-hi)); }
+.tc-suelo { position: absolute; left: 50%; bottom: 2px; width: 120px; height: 16px; translate: -50% 0; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--d-shade), transparent); }
+.tc-cifra { display: grid; justify-items: center; gap: 2px; margin-top: 4px; padding: 0; border: 0; background: none; color: var(--d-ink); cursor: pointer; }
+.tc-cifra small { color: var(--d-dim); font: 900 12px/1 var(--text); letter-spacing: .14em; text-transform: uppercase; }
+.tc-cifra b { font: 600 66px/.95 var(--title); font-variation-settings: 'SOFT' 100; font-variant-numeric: tabular-nums; letter-spacing: -.03em; color: var(--d-ink); }
+.tc-cifra em { margin-left: 2px; font-style: normal; font-size: 30px; letter-spacing: 0; color: var(--d-dim); }
+.tc-dorada .tc-cifra b { color: var(--d-gold); }
+.tc-cifra span { color: var(--d-dim); font: 800 15px/1.35 var(--text); text-align: center; overflow-wrap: break-word; }
+.tc-cifra strong { color: var(--d-ink); font-weight: 900; }
+/* La hoja es portal al body: se prefija :root, nunca .d-shell. */
+:root .tc-frase { margin: 0 0 16px; font: 600 22px/1.25 var(--title); color: var(--d-ink); overflow-wrap: break-word; }
+:root .tc-bloque { margin: 0 0 18px; }
+:root .tc-bloque h3 { margin: 0 0 8px; color: var(--d-dim); font: 900 12px/1.2 var(--text); letter-spacing: .12em; text-transform: uppercase; }
+:root .tc-faltan, :root .tc-reglas { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+:root .tc-faltan li { margin: 0; }
+:root .tc-faltan button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 10px 14px;
+  border: 0; border-radius: 14px; background: var(--d-surface); box-shadow: 0 3px 0 var(--d-page-2); color: var(--d-ink); font: 800 17px/1.25 var(--text); text-align: left; cursor: pointer; }
+:root .tc-faltan button:active { translate: 0 3px; box-shadow: none; }
+:root .tc-faltan span { overflow-wrap: break-word; }
+:root .tc-faltan i { color: var(--d-green-ink); font: 900 24px/1 var(--text); font-style: normal; }
+:root .tc-reglas li { display: grid; gap: 2px; margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--d-surface); }
+:root .tc-reglas b { color: var(--d-ink); }
+:root .tc-reglas span, :root .tc-falta { color: var(--d-dim); overflow-wrap: break-word; }
+:root .tc-falta { margin: 12px 0 0; }
+:root .tc-anillos { display: grid; justify-items: center; gap: 10px; }
+:root .tc-anillos > p { margin: 0; color: var(--d-dim); font-weight: 800; }
+:root .tc-anillos .d-anillos-ley { justify-self: stretch; }
+@keyframes tc-respira { 0%, 100% { opacity: .8; scale: 1; } 50% { opacity: 1; scale: 1.06; } }
+@keyframes tc-mece { 0%, 100% { rotate: -1.2deg; } 50% { rotate: 1.2deg; } }
+@keyframes tc-hoja { 0%, 100% { rotate: 0deg; } 50% { rotate: -9deg; } }
+@keyframes tc-late { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+@keyframes tc-crece { from { scale: 1 0; opacity: 0; } to { scale: 1 1; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tc-luz, .tc-tallo, .tc-hoja, .tc-t.sig .tc-tramo, .tc-t.nuevo { animation: none; } }
+@media (min-width: 1200px) { .tc { --tc-alto: 300px; } .tc-cifra b { font-size: 92px; } }
+@media (max-width: 360px) { .tc { --tc-alto: 176px; } .tc-cifra b { font-size: 56px; } }
 
 /* ==========================================================================
    10. FINANZAS AL 100 (22-dic-2026): teclado de 4 columnas que suma y resta, pegar, copiar y teclas de la compu.
