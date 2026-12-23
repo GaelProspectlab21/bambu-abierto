@@ -70,11 +70,11 @@ function Stats({ data }: { data: AppData }) {
   return <div className="d-read-stats">
     <h3>Tus tiempos</h3>
     <div className="d-tiles">
-      <div className="d-tile blue"><span>Hoy</span><b>{s.todayMinutes} min</b></div>
-      <div className="d-tile green"><span>Semana</span><b>{s.weekMinutes} min</b></div>
+      <div className="d-tile neutro"><span>Hoy</span><b>{s.todayMinutes} min</b></div>
+      <div className="d-tile neutro"><span>Semana</span><b>{s.weekMinutes} min</b></div>
       <div className="d-tile gold"><span>Racha</span><b><DuoIcon name="fuego" size={22} />{s.streak}</b></div>
     </div>
-    {s.recent.length > 0 && <ul className="d-read-list">{s.recent.map((r, i) => <li key={i}><span>{fmtDay(r.day)}</span><b>{r.book}</b><em>{r.minutes} min</em></li>)}</ul>}
+    {s.recent.length > 0 && <ul className="d-read-list">{s.recent.map((r, i) => <li key={i}><span>{fmtDay(r.day)}</span><b>{r.book === 'Sin libro' ? '' : r.book}</b><em>{r.minutes} min</em></li>)}</ul>}
     {s.perBook.length > 0 && <>
       <h3>Por libro</h3>
       <ul className="d-read-list">{s.perBook.map(b => <li key={b.title}><DuoIcon name="libro" size={24} /><b>{b.title}{b.page ? <small> · pág. {b.page}</small> : null}</b><em>{b.minutes} min</em></li>)}</ul>
@@ -156,7 +156,7 @@ export function ReadSheet({ data, commit, onClose, onMessage, biblia = false }: 
   return <Sheet title={biblia ? 'Tu Biblia hoy' : '¿Leíste hoy?'} tall onClose={onClose}>
     {step === 'ask' && <div className="d-ask">
       <button type="button" className="d-big-choice green" onClick={() => setStep('yes')}><DuoIcon name="check" size={44} /><b>Sí, ya leí</b><small>Anota cuánto y qué libro</small></button>
-      <button type="button" className="d-big-choice blue" onClick={() => setStep('no')}><DuoIcon name="reloj" size={44} /><b>No, a leer</b><small>Cronómetro o timer</small></button>
+      <button type="button" className="d-big-choice neutro" onClick={() => setStep('no')}><DuoIcon name="reloj" size={44} /><b>No, a leer</b><small>Cronómetro o timer</small></button>
     </div>}
     {step === 'yes' && <div className="d-form">
       {!biblia && <BookPick data={data} value={book} onChange={setBook} />}

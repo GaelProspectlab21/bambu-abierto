@@ -1587,12 +1587,27 @@ small > .sello { margin-left: 6px; }
 .nt-resumen { display: block; max-height: calc(1.45em * 3); line-height: 1.45; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, var(--d-ink) 60%, transparent); mask-image: linear-gradient(to bottom, var(--d-ink) 60%, transparent); color: var(--d-dim); white-space: pre-line; overflow-wrap: break-word; }
 .nt-card small { color: var(--d-faint); font-weight: 700; }
 :root .nt-titulo { width: 100%; padding: 6px 0; border: 0; border-bottom: 2px solid var(--d-off); background: transparent; color: var(--d-ink); font: 600 24px/1.25 var(--title); }
+:root .d-sheet .nt-titulo:not([type=range]):not([type=checkbox]) { background: transparent; border-color: var(--d-off); }
 :root .nt-titulo:focus, :root .nt-texto:focus { outline: none; border-color: var(--d-green); }
 :root .nt-texto { width: 100%; min-height: 220px; margin-top: 12px; padding: 12px 0; border: 0; background: transparent; color: var(--d-ink); font: 500 17px/1.55 var(--text); resize: none; overflow: hidden; }
 :root .nt-acciones { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; margin-top: 10px; }
 :root .nt-borrar { margin-top: 12px; color: var(--d-red); }
 :root .nt-tarea { margin-top: 14px; }
 .gr-compartir { margin-top: 6px; }
+
+/* ==========================================================================
+   13. AUDITORÍA 22-dic (hojas abiertas, que el barrido no veía)
+   ========================================================================== */
+/* ¿Leíste hoy?: una sola voz. Hoy y Semana en tinta; solo la racha (lo ganado) lleva sol. "No, a leer" ya no es azul. */
+.d-tile.neutro { border-color: var(--d-line-2); }
+.d-tile.neutro span { background: var(--d-surface-hi); color: var(--d-dim); }
+.d-tile.neutro b { color: var(--d-ink); }
+/* En la opción neutra el reloj va en dorado con manecillas oscuras (antes era blanco sobre azul y quedaba en blanco). */
+:root .d-big-choice.neutro .duo-icon { --ia: var(--d-gold); --ib: var(--d-on-bright); }
+/* Tu lista: "Editar" alineado con "1 de 7 hechas". */
+:root .d-goal-top { align-items: center; }
+/* Entrenar en compu: el modo y el lugar comparten renglón con la misma letra. */
+@media (min-width: 1200px) { :root .d-shell .page :has(> .d-seg.lugar) > .d-seg.lugar button { font-size: 13px; } }
 @media (min-width: 900px) { .nt-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nt-barra { grid-template-columns: auto minmax(0, 1fr); align-items: center; } }
 
 /* ==========================================================================
