@@ -1327,6 +1327,13 @@ small > .sello { margin-left: 6px; }
 .perfil-nota { margin: 0; font-size: 14px; font-weight: 700; color: var(--d-dim); }
 @media (max-width: 360px) { .perfil-avatar { width: 84px; height: 84px; } .perfil-avatar img { width: 68px; height: 68px; } .perfil-quien h1 { font-size: 28px; } }
 @media (min-width: 1200px) { .perfil { max-width: 720px; } }
+/* 22-dic (compu): Ajustes usa el mismo molde de dos columnas que las demás secciones. El perfil es su portada y se
+   queda fijo a la izquierda; las tarjetas corren a la derecha (antes se estiraban a 1056 px). */
+@media (min-width: 1200px) {
+  :root .d-shell .page .d-page:has(> .perfil) { grid-template-columns: 320px minmax(0, 1fr); column-gap: 28px; row-gap: 0; align-items: start; }
+  :root .d-shell .page .d-page:has(> .perfil) > * { grid-column: 2; margin-bottom: 16px; }
+  :root .d-shell .page .d-page:has(> .perfil) > .perfil { grid-column: 1; grid-row: 1 / span 60; position: sticky; top: 84px; max-width: none; }
+}
 
 /* 5. Más: una lista de renglones en una sola tarjeta (como el "Más" de Duolingo y las filas de Gaia), no mosaicos.
    Ícono, nombre y flecha; la sección donde estás va en verde claro. */
@@ -1587,3 +1594,11 @@ small > .sello { margin-left: 6px; }
    12. ENTRENAR EN CASA O EN EL GYM (22-dic-2026)
    ========================================================================== */
 :root .d-shell .d-seg.lugar { margin: 0 0 12px; }
+/* En compu, modo (Rutina, Libre, Redes) y lugar (Casa o Gym) comparten un renglón: eran dos filas de botones seguidas. */
+@media (min-width: 1200px) {
+  :root .d-shell .page :has(> .d-hero.cabecera):has(> .d-seg.lugar) { grid-template-columns: 320px minmax(0, 1.5fr) minmax(0, 1fr); }
+  :root .d-shell .page :has(> .d-hero.cabecera):has(> .d-seg.lugar) > * { grid-column: 2 / 4; }
+  :root .d-shell .page :has(> .d-hero.cabecera):has(> .d-seg.lugar) > .d-mode { grid-column: 2; margin-right: 12px; }
+  :root .d-shell .page :has(> .d-hero.cabecera):has(> .d-seg.lugar) > .d-seg.lugar { grid-column: 3; margin: 0 0 16px; }
+  :root .d-shell .page :has(> .d-hero.cabecera):has(> .d-seg.lugar) > .d-hero.cabecera { grid-column: 1; }
+}
