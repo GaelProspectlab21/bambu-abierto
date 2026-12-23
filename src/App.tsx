@@ -22,7 +22,7 @@ import { DuoIcon, type DuoIconName } from './DuoIcons'
 import { Sheet } from './Sheet'
 import { Nombre } from './Cana'
 import { repartirBarra } from './lib/barra'
-import { activeHabits, dateKey, EMPTY_DATA, modulesOf, type AppData } from './lib/model'
+import { activeHabits, dateKey, EMPTY_DATA, extraOn, modulesOf, type AppData } from './lib/model'
 import { bedAction, nfcServerAction, trainingAction } from './lib/nfcActions'
 import { supabase } from './lib/supabase'
 import { ajustesVistos, amigosListo, cuenta, cuentaActiva as cloudConfigured, remoto, reportarFallo, type Sesion } from './lib/nube'
@@ -688,7 +688,7 @@ export default function App() {
   const mods = modulesOf(data.settings)
   // v9: Noche vuelve (la vara de Gael), Lectura abre también con solo Biblia, Amigos espera a que lo social esté en Supabase.
   const competir = esCompetir(data.settings)
-  const allowed = (id: Section) => competir && (OCULTAS_EN_COMPETIR as readonly string[]).includes(id) ? false : id === 'Lectura' ? mods.reading || mods.bible : id === 'Entrenar' ? mods.training : id === 'Tareas' ? mods.focus : id === 'Comida' ? mods.food : id === 'Finanzas' ? mods.money !== false : id === 'Amigos' ? amigosListo : id !== 'Hábitos' && id !== 'Enfoque'
+  const allowed = (id: Section) => competir && (OCULTAS_EN_COMPETIR as readonly string[]).includes(id) ? false : id === 'Lectura' ? mods.reading || mods.bible : id === 'Entrenar' ? mods.training : id === 'Tareas' ? mods.focus : id === 'Comida' ? mods.food : id === 'Finanzas' ? mods.money !== false : id === 'Gracias' ? extraOn(data, 'gracias') : id === 'Notas' ? extraOn(data, 'notas') : id === 'Amigos' ? amigosListo : id !== 'Hábitos' && id !== 'Enfoque'
   const nav = NAV.filter(n => allowed(n.id))
   const tabs = nav.filter(n => n.id !== 'Ajustes')
   const page: Section = allowed(section) ? section : inicioDe(data.settings, tabs.map(t => t.id))

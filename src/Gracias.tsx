@@ -22,6 +22,13 @@ const IDEAS = ['Una persona que me ayudó hoy', 'Algo que me salió bien', 'Algo
  * Gracias (22-dic, idea de Gael): cada día anotas por qué le agradeces a Dios. Tres renglones a la vista, hasta 7.
  * Se guarda al salir de cada renglón o con Enter. Abajo, un recuerdo de otro día y todo lo que has agradecido.
  */
+/** 22-dic (tarde): tus gracias de hoy se mandan a quien quieras. En iPhone abre compartir; si no hay, se copian. */
+async function compartirGracias(items: string[], onMessage: (t: string) => void) {
+  const texto = `Hoy le doy gracias a Dios por:\n${items.map(t => t.trim()).filter(Boolean).map(t => `• ${t}`).join('\n')}`
+  if (navigator.share) { try { await navigator.share({ text: texto }) } catch { /* cerró compartir */ } return }
+  try { await navigator.clipboard.writeText(texto); onMessage('Copiado. Pégalo donde quieras.') } catch { onMessage('No se pudo copiar.') }
+}
+
 export function GraciasPage({ data, commit, onMessage }: { data: AppData; commit: Commit; onMessage: (t: string) => void }) {
   const hoy = dateKey()
   const guardada = graciaDe(data, hoy)
@@ -76,6 +83,7 @@ export function GraciasPage({ data, commit, onMessage }: { data: AppData; commit
       </ol>
       {items.length < MAX_GRACIAS && <button type="button" className="d-link gr-otra" onClick={() => { setItems(xs => [...xs, '']); requestAnimationFrame(() => refs.current[items.length]?.focus()) }}>+ Otra gracia</button>}
       <p className="d-hint left">Se guarda solo. Una frase basta: lo que importa es voltear a ver lo que Dios te dio.</p>
+      {items.some(t => t.trim()) && <button type="button" className="d-link gr-compartir" onClick={() => compartirGracias(items, onMessage)}>Compartir lo de hoy</button>}
     </div>
 
     {recuerdo && <div className="d-card gr-recuerdo">
