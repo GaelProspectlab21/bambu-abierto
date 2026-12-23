@@ -911,7 +911,9 @@ function cleanSettings(value) {
 			training: m.training !== false,
 			focus: m.focus !== false,
 			food: m.food !== false,
-			money: m.money !== false
+			money: m.money !== false,
+			...typeof m.gracias === "boolean" ? { gracias: m.gracias } : {},
+			...typeof m.notas === "boolean" ? { notas: m.notas } : {}
 		} : void 0,
 		footballDays: Array.isArray(v.footballDays) ? [...new Set(v.footballDays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort() : DEFAULT_SETTINGS.footballDays,
 		weeklyFocusGoal: int(v.weeklyFocusGoal, 0, 10080) ?? DEFAULT_SETTINGS.weeklyFocusGoal,

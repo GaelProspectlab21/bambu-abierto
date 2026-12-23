@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { AppData, Nota } from './lib/model'
+import { dateKey, makeId, type AppData, type Nota } from './lib/model'
 import { borrarNota, buscarNotas, fijarNota, guardarNota, tituloDe } from './lib/notas'
 import { Cabecera, fmtDay } from './ui'
 import { Sheet } from './Sheet'
@@ -73,6 +73,15 @@ function Editor({ nota, commit, onMessage, onClose }: { nota?: Nota; commit: Com
   const copiar = async () => {
     try { await navigator.clipboard.writeText([titulo.trim(), texto].filter(Boolean).join('\n\n')); haptic(6); onMessage('Nota copiada') } catch { onMessage('No se pudo copiar') }
   }
+  // 22-dic (tarde): una nota que se vuelve pendiente pasa a Tareas para hoy. El título es la tarea y el texto, sus notas.
+  const aTarea = () => {
+    guardar()
+    const lineas = texto.trim().split('\n'), tarea = (titulo.trim() || lineas[0] || '').trim().slice(0, 200)
+    if (!tarea) return
+    const notas = (titulo.trim() ? texto : lineas.slice(1).join('\n')).trim().slice(0, 4000)
+    commit(d => ({ ...d, tasks: [{ id: `t-${makeId()}`, text: tarea, status: 'pending', minutes: 25, level: null, updatedAt: Date.now(), notes: notas, project: '', subtasks: [], dueDate: dateKey() }, ...d.tasks] }))
+    haptic(10); onMessage('Lista en Tareas, para hoy. La nota se queda aquí.')
+  }
   const fijar = () => { guardar(); if (id.current) { const i = id.current; commit(d => fijarNota(d, i)); haptic(8); onMessage(nota?.fijada ? 'Ya no está fijada' : 'Fijada arriba') } }
   return <Sheet title={nota ? 'Nota' : 'Nueva nota'} tall onClose={cerrar}>
     <input className="nt-titulo" value={titulo} maxLength={120} onChange={e => setTitulo(e.target.value)} placeholder="Título (opcional)" aria-label="Título" />
@@ -82,6 +91,7 @@ function Editor({ nota, commit, onMessage, onClose }: { nota?: Nota; commit: Com
       <button type="button" className="d-btn white" onClick={copiar} disabled={!titulo.trim() && !texto.trim()}>Copiar</button>
       <button type="button" className="d-btn white" onClick={fijar} disabled={!titulo.trim() && !texto.trim()}>{nota?.fijada ? 'Desfijar' : 'Fijar'}</button>
     </div>
+    {(texto.trim() || titulo.trim()) && <button type="button" className="d-link nt-tarea" onClick={aTarea}>Pasarla a Tareas, para hoy</button>}
     {(nota || texto || titulo) && <button type="button" className="d-link nt-borrar" onClick={borrar}>Borrar esta nota</button>}
   </Sheet>
 }

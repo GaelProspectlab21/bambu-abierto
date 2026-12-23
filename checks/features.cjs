@@ -3687,6 +3687,23 @@ async function registroChecks() {
   assert.equal(M.cleanGraciaRow({ id: 'x', day: 'mal', items: ['a'] }), null, 'día inválido no entra')
   const mig = fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261222000000_bambu_gracias_notas.sql'), 'utf8')
   assert.match(mig, /'gracia', 'nota'/, 'la base acepta las dos colecciones')
+  {
+    // 22-dic (tarde): Gracias y Notas son extras opcionales. Sin decidir, se ven solo si ya escribiste algo.
+    const M = moduleOf('model')
+    const vacio = M.normalizeData({ ...M.EMPTY_DATA })
+    assert.equal(M.extraOn(vacio, 'gracias'), false, 'alguien nuevo no ve Gracias hasta que la prende')
+    assert.equal(M.extraOn(vacio, 'notas'), false)
+    const conNota = { ...vacio, notas: [{ id: 'n', texto: 'x', at: 1, editada: 1 }] }
+    assert.equal(M.extraOn(conNota, 'notas'), true, 'si ya escribiste notas no se te esconden')
+    const apagada = M.normalizeData({ ...conNota, settings: { ...vacio.settings, modules: { ...M.ALL_MODULES, notas: false, gracias: true } } })
+    assert.equal(M.extraOn(apagada, 'notas'), false, 'apagarla manda aunque tengas notas'); assert.equal(M.extraOn(apagada, 'gracias'), true)
+    assert.equal(apagada.settings.modules.notas, false, 'el limpiador conserva la decisión')
+    assert.ok(!('gracias' in M.normalizeData({ ...vacio, settings: { ...vacio.settings, modules: { ...M.ALL_MODULES, gracias: 'si' } } }).settings.modules), 'basura no se guarda como decisión')
+    const kk = fs.readFileSync(path.join(__dirname, '../kiki/src/lib/model.ts'), 'utf8')
+    assert.match(kk, /typeof m\.gracias === 'boolean'/, 'la versión de Ricardo no borra la decisión al guardar ajustes'); assert.match(kk, /typeof m\.notas === 'boolean'/)
+    const app = fs.readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8')
+    assert.match(app, /id === 'Gracias' \? extraOn\(data, 'gracias'\)/); assert.match(app, /id === 'Notas' \? extraOn\(data, 'notas'\)/)
+  }
   ok('gracias y notas: renglones limpios, racha que no se rompe antes de tiempo, fijadas arriba, búsqueda sin acentos y van y vuelven de la nube')
 }
 {

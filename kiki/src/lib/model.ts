@@ -76,7 +76,7 @@ export type TrainPlan = { week: (Routine | null)[]; deadline: string; lock: bool
 /** Horas de los recordatorios (HH:MM, vacío = apagado). La lógica de cuándo suenan vive en reminders.ts. */
 export type Reminders = { on: boolean; checkin: string; read: string; train: string; wake: string; photos: boolean }
 /** Qué partes de Bambú usa cada persona. Lo que no usa no aparece ni cuenta en misiones. */
-export type Modules = { reading: boolean; bible: boolean; training: boolean; focus: boolean; food: boolean; money: boolean }
+export type Modules = { reading: boolean; bible: boolean; training: boolean; focus: boolean; food: boolean; money: boolean; gracias?: boolean; notas?: boolean }
 export const ALL_MODULES: Modules = { reading: true, bible: true, training: true, focus: true, food: true, money: false }
 export function modulesOf(settings: { modules?: Modules }): Modules { return settings.modules ?? ALL_MODULES }
 export type Settings = {
@@ -600,7 +600,7 @@ export function cleanSettings(value: unknown): Settings {
   const labels = isRecord(v.leverageLabels) ? v.leverageLabels : {}
   const m = isRecord(v.modules) ? v.modules : null
   const conocidos: Rec = {
-    modules: m ? { reading: m.reading !== false, bible: m.bible !== false, training: m.training !== false, focus: m.focus !== false, food: m.food !== false, money: m.money === true } : undefined,
+    modules: m ? { reading: m.reading !== false, bible: m.bible !== false, training: m.training !== false, focus: m.focus !== false, food: m.food !== false, money: m.money === true, ...(typeof m.gracias === 'boolean' ? { gracias: m.gracias } : {}), ...(typeof m.notas === 'boolean' ? { notas: m.notas } : {}) } : undefined,
     footballDays: Array.isArray(v.footballDays) ? [...new Set(v.footballDays.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))].sort() : DEFAULT_SETTINGS.footballDays,
     weeklyFocusGoal: int(v.weeklyFocusGoal, 0, 10080) ?? DEFAULT_SETTINGS.weeklyFocusGoal,
     restSeconds: int(v.restSeconds, 15, 600) ?? DEFAULT_SETTINGS.restSeconds,

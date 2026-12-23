@@ -3,7 +3,7 @@ import { supabase } from './lib/supabase'
 import { correoVerificado, cuenta, errorDeCuenta, mandarVerificacion, revisarVerificacion, setLocalOnly, socialListo } from './lib/nube'
 import { readScope } from './lib/storage'
 import { faltantes, fusionar, resumenLocal } from './lib/fusion'
-import { activeHabits, modulesOf, type AppData, type Modules } from './lib/model'
+import { activeHabits, extraOn, modulesOf, type AppData, type Modules } from './lib/model'
 import { nfcUrl, type NfcAction } from './lib/nfc'
 import { planOf } from './lib/rutina'
 import { PauseSetup } from './PauseSetup'
@@ -31,6 +31,8 @@ type Props = {
   sync?: SyncStatus | null; version?: string; onSync?: () => Promise<boolean>
 }
 
+/** 22-dic: Gracias y Notas son extras opcionales (extraOn en model.ts). */
+const EXTRAS: ['gracias' | 'notas', string, DuoIconName, string][] = [['gracias', 'Gracias', 'corazon', 'Tres cosas al día'], ['notas', 'Notas', 'nota', 'Apuntes sueltos']]
 const MODS: [keyof Modules, string, DuoIconName][] = [['training', 'Entreno', 'pesa'], ['focus', 'Tareas', 'lista'], ['reading', 'Lectura', 'libro'], ['bible', 'Biblia', 'estrella'], ['food', 'Comida', 'plato'], ['money', 'Finanzas', 'cartera']]
 
 function Toggle({ on, onClick, title, text }: { on: boolean; onClick: () => void; title: string; text?: string }) {
@@ -129,13 +131,15 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
       <p className="d-hint left">{data.settings.modo === 'competir' ? 'Sin racha obligatoria ni camino del día: solo tus zonas y Amigos.' : 'Camino del día, objetivos y racha.'}</p>
       <label className="d-field">Qué usas</label>
       <div className="d-mods">{MODS.map(([k, l, icon]) => <button key={k} type="button" className={`d-mod ${mods[k] ? 'on' : ''}`} aria-pressed={mods[k]} onClick={() => set({ modules: { ...mods, [k]: !mods[k], ...(k === 'reading' && mods.reading ? { bible: false } : {}) } })}><DuoIcon name={icon} size={36} off={!mods[k]} /><span>{l}</span></button>)}</div>
+      <label className="d-field">Extras, si los quieres</label>
+      <div className="d-mods extras">{EXTRAS.map(([k, l, icon, desc]) => { const on = extraOn(data, k); return <button key={k} type="button" className={`d-mod ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => { set({ modules: { ...mods, [k]: !on } }); onMessage(on ? `${l} se apagó. Lo que escribiste se queda guardado.` : `${l} se prendió. Búscalo en tu barra o en Más.`) }}><DuoIcon name={icon} size={36} off={!on} /><span>{l}</span><small>{desc}</small></button> })}</div>
       {mods.food && <label className="d-field">Tu edad (opcional, solo para Comida)<input className="d-input num" inputMode="numeric" placeholder="Opcional" value={edad} onChange={e => setEdad(e.target.value.replace(/\D/g, '').slice(0, 2))}
         onBlur={() => { const n = Number(edad); if (n >= 8 && n <= 99) { if (n !== data.settings.age || data.settings.sinEdad) { set({ age: n, sinEdad: undefined }); onMessage('Edad guardada.') } } else setEdad(data.settings.sinEdad ? '' : String(data.settings.age ?? '')) }}
         onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} /></label>}
     </div>
 
     {(() => {
-      const ids = Object.keys(ETIQUETA_BARRA).filter(id => id === 'Entrenar' ? mods.training : id === 'Tareas' ? mods.focus : id === 'Lectura' ? mods.reading || mods.bible : id === 'Comida' ? mods.food : id === 'Finanzas' ? mods.money !== false : true)
+      const ids = Object.keys(ETIQUETA_BARRA).filter(id => id === 'Entrenar' ? mods.training : id === 'Tareas' ? mods.focus : id === 'Lectura' ? mods.reading || mods.bible : id === 'Comida' ? mods.food : id === 'Finanzas' ? mods.money !== false : id === 'Gracias' ? extraOn(data, 'gracias') : id === 'Notas' ? extraOn(data, 'notas') : true)
       const barra = data.settings.barra ?? { n: BARRA_N, orden: [] }
       const orden = ordenBarra(ids, barra.orden)
       return <div className="d-card" id="tu-barra">
