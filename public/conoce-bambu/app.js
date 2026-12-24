@@ -36,7 +36,8 @@
       h.animate([{ transform: `translate(${x}px,${y}px) rotate(${g}deg) scale(${t})`, easing: 'cubic-bezier(.15,.8,.3,1)' }, { offset: .3, opacity: 1, transform: `translate(${dx}px,${dy}px) rotate(${g + 90}deg) scale(${t})`, easing: 'ease-in' }, { opacity: 0, transform: `translate(${dx + Math.random() * 80 - 40}px,${dy + 190}px) rotate(${g + 330}deg) scale(${t})` }], 1900 + Math.random() * 500).onfinish = () => h.remove()
     }
   }
-  const saluda = b => { b.classList.remove('saluda'); void b.offsetWidth; b.classList.add('saluda'); hojas(b); setTimeout(() => b.classList.remove('saluda'), 1150) }
+  let saludo = 0
+  const saluda = b => { clearTimeout(saludo); b.classList.remove('saluda'); void b.offsetWidth; b.classList.add('saluda'); hojas(b); saludo = setTimeout(() => b.classList.remove('saluda'), 1150) }
   $('#brote').addEventListener('click', e => saluda(e.currentTarget))
   if ('IntersectionObserver' in window) { const v = new IntersectionObserver(l => l.forEach(x => x.target.classList.toggle('lejos-de-aqui', !x.isIntersecting))); $$('.brote, .suelo, footer, .caras').forEach(b => v.observe(b)) }
 
@@ -116,24 +117,26 @@
   }
 
   // Doce apps que se vuelven una. Corre sola una vez, al verse; con movimiento reducido se queda en el final.
-  const junta = $('#junta'), seccion = $('#una'), cuantas = $('#cuantas'), palabra = $('#palabra'), apps = $$('.casa li'), casa = $('.casa')
+  const junta = $('#junta'), seccion = $('#una'), apps = $$('.casa li'), casa = $('.casa')
   let relojes = []
-  const cuenta = n => { cuantas.textContent = n; palabra.textContent = n === 1 ? 'app' : 'apps' }
-  const separa = () => {
-    relojes.forEach(clearTimeout); relojes = []
-    seccion.classList.add('sin-paso'); junta.classList.remove('junto'); seccion.classList.remove('ya'); cuenta(12)
-    void junta.offsetWidth
+  // Pasa el umbral, o ya llena la pantalla: con el teléfono acostado nunca se ve la mitad completa
+  const PASOS = Array.from({ length: 21 }, (_, i) => i / 20), seVe = (v, parte) => v.intersectionRatio >= parte || v.intersectionRect.height >= innerHeight * .6
+  const apunta = () => {
     const cx = casa.clientWidth / 2, cy = casa.clientHeight * .43, ul = $('ul', casa)
     const va = apps.map(a => [cx - ul.offsetLeft - a.offsetLeft - a.offsetWidth / 2, cy - ul.offsetTop - a.offsetTop - a.offsetHeight / 2])
     apps.forEach((a, i) => { a.style.setProperty('--dx', `${va[i][0]}px`); a.style.setProperty('--dy', `${va[i][1]}px`) })
+  }
+  const separa = () => {
+    relojes.forEach(clearTimeout); relojes = []
+    seccion.classList.add('sin-paso'); junta.classList.remove('junto'); seccion.classList.remove('ya')
+    void junta.offsetWidth; apunta()
     void junta.offsetWidth; seccion.classList.remove('sin-paso')
   }
   const une = () => { junta.classList.add('junto'); seccion.classList.add('ya') }
-  cuenta(12)
   if (!calmado && 'IntersectionObserver' in window) {
     document.documentElement.classList.add('js')
-    separa()
-    const ojo = new IntersectionObserver(([v]) => { if (!v.isIntersecting) return; ojo.disconnect(); relojes.push(setTimeout(une, 700)) }, { threshold: .55 })
+    separa(); addEventListener('resize', apunta, { passive: true })
+    const ojo = new IntersectionObserver(l => { if (!seVe(l.at(-1), .55)) return; ojo.disconnect(); relojes.push(setTimeout(une, 700)) }, { threshold: PASOS })
     ojo.observe(casa)
     $('#otra').addEventListener('click', () => { separa(); relojes.push(setTimeout(une, 700)) })
   }
@@ -178,7 +181,7 @@
     const luego = (ms, c) => turnos.push(setTimeout(() => { p.classList.add(c); if (c === 'd2' && n) turnos.push(setTimeout(() => corre(performance.now()), 600)) }, ms))
     luego(700, 'd1'); luego(1600, 'd2'); luego(flexion ? 2200 + dura : 3800, 'd3'); luego(flexion ? 2300 + dura : 4300, 'd4')
   }
-  if ('IntersectionObserver' in window) new IntersectionObserver(([v]) => { if (v.isIntersecting === visto) return; visto = v.isIntersecting; if (visto) usa($('.pan.on')) }, { threshold: .5 }).observe($('.visor .tel'))
+  if ('IntersectionObserver' in window) new IntersectionObserver(l => { const ve = seVe(l.at(-1), .5); if (ve === visto) return; visto = ve; if (visto) usa($('.pan.on')) }, { threshold: PASOS }).observe($('.visor .tel'))
   elige($$('.tabs button'), 'aria-selected', b => {
     const va = pantallas.findIndex(p => p.id === b.getAttribute('aria-controls'))
     pantallas.forEach((p, i) => { p.classList.toggle('on', i === va); p.classList.toggle('fue', i < va) }); desliza(b); usa(pantallas[va])
@@ -219,9 +222,9 @@
 
   // Las preguntas abren y cierran suave. Sin JS siguen siendo details normales.
   if (!calmado && document.body.animate) $$('.faq details').forEach(d => {
-    const s = $('summary', d); let a = null, abre = d.open
+    const s = $('summary', d); let a = null, abre = false
     s.addEventListener('click', e => {
-      e.preventDefault(); const de = d.offsetHeight; a?.cancel(); abre = !abre; d.classList.toggle('cierra', !abre); d.open = true
+      e.preventDefault(); const de = d.offsetHeight; abre = a ? !abre : !d.open; a?.cancel(); d.classList.toggle('cierra', !abre); d.open = true
       const hasta = abre ? d.offsetHeight : s.offsetHeight + 2; d.style.overflow = 'hidden'
       a = d.animate({ height: [`${de}px`, `${hasta}px`] }, { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' })
       a.onfinish = () => { a = null; d.open = abre; d.classList.remove('cierra'); d.style.overflow = '' }

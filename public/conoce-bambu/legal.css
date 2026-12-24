@@ -86,4 +86,5 @@ html:not([data-estilo=kiki]) .l-pie { padding-bottom: 44px; }
   .l-barra nav a { padding: 0 12px; font-size: 14.5px; }
   .l-corto li { font-size: 17px; }
 }
+@media (max-width: 370px) { .l-barra { padding-inline: 8px; } .l-barra nav { gap: 0; } .l-barra nav a { padding: 0 9px; font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { html.listo { scroll-behavior: auto; } .l-barra::after { display: none; } }

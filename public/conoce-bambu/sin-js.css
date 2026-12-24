@@ -1,0 +1,15 @@
+/* Sin JavaScript la página se lee completa: nada de botones que no hacen nada ni partes encimadas */
+.portada { height: auto; }
+.tarima { position: relative; top: 0; }
+#una { margin-top: 0; }
+.visor .tel, .prueba, .fichas, .cual, .otra, .vara .grado button[aria-checked=false] { display: none; }
+.vara .grado { grid-template-columns: 1fr; }
+.visor { grid-template-columns: minmax(0, 1fr); }
+.tabs { grid-template-columns: minmax(0, 1fr); }
+.tabs::after { display: none; }
+.tabs button { flex-direction: row; align-items: flex-start; gap: 16px; padding: 12px 0; pointer-events: none; background: none !important; color: inherit !important; }
+.tabs button > span { display: block; }
+.tabs small { position: static; display: block; height: auto; margin: 0; opacity: 1; text-align: left; }
+.pasos::before { grid-column: 1 / -1; font-weight: 900; font-size: 20px; }
+#p-iphone::before { content: 'iPhone'; }
+#p-android::before { content: 'Android'; }
