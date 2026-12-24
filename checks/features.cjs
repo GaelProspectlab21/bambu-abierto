@@ -970,11 +970,11 @@ ok('WAV: cabecera, estéreo, frecuencias por canal y continuidad del bucle')
   const open = nfcServerAction(base, { tag: 'night' }, 1, '2026-11-10')
   assert.equal(open.open, true); assert.equal(open.next, base)
   const morning = { ...base, checkins: [{ id: '2026-11-10', day: '2026-11-10', capacity: 40, sleepHours: 8 }] }
-  const r = nfcServerAction(morning, { tag: 'night', night: { capacity: 40, given: 38, reflection: '  Leí y entrené ligero ' } }, 1, '2026-11-10')
+  const r = nfcServerAction(morning, { tag: 'night', night: { capacity: 40, given: 38, reflection: '  Leí y entrené ligero ' } }, 1, '2026-11-10', '22:00')
   const row = r.next.checkins.find(c => c.day === '2026-11-10')
   assert.equal(row.given, 38); assert.equal(row.capacity, 40); assert.equal(row.sleepHours, 8)   // conserva lo de la mañana
   assert.equal(row.reflection, 'Leí y entrené ligero'); assert.match(r.title, /38% de 40%/)
-  assert.equal(nfcServerAction(base, { tag: 'night', night: { capacity: 250, given: -5 } }, 1, '2026-11-10').next.checkins[0].capacity, 100)  // acota
+  assert.equal(nfcServerAction(base, { tag: 'night', night: { capacity: 250, given: -5 } }, 1, '2026-11-10', '22:00').next.checkins[0].capacity, 100)  // acota
   ok('NFC de la noche: sin datos abre la app, con datos registra y conserva el check-in de la mañana, y acota valores')
 }
 // Bloque desde tareas: Jev propone, tú revisas
