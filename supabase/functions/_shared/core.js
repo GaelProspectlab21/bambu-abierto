@@ -33,6 +33,8 @@ function readingSeconds(session, now = Date.now()) {
 	const end = session.endedAt ?? session.pausedAt ?? now;
 	return Math.max(0, Math.floor((end - session.startedAt - (session.pausedMilliseconds ?? 0)) / 1e3));
 }
+/** Los minutos que se guardan y los que se dicen salen de aquí: antes el aviso decía 8 y se guardaban 7. */
+var minutosDeLectura = (segundos) => Math.max(1, Math.round(segundos / 60));
 function finishReading(session, now = Date.now()) {
 	return session.endedAt ? session : {
 		...session,
@@ -4456,7 +4458,7 @@ function minutes(hhmm) {
 }
 function lockActive(data, day, clock) {
 	const plan = planOf(data);
-	if (!plan.lock || !routineFor(data, day) || trainedOn(data, day)) return false;
+	if (!plan.lock || !modulesOf(data.settings).training || !routineFor(data, day) || trainedOn(data, day)) return false;
 	return minutes(clock) >= minutes(plan.deadline);
 }
 function clockOf(now) {
@@ -5259,7 +5261,7 @@ function reminderNote(kind, data, now) {
 	const r = cleanReminders(data.settings.reminders);
 	const modules = modulesOf(data.settings);
 	if (kind === "read" && !modules.reading) return null;
-	if ((kind === "train" || kind === "photos") && !modules.training) return null;
+	if ((kind === "train" || kind === "trainLate" || kind === "photos") && !modules.training) return null;
 	if (kind === "checkin") {
 		if (data.checkins.some((c) => c.day === today)) return null;
 		return {
@@ -6598,6 +6600,8 @@ function trainingAction(data, now, day, clock = clockOf(now)) {
 }
 /** iPhone a veces lee la etiqueta dos veces seguidas: lo de menos de 8 s se toma como el mismo toque. */
 var SAME_TOUCH = 8e3;
+/** De 12 a 4 am la noche que cierras es la de ayer, igual que en la app (Night.tsx) y en la lectura. */
+var diaNoche = diaLecturaDe;
 function nfcServerAction(data, action, now, day, clock = clockOf(now)) {
 	if (action.tag === "cama") return bedAction(data, day, clock);
 	if (action.tag === "despertar") {
@@ -6610,7 +6614,7 @@ function nfcServerAction(data, action, now, day, clock = clockOf(now)) {
 		if (hechas < meta) return {
 			next: data,
 			title: "Todavía no",
-			text: `Te faltan ${meta - Math.max(0, hechas)} lagartijas para apagarla.`
+			text: `Te ${meta - Math.max(0, hechas) === 1 ? "falta 1 lagartija" : `faltan ${meta - Math.max(0, hechas)} lagartijas`} para apagarla.`
 		};
 		return {
 			next: logDespertar(data, day, hechas, clock),
@@ -6647,7 +6651,16 @@ function nfcServerAction(data, action, now, day, clock = clockOf(now)) {
 				text: "Vuelve a tocar la etiqueta cuando termines."
 			};
 			const done = finishReading(s, now);
-			const min = Math.max(1, Math.round(readingSeconds(done, now) / 60));
+			const segundos = readingSeconds(done, now);
+			if (segundos < 30) return {
+				next: {
+					...data,
+					activeReading: null
+				},
+				title: "Muy corta, no se guardó",
+				text: "Fueron menos de 30 segundos. Toca otra vez la etiqueta cuando empieces."
+			};
+			const min = minutosDeLectura(segundos);
 			return {
 				next: {
 					...data,
@@ -6655,8 +6668,8 @@ function nfcServerAction(data, action, now, day, clock = clockOf(now)) {
 					reading: data.reading.some((r) => r.id === done.id) ? data.reading : [...data.reading, {
 						id: done.id,
 						day: done.day,
-						minutes: Math.floor(readingSeconds(done, now) / 60),
-						seconds: readingSeconds(done, now),
+						minutes: min,
+						seconds: segundos,
 						title: done.title || "Lectura",
 						note: done.note || "",
 						captureMode: "timer",
@@ -6693,18 +6706,19 @@ function nfcServerAction(data, action, now, day, clock = clockOf(now)) {
 			text: "Ábrela desde el ícono de Bambú, en Más, Noche."
 		};
 		const capacity = Math.max(0, Math.min(100, Math.round(n.capacity))), given = Math.max(0, Math.min(100, Math.round(n.given)));
-		const row = data.checkins.find((c) => c.day === day) ?? {
-			id: day,
-			day
+		const noche = diaNoche(day, clock);
+		const row = data.checkins.find((c) => c.day === noche) ?? {
+			id: noche,
+			day: noche
 		};
 		const reflection = n.reflection?.trim().slice(0, 600) || void 0;
 		return {
 			next: {
 				...data,
-				checkins: [...data.checkins.filter((c) => c.day !== day), {
+				checkins: [...data.checkins.filter((c) => c.day !== noche), {
 					...row,
-					id: day,
-					day,
+					id: noche,
+					day: noche,
 					capacity,
 					given,
 					...reflection ? { reflection } : {}
@@ -7174,4 +7188,4 @@ function filaAvisos(v) {
 		}
 	};
 }
-export { AVISO_RETO_VENTANA_MS, EMPTY_DATA, PASE_VENTANA_MS, VENTANA_KIKI_MS, applyRecords, avisosKiki, avisosReto, cleanSettings, diffRecords, dueKinds, dueNotes, filaAvisos, nfcServerAction, parseNfc, retoDesdeFila, testNote };
+export { AVISO_RETO_VENTANA_MS, EMPTY_DATA, PASE_VENTANA_MS, VENTANA_KIKI_MS, applyRecords, avisosKiki, avisosReto, cleanSettings, diaNoche, diffRecords, dueKinds, dueNotes, filaAvisos, nfcServerAction, parseNfc, retoDesdeFila, testNote };

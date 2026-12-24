@@ -7,8 +7,9 @@ import { NutrientesCard } from './NutrientesCard'
 import { Plegable } from './Plegable'
 import { DuoIcon } from './DuoIcons'
 import { BroteArt } from './BroteArt'
-import { Cabecera, Puntos } from './ui'
-import { borrarFotoComida, fotoComida, prepararFoto } from './lib/fotosComida'
+import { Cabecera, fmtDay, Puntos } from './ui'
+import { borrarFotoComida, fotoComida, guardarFotoComida, prepararFoto } from './lib/fotosComida'
+import { mil, plural } from './lib/text'
 import { GRUPO_NOMBRE, gruposComida, serieComida, statsComida } from './lib/comidaStats'
 import { frasesDe } from './lib/companion'
 
@@ -23,7 +24,7 @@ const VISTAS_COMIDA: [VistaComida, string][] = [['hoy', 'Hoy'], ['semana', 'Sema
 function Barra({ label, value, meta, unidad = '' }: { label: string; value: number; meta?: number; unidad?: string }) {
   const pct = meta ? Math.min(100, Math.round(value / meta * 100)) : 0
   return <div className={`d-comida-barra ${meta && value >= meta ? 'llena' : ''}`}>
-    <div><span>{label}</span><b>{value}{unidad}{meta ? <small> de {meta}{unidad}</small> : null}</b></div>
+    <div><span>{label}</span><b>{mil(value)}{unidad}{meta ? <small> de {mil(meta)}{unidad}</small> : null}</b></div>
     <i role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={meta || 0} aria-valuenow={value}><u style={{ width: `${pct}%` }} /></i>
   </div>
 }
@@ -67,13 +68,13 @@ function PorTiempo({ data, today, growth, fotos, onAgregar, onBorrar }: { data: 
       return <li key={s} className={meals.length ? 'comida-lleno' : ''}>
         <button type="button" className="d-task" aria-label={`Agregar a ${SLOT_LABEL[s].toLowerCase()}`} onClick={() => onAgregar(s)}>
           <span className={`d-box ${meals.length ? 'on' : ''}`}>{meals.length ? <DuoIcon name="check" size={20} /> : <DuoIcon name="mas" size={18} off />}</span>
-          <span className="d-task-text"><b>{SLOT_LABEL[s]}</b><small>{meals.length ? `${meals.map(nombreComida).join(', ')} · ${growth ? `${Math.round(x.protein)} g de proteína` : `${x.kcal} kcal`}` : 'Sin registrar'}</small></span>
+          <span className="d-task-text"><b>{SLOT_LABEL[s]}</b><small>{meals.length ? `${meals.map(nombreComida).join(', ')} · ${growth ? `${Math.round(x.protein)} g de proteína` : `${mil(x.kcal)} kcal`}` : 'Sin registrar'}</small></span>
         </button>
         {meals.length > 0 && <button type="button" className={`d-x small tarea-mas ${open ? 'on' : ''}`} aria-label={`Lo que comiste en ${SLOT_LABEL[s].toLowerCase()}`} aria-expanded={open} onClick={() => setAbierto(open ? null : s)}><Puntos /></button>}
         {open && <ul className="d-comida-lista tarea-panel">{meals.map(m => { const t = mealTotals(m); return <li key={m.id}>
           {fotos[m.id] ? <img src={fotos[m.id]} alt="" /> : <span className="d-comida-ico"><DuoIcon name="plato" size={22} /></span>}
           <span className="d-comida-txt"><small>{nombreComida(m)}</small></span>
-          <em>{growth ? `${Math.round(t.protein)} g` : `${t.kcal} kcal`}</em>
+          <em>{growth ? `${Math.round(t.protein)} g` : `${mil(t.kcal)} kcal`}</em>
           <button type="button" className="d-x" aria-label={`Borrar ${nombreComida(m)}`} onClick={() => onBorrar(m.id)}>×</button>
         </li> })}</ul>}
       </li>
@@ -93,10 +94,10 @@ function Estadisticas({ data, today, metas, growth }: { data: AppData; today: st
     <div className="d-card-head"><h2>Cómo vas</h2><div className="d-seg">{([7, 30] as const).map(k => <button key={k} type="button" className={n === k ? 'on' : ''} onClick={() => setN(k)}>{k} días</button>)}</div></div>
     <div className={`comida-barras n${n}`} role="img" aria-label={`Energía por día, últimos ${n} días`}>
       {metas && <span className="comida-piso" style={{ bottom: `${metas.kcal / max * 100}%` }}><small>{growth ? 'tu piso' : 'tu meta'}</small></span>}
-      {serie.map(d => <i key={d.day} className={metas && d.kcal >= metas.kcal ? 'llego' : d.meals ? '' : 'vacio'} style={{ height: `${Math.max(2, d.kcal / max * 100)}%` }} title={`${d.day}: ${d.kcal} kcal`} />)}
+      {serie.map(d => <i key={d.day} className={metas && d.kcal >= metas.kcal ? 'llego' : d.meals ? '' : 'vacio'} style={{ height: `${Math.max(2, d.kcal / max * 100)}%` }} title={`${fmtDay(d.day)}: ${mil(d.kcal)} kcal`} />)}
     </div>
     <div className="fin-tres chico">
-      <div><small>Promedio</small><b>{st.promKcal} kcal</b></div>
+      <div><small>Promedio</small><b>{mil(st.promKcal)} kcal</b></div>
       <div><small>Proteína</small><b>{st.promProteina} g</b></div>
       <div><small>Días con proteína</small><b>{st.diasProteina} de {st.dias}</b></div>
     </div>
@@ -115,7 +116,7 @@ function Semana({ data, plan, arriba = false }: { data: AppData; plan: GrowthPla
       const hit = plan.mode === 'crecimiento' ? t.proteinMeals >= 4 : !!plan.protein && t.protein >= plan.protein * 0.9
       return <div key={d} className={`${hit ? 'hit' : t.meals ? 'some' : ''} ${d === today ? 'today' : ''}`}>
         <small>{new Intl.DateTimeFormat('es-MX', { weekday: 'narrow' }).format(new Date(`${d}T12:00:00`))}</small>
-        <i aria-label={`${t.meals} comidas${hit ? ', meta de proteína' : ''}`}>{hit ? <DuoIcon name="check" size={18} /> : t.meals || ''}</i>
+        <i aria-label={`${plural(t.meals, 'comida', 'comidas')}${hit ? ', meta de proteína' : ''}`}>{hit ? <DuoIcon name="check" size={18} /> : t.meals || ''}</i>
       </div>
     })}</div>
     {!arriba && <p className="d-hint left">{plan.mode === 'crecimiento' ? 'Palomita: 4 comidas con proteína ese día. El número: comidas registradas.' : 'Palomita: llegaste a tu proteína. El número: comidas registradas.'}</p>}
@@ -161,19 +162,19 @@ function Metas({ data, commit, growth, plan }: { data: AppData; commit: Commit; 
   return <div className="d-card d-comida-metas" id="tus-metas">
     <div className="d-card-head"><h2>Tus metas</h2></div>
     {plan.mode === 'crecimiento' ? (plan.floor ? <ul className="d-comida-datos">
-      <li><span>Tu gasto</span><b>{plan.floor.eer} kcal</b></li>
-      <li><span>Tu piso</span><b>{plan.floor.kcal} kcal</b></li>
+      <li><span>Tu gasto</span><b>{mil(plan.floor.eer)} kcal</b></li>
+      <li><span>Tu piso</span><b>{mil(plan.floor.kcal)} kcal</b></li>
       <li><span>Proteína</span><b>{plan.floor.protein} g o más</b></li>
     </ul> : <p className="d-hint left">Pon tu peso y estatura y te calculo tu piso de energía para crecer.</p>)
       : plan.tdee ? <ul className="d-comida-datos">
-        <li><span>{plan.phase ? PHASE_LABEL[plan.phase] : 'Tu plan'}</span><b>{plan.kcal} kcal</b></li>
-        <li><span>Gasto diario</span><b>{plan.tdee.value} kcal</b></li>
+        <li><span>{plan.phase ? PHASE_LABEL[plan.phase] : 'Tu plan'}</span><b>{mil(plan.kcal ?? 0)} kcal</b></li>
+        <li><span>Gasto diario</span><b>{mil(plan.tdee.value)} kcal</b></li>
         <li><span>Ritmo</span><b>{plan.rate.target === 0 ? 'Peso estable' : `${rate(plan.rate.target)} / semana`}</b></li>
       </ul> : <p className="d-hint left">Pon tu peso, estatura y cintura, y tu meta. Con eso te calculo calorías y proteína.</p>}
     {sinEdad && <p className="d-hint left">No pusiste tu edad. Mientras no la pongas, te cuido como a alguien que está creciendo: nunca te pongo tope de calorías.</p>}
     <div className="d-comida-medidas">
       <label>Edad<input className="d-input" inputMode="numeric" placeholder={sinEdad ? 'Opcional' : String(data.settings.age)} value={draft.age} onChange={e => setDraft(x => ({ ...x, age: e.target.value.replace(/\D/g, '').slice(0, 2) }))} /></label>
-      <label>Peso (kg)<input className="d-input" inputMode="decimal" placeholder={weight ? weight.toFixed(1) : '70'} value={draft.weight} onChange={e => setDraft(x => ({ ...x, weight: e.target.value.replace(/[^\d.]/g, '') }))} /></label>
+      <label>Peso (kg)<input className="d-input" inputMode="decimal" placeholder={weight ? weight.toFixed(1) : '70'} value={draft.weight} onChange={e => setDraft(x => ({ ...x, weight: e.target.value.replace(',', '.').replace(/[^\d.]/g, '') }))} /></label>
       <label>Estatura (cm)<input className="d-input" inputMode="numeric" placeholder={last('heightCm') ? String(last('heightCm')) : '170'} value={draft.height} onChange={e => setDraft(x => ({ ...x, height: e.target.value.replace(/\D/g, '') }))} /></label>
       {!growth && <label>Cintura (cm)<input className="d-input" inputMode="numeric" placeholder={last('waistCm') ? String(last('waistCm')) : '80'} value={draft.waist} onChange={e => setDraft(x => ({ ...x, waist: e.target.value.replace(/\D/g, '') }))} /></label>}
     </div>
@@ -205,13 +206,18 @@ export function FoodPage({ data, commit, onMessage }: Props) {
   const metas = growth ? ((plan as GrowthPlan).floor ? { kcal: (plan as GrowthPlan).floor!.kcal, protein: (plan as GrowthPlan).floor!.protein } : null)
     : ((plan as AdultPlan).kcal && (plan as AdultPlan).protein ? { kcal: (plan as AdultPlan).kcal!, protein: (plan as AdultPlan).protein! } : null)
   const dice = !metas ? (t.meals ? 'Vas bien. Anota cada tiempo y aquí ves tu día.' : 'Anota tu primera comida del día.')
-    : growth ? (t.kcal >= metas.kcal ? 'Ya llegaste a tu piso. Lo extra también suma para crecer.' : `Te faltan ${metas.kcal - t.kcal} kcal para tu piso de hoy.`)
-      : metas.kcal - t.kcal >= 0 ? `Te quedan ${metas.kcal - t.kcal} kcal y ${Math.max(0, metas.protein - Math.round(t.protein))} g de proteína.` : `Te pasaste ${t.kcal - metas.kcal} kcal. Un día no cambia nada; la semana sí.`
-  const remove = (id: string) => {
+    : growth ? (t.kcal >= metas.kcal ? 'Ya llegaste a tu piso. Lo extra también suma para crecer.' : `Te faltan ${mil(metas.kcal - t.kcal)} kcal para tu piso de hoy.`)
+      : metas.kcal - t.kcal >= 0 ? `Te quedan ${mil(metas.kcal - t.kcal)} kcal y ${Math.max(0, metas.protein - Math.round(t.protein))} g de proteína.` : `Te pasaste ${mil(t.kcal - metas.kcal)} kcal. Un día no cambia nada; la semana sí.`
+  const remove = async (id: string) => {
     const meal = data.meals.find(m => m.id === id)
+    // La foto se aparta antes de borrarla: Deshacer regresa la comida CON su foto.
+    const suFoto = await fotoComida(id).catch(() => null)
     commit(d => ({ ...d, meals: d.meals.filter(m => m.id !== id) }))
-    if (meal) onMessage('Comida borrada.', () => commit(d => ({ ...d, meals: [...d.meals, meal] })))
     void borrarFotoComida(id).catch(() => undefined)
+    if (meal) onMessage('Comida borrada.', async () => {
+      if (suFoto) await guardarFotoComida(id, suFoto).catch(() => undefined)
+      commit(d => d.meals.some(m => m.id === id) ? d : ({ ...d, meals: [...d.meals, meal] }))
+    })
   }
   const conFoto = async (f: File | undefined) => {
     if (!f) return
@@ -222,7 +228,7 @@ export function FoodPage({ data, commit, onMessage }: Props) {
   const prot = Math.round(t.protein)
   const slotsHoy = new Set(meals.map(m => m.slot)).size
   return <section className="d-page d-comida">
-    <Cabecera eyebrow="Comida de hoy" title={`${Math.round(t.kcal)} kcal`} text={dice}
+    <Cabecera eyebrow="Comida de hoy" title={`${mil(t.kcal)} kcal`} text={dice}
       datos={[
         { label: 'Proteína', valor: prot, unidad: metas ? `de ${metas.protein} g` : 'gramos', ...(metas ? { pct: prot / metas.protein * 100, bien: prot >= metas.protein } : {}) },
         { label: 'Comidas', valor: slotsHoy, unidad: 'de 4 tiempos', pct: slotsHoy / 4 * 100, bien: slotsHoy >= 4 },

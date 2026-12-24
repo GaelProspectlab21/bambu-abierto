@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { dateKey, type AppData, type CuentaTipo, type DeudaTipo, type MetaAhorro, type Movimiento, type MovTipo } from './lib/model'
 import {
-  aCentavos, activas, categoriasOrdenadas, cobrarFijos, confirmar, borrarMov, cadaTexto, deudas, diasSinAnotar, favoritos, fijosMes,
+  aCentavos, aCentavosConSigno, coincideMov, activas, categoriasOrdenadas, cobrarFijos, confirmar, borrarMov, cadaTexto, deudas, diasSinAnotar, favoritos, fijosMes,
   guardarCuenta, guardarDeuda, guardarFijo, guardarMeta, guardarMov, guardarPresupuestos, mesDe, mesMas, movimientosMes, nombreMes,
   pesos, porConfirmar, presupuestoMes, progresoMeta, quitarCuenta, quitarDeuda, quitarFijo, quitarMeta, resumenMes, saldoDe, totales, ultimosMeses,
   CATEGORIAS_GASTO, TIPO_CUENTA, cuentaDeTexto, csvMes, montoDePegado, type NuevoMov,
@@ -272,7 +272,7 @@ function Movimientos({ data, mes, filtro, onQuitarFiltro, onEditar, onMessage }:
   const [buscar, setBuscar] = useState('')
   const q = buscar.trim().toLowerCase()
   const delMes = movimientosMes(data, mes).filter(m => !m.porConfirmar)
-  const movs = delMes.filter(m => (!filtro || (m.tipo === 'gasto' && (m.categoria ?? 'Otros') === filtro)) && (!q || `${m.nota ?? ''} ${m.categoria ?? ''} ${m.monto / 100} ${(m.monto / 100).toFixed(2)}`.toLowerCase().includes(q.replace(/[$,]/g, ''))))
+  const movs = delMes.filter(m => (!filtro || (m.tipo === 'gasto' && (m.categoria ?? 'Otros') === filtro)) && (!q || coincideMov(m, q)))
   const nombre = new Map(data.cuentas.map(c => [c.id, c.nombre]))
   const porDia = new Map<string, Movimiento[]>()
   for (const m of [...movs].sort((a, b) => b.day.localeCompare(a.day) || b.at - a.at)) porDia.set(m.day, [...(porDia.get(m.day) ?? []), m])
@@ -328,7 +328,8 @@ function Anotar({ data, hoy, tipo: tipo0, editar, onGuardar, onRepetir, onBorrar
   const cats = categoriasOrdenadas(data, tipo === 'ingreso' ? 'ingreso' : 'gasto')
   // 22-dic: el teclado suma y resta (120+45), acepta las teclas de la compu y lo que pegues.
   const tecla = (k: string) => {
-    const t = fresco ? '' : txt
+    // Sumarle o restarle al monto que ya estaba (cambiar $12 por 12+5) parte de ese monto, no lo borra.
+    const t = fresco && k !== '+' && k !== '-' ? '' : txt
     setFresco(false)
     const ultimo = t.split(/[+-]/).pop() ?? ''
     if (k === 'borrar') { setTxt(t.slice(0, -1)); return }
@@ -367,6 +368,7 @@ function Anotar({ data, hoy, tipo: tipo0, editar, onGuardar, onRepetir, onBorrar
   }, [])
   const listo = (categoria: string | undefined, el?: HTMLElement) => {
     if (monto <= 0) return
+    if (tipo === 'mover' && (!cuenta || !destino || cuenta === destino)) { onMessage('Elige de qué cuenta y a cuál.'); return }
     onGuardar({ tipo, monto, cuenta, destino: tipo === 'mover' ? destino : undefined, categoria, nota: nota.trim() || undefined, day }, el)
   }
   ref.current = { tecla, pegar, monto, editar, cats, listo: (c: string | undefined) => listo(editar ? cat : c) }
@@ -403,7 +405,7 @@ function Anotar({ data, hoy, tipo: tipo0, editar, onGuardar, onRepetir, onBorrar
           <button type="submit" className="d-btn white" disabled={nueva.trim().length < 2}>{editar ? 'Usar' : 'Guardar'}</button>
         </form>}
         {editar && <button type="button" className="d-btn green wide" disabled={!monto} onClick={e => listo(cat, e.currentTarget)}>Guardar cambios</button>}</>}
-    {editar && onRepetir && <button type="button" className="d-btn white wide" disabled={!monto} onClick={e => onRepetir({ tipo, monto, cuenta, destino: tipo === 'mover' ? destino : undefined, categoria: cat, nota: nota.trim() || undefined, day: hoy }, e.currentTarget)}>Repetirlo hoy</button>}
+    {editar && onRepetir && <button type="button" className="d-btn white wide" disabled={!monto || (tipo === 'mover' && (!cuenta || !destino || cuenta === destino))} onClick={e => onRepetir({ tipo, monto, cuenta, destino: tipo === 'mover' ? destino : undefined, categoria: cat, nota: nota.trim() || undefined, day: hoy }, e.currentTarget)}>Repetirlo hoy</button>}
     {onBorrar && <button type="button" className="d-link fin-borrar" onClick={onBorrar}>Borrar este movimiento</button>}
   </Sheet>
 }
@@ -520,7 +522,7 @@ function Formas({ forma, data, commit, onClose, onMessage }: { forma: { tipo: Fo
   </Sheet>
   const editando = !!(cuenta0 || fijo0 || deuda0 || meta0)
   const titulo = editando ? { cuenta: 'Cambiar cuenta', fijo: 'Cambiar fijo', deuda: 'Cambiar deuda', meta: 'Cambiar meta' }[forma.tipo] : { cuenta: 'Nueva cuenta', fijo: 'Nuevo fijo', deuda: 'Me deben o debo', meta: 'Nueva meta de ahorro' }[forma.tipo]
-  const listo = forma.tipo === 'cuenta' ? !!nombre.trim() && (!monto.trim() || aCentavos(monto) !== null) : !!nombre.trim() && !!c
+  const listo = forma.tipo === 'cuenta' ? !!nombre.trim() && (!monto.trim() || aCentavosConSigno(monto) !== null) : !!nombre.trim() && !!c
   // Deshacer regresa SOLO la colección tocada: si mientras tanto anotaste algo en otra, no se pierde.
   const deshacer = () => {
     const col = forma.tipo === 'cuenta' ? 'cuentas' : forma.tipo === 'fijo' ? 'fijos' : forma.tipo === 'deuda' ? 'deudas' : 'ahorros'
@@ -529,7 +531,7 @@ function Formas({ forma, data, commit, onClose, onMessage }: { forma: { tipo: Fo
   }
   const guardar = () => {
     if (!listo) return
-    if (forma.tipo === 'cuenta') commit(d => guardarCuenta(d, { nombre, tipo: tipoCuenta, saldo: monto.trim() ? aCentavos(monto) : null }, cuenta0?.id))
+    if (forma.tipo === 'cuenta') commit(d => guardarCuenta(d, { nombre, tipo: tipoCuenta, saldo: monto.trim() ? aCentavosConSigno(monto) : null }, cuenta0?.id))
     if (forma.tipo === 'fijo') commit(d => guardarFijo(d, { nombre, monto: c!, cuenta: fijo0?.cuenta ?? activas(d)[0]?.id ?? '', categoria: esIngreso ? (fijo0?.tipo === 'ingreso' ? fijo0.categoria : 'Domingo') : cat, dia: Math.max(1, Math.min(fijo0?.cada === 'semana' ? 7 : 31, Number(dia) || 1)), link: fijo0?.link, cada: fijo0?.cada, mes: fijo0?.mes, noDescuenta: fijo0?.noDescuenta, ...(esIngreso ? { tipo: 'ingreso' as const } : {}) }, fijo0?.id))
     if (forma.tipo === 'deuda') commit(d => guardarDeuda(d, { tipo: tipoDeuda, quien: nombre, monto: c!, nota: deuda0?.nota, fecha: deuda0?.fecha }, deuda0?.id))
     if (forma.tipo === 'meta') commit(d => guardarMeta(d, { nombre, objetivo: c!, ...(meta0?.cuenta ? { cuenta: meta0.cuenta } : { llevas: aCentavos(llevas) ?? meta0?.llevas ?? 0 }), fecha: fecha || undefined }, meta0?.id))

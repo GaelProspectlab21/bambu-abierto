@@ -1,8 +1,8 @@
 import { makeId, type AppData, type BibleMark, type Reading, type Work } from './model'
-import { addChapterMarks, describeRanges, toRanges } from './bible'
+import { addChapterMarks, book as libroBiblia, describeRanges, toRanges } from './bible'
 import { realReading } from './progress'
 import { rachaLectura } from './rachaLectura'
-import { finishReading, readingSeconds } from './readingSession'
+import { finishReading, LECTURA_MIN, minutosDeLectura, readingSeconds } from './readingSession'
 import { addVerseMark, parseVerses } from './verses'
 
 export const TIMER_PREFIX = 'timer:'
@@ -82,9 +82,12 @@ export function stopReading(data: AppData, now = Date.now()): AppData {
   const done = finishReading(s, now)
   const seconds = readingSeconds(done, now)
   const next = { ...data, activeReading: null }
-  if (seconds < 30) return next
-  return logReading(next, s.day, { minutes: Math.max(1, Math.round(seconds / 60)), seconds, book: s.title, mode: 'timer', rowId: s.id })
+  if (seconds < LECTURA_MIN) return next
+  return logReading(next, s.day, { minutes: minutosDeLectura(seconds), seconds, book: s.title, mode: 'timer', rowId: s.id })
 }
+
+/** De la más nueva a la más vieja. Se agregan al final: dentro del mismo día la última va primero. */
+export const masRecientes = (lecturas: Reading[]) => [...lecturas].reverse().sort((a, b) => b.day.localeCompare(a.day))
 
 export type ReadingStats = { weekMinutes: number; todayMinutes: number; streak: number; best: number; recent: { day: string; minutes: number; book: string }[]; perBook: { title: string; minutes: number; page?: number }[] }
 export function readingStats(data: AppData, today: string): ReadingStats {
@@ -92,20 +95,38 @@ export function readingStats(data: AppData, today: string): ReadingStats {
   monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7)
   const mon = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, '0')}-${String(monday.getDate()).padStart(2, '0')}`
   const real = data.reading.filter(realReading)
-  const title = (id?: string) => data.works.find(w => w.id === id)?.title ?? 'Sin libro'
+  // La etiqueta y el lector guardan el nombre en la lectura, sin libro de tu librero: 'La Biblia' salía como 'Sin libro'.
+  const title = (r: Reading) => data.works.find(w => w.id === r.workId)?.title ?? (r.title && r.title !== 'Lectura' ? r.title : 'Sin libro')
   const st = rachaLectura(real.map(r => r.day), today)
   const per = new Map<string, number>()
-  real.forEach(r => per.set(title(r.workId), (per.get(title(r.workId)) ?? 0) + r.minutes))
+  real.forEach(r => per.set(title(r), (per.get(title(r)) ?? 0) + r.minutes))
   return {
     weekMinutes: real.filter(r => r.day >= mon && r.day <= today).reduce((a, r) => a + r.minutes, 0),
     todayMinutes: real.filter(r => r.day === today).reduce((a, r) => a + r.minutes, 0),
     streak: st.actual, best: st.mejor,
-    recent: [...real].sort((a, b) => b.day.localeCompare(a.day)).slice(0, 6).map(r => ({ day: r.day, minutes: r.minutes, book: title(r.workId) })),
+    recent: masRecientes(real).slice(0, 6).map(r => ({ day: r.day, minutes: r.minutes, book: title(r) })),
     perBook: [...per.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([t, minutes]) => ({ title: t, minutes, page: data.works.find(w => w.title === t)?.currentPage })),
   }
 }
 
 export const BIBLIA = 'La Biblia'
+/**
+ * "Ya leí la Biblia, 30 min". Si hoy quedó una lectura del cronómetro sin decir de qué fue, los capítulos se le pegan a
+ * esa. Si no (en la mañana leíste una novela), es una lectura nueva con SUS minutos: antes se perdían y decía "guardada".
+ */
+export function guardarBiblia(data: AppData, day: string, minutes: number, chapters: { book: number; chapter: number }[], verses = '', total = 0): { data: AppData; pegada: boolean } {
+  const last = data.reading.filter(r => r.day === day && realReading(r)).at(-1)
+  const biblia = data.works.find(w => w.title === BIBLIA)?.id
+  const pegada = !!last && last.captureMode === 'timer' && !last.bible?.length && (last.workId ? last.workId === biblia : !last.title || last.title === 'Lectura' || last.title === BIBLIA)
+  return { pegada, data: markBible(pegada ? data : logReading(data, day, { minutes, book: BIBLIA, mode: 'manual' }), day, chapters, verses, total) }
+}
+
+/** "Terminé el capítulo" en el lector: marca el capítulo y guarda la lectura, que es lo que mueve la racha. */
+export function terminarCapitulo(data: AppData, day: string, pos: { book: number; chapter: number }, segundos: number, id = `reading:${makeId()}`): AppData {
+  const seconds = Math.round(Math.max(60, Math.min(segundos, 45 * 60)))
+  const row = { id, day, minutes: minutosDeLectura(seconds), seconds, title: BIBLIA, note: '', bible: toRanges([pos]), location: `${libroBiblia(pos.book).name} ${pos.chapter}`, captureMode: 'manual', source: 'bambu' } as Reading
+  return { ...data, reading: [...data.reading, row], bible: addChapterMarks(data.bible, [pos], day) }
+}
 /**
  * Marca capítulos de la Biblia en la última lectura de ese día (o en una nueva si no hay).
  * Con UN capítulo y versículos ("1 al 12") queda como lectura parcial: no cuenta el capítulo entero.

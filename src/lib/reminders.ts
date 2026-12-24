@@ -69,7 +69,7 @@ export function reminderNote(kind: ReminderKind, data: AppData, now: number): No
   const r = cleanReminders(data.settings.reminders)
   const modules = modulesOf(data.settings)
   if (kind === 'read' && !modules.reading) return null
-  if ((kind === 'train' || kind === 'photos') && !modules.training) return null
+  if ((kind === 'train' || kind === 'trainLate' || kind === 'photos') && !modules.training) return null
   if (kind === 'checkin') {
     if (data.checkins.some(c => c.day === today)) return null
     return { kind, key, url: '/?ir=hoy', title: 'Buenos días, ¿cómo dormiste?', body: 'Check-in de 20 segundos: sueño, energía y dolor. Con eso el coach arma tu día.' }

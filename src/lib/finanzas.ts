@@ -1,4 +1,5 @@
 import { montosOcultos } from './finPrivado'
+import { norm } from './libre'
 import { dateKey, linkPago, makeId, type AppData, type Cuenta, type CuentaTipo, type Deuda, type DeudaTipo, type GastoFijo, type MetaAhorro, type Movimiento, type MovTipo } from './model'
 
 /**
@@ -23,6 +24,13 @@ export function aCentavos(texto: string): number | null {
   const [ent, dec = ''] = limpio.split('.')
   const c = Number(ent) * 100 + Number((dec + '00').slice(0, 2))
   return Number.isSafeInteger(c) && c <= MAX ? c : null
+}
+
+/** Igual, pero acepta negativo: una cuenta puede deber ("-150") y así se edita. */
+export function aCentavosConSigno(texto: string): number | null {
+  const m = /^\s*[-−]/.exec(texto)
+  const c = aCentavos(m ? texto.slice(m[0].length) : texto)
+  return c === null ? null : m ? 0 - c : c
 }
 
 /** ver = true muestra la cifra aunque estén ocultos los montos (el teclado de anotar). */
@@ -145,6 +153,11 @@ export function proximaVez(f: GastoFijo, hoy: string): string {
   const este = diaDelFijo(f, mesDe(hoy)); return este >= hoy ? este : diaDelFijo(f, mesMas(mesDe(hoy), 1))
 }
 export const idFijo = (fijoId: string, clave: string) => `fijo~${fijoId}~${clave}`
+/** A qué vez del fijo pertenece un movimiento. Manda su id, no su fecha: si le cambias el día sigue siendo la misma vez. */
+export function claveMov(f: GastoFijo, m: Movimiento): string {
+  const pre = idFijo(f.id, '')
+  return m.id.startsWith(pre) ? m.id.slice(pre.length) : claveDe(f, m.day)
+}
 
 export type FijoMes = { fijo: GastoFijo; day: string; anotado: boolean; saltado: boolean }
 export function fijosMes(data: AppData, hoy: string): FijoMes[] {
@@ -152,7 +165,7 @@ export function fijosMes(data: AppData, hoy: string): FijoMes[] {
     const ultima = ocurrencias(fijo, '0000-00-00', hoy).at(-1)
     const enCurso = fijo.cada === 'semana' ? (ultima && ultima > masDias(hoy, -7) ? ultima : '') : fijo.cada === 'anio' ? diaDelAnio(fijo, Number(hoy.slice(0, 4))) : diaDelFijo(fijo, mesDe(hoy))
     const clave = enCurso ? claveDe(fijo, enCurso) : ''
-    const anotado = !!clave && data.movimientos.some(m => m.fijo === fijo.id && claveDe(fijo, m.day) === clave)
+    const anotado = !!clave && data.movimientos.some(m => m.fijo === fijo.id && claveMov(fijo, m) === clave)
     const saltado = !!clave && !!fijo.saltar?.includes(clave)
     return { fijo, day: anotado || saltado ? enCurso : proximaVez(fijo, hoy), anotado, saltado }
   }).sort((a, b) => a.day.localeCompare(b.day) || a.fijo.nombre.localeCompare(b.fijo.nombre))
@@ -168,7 +181,7 @@ export function cobrarFijos(data: AppData, hoy: string, ahora = Date.now()): App
       const clave = claveDe(f, day)
       const id = idFijo(f.id, clave)
       if (hay.has(id) || f.saltar?.includes(clave)) continue
-      if (data.movimientos.some(m => m.fijo === f.id && claveDe(f, m.day) === clave)) continue
+      if (data.movimientos.some(m => m.fijo === f.id && claveMov(f, m) === clave)) continue
       const existe = !f.cuenta || data.cuentas.some(c => c.id === f.cuenta && !c.archivada)
       const cuenta = existe ? f.cuenta : ''
       nuevos.push({ id, tipo: f.tipo === 'ingreso' ? 'ingreso' : 'gasto', monto: f.monto, cuenta, categoria: f.categoria, nota: f.nombre, day, at: ahora, fijo: f.id, porConfirmar: true, ...(cuenta && f.noDescuenta ? { noDescuenta: true } : {}) })
@@ -206,7 +219,7 @@ export function borrarMov(data: AppData, id: string): AppData {
   const m = data.movimientos.find(x => x.id === id)
   if (!m) return data
   const movimientos = data.movimientos.filter(x => x.id !== id)
-  const fijos = m.fijo ? data.fijos.map(f => { if (f.id !== m.fijo) return f; const clave = claveDe(f, m.day); return f.saltar?.includes(clave) ? f : { ...f, saltar: [...(f.saltar ?? []), clave].sort().slice(-60) } }) : data.fijos
+  const fijos = m.fijo ? data.fijos.map(f => { if (f.id !== m.fijo) return f; const clave = claveMov(f, m); return f.saltar?.includes(clave) ? f : { ...f, saltar: [...(f.saltar ?? []), clave].sort().slice(-60) } }) : data.fijos
   return { ...data, movimientos, fijos }
 }
 
@@ -235,7 +248,9 @@ export function guardarFijo(data: AppData, f: NuevoFijo, id?: string, ahora = Da
   const nombre = f.nombre.trim().slice(0, 60)
   if (!nombre || f.monto <= 0 || f.monto > MAX || f.dia < 1 || f.dia > (f.cada === 'semana' ? 7 : 31) || (f.cada === 'anio' && !(f.mes && f.mes >= 1 && f.mes <= 12)) || (f.cuenta !== '' && !data.cuentas.some(c => c.id === f.cuenta))) return data
   const previo = id ? data.fijos.find(x => x.id === id) : undefined
-  const fila: GastoFijo = { id: previo?.id ?? makeId(), nombre, monto: f.monto, cuenta: f.cuenta, categoria: f.categoria || 'Otros', dia: Math.round(f.dia), at: previo?.at ?? ahora, ...(previo?.saltar ? { saltar: previo.saltar } : {}), ...(linkPago(f.link) ? { link: linkPago(f.link) } : {}), ...(f.cada ? { cada: f.cada } : {}), ...(f.cada === 'anio' ? { mes: f.mes } : {}), ...(f.tipo === 'ingreso' ? { tipo: 'ingreso' as const } : {}), ...(f.cuenta && f.noDescuenta ? { noDescuenta: true } : {}) }
+  // Otro ritmo u otro día de la semana cuenta desde hoy: si no, cobraba de golpe las semanas pasadas en el día nuevo.
+  const otroRitmo = !!previo && (previo.cada !== f.cada || (f.cada === 'semana' && previo.dia !== Math.round(f.dia)))
+  const fila: GastoFijo = { id: previo?.id ?? makeId(), nombre, monto: f.monto, cuenta: f.cuenta, categoria: f.categoria || 'Otros', dia: Math.round(f.dia), at: previo && !otroRitmo ? previo.at : ahora, ...(previo?.saltar ? { saltar: previo.saltar } : {}), ...(linkPago(f.link) ? { link: linkPago(f.link) } : {}), ...(f.cada ? { cada: f.cada } : {}), ...(f.cada === 'anio' ? { mes: f.mes } : {}), ...(f.tipo === 'ingreso' ? { tipo: 'ingreso' as const } : {}), ...(f.cuenta && f.noDescuenta ? { noDescuenta: true } : {}) }
   return { ...data, fijos: previo ? data.fijos.map(x => x.id === previo.id ? fila : x) : [...data.fijos, fila] }
 }
 export function quitarFijo(data: AppData, id: string): AppData {
@@ -381,9 +396,13 @@ export function categoriasOrdenadas(data: AppData, tipo: 'gasto' | 'ingreso'): s
  * después también es decimal ("45,5"). Devuelve centavos o null.
  */
 export function montoDePegado(texto: string): number | null {
-  const m = String(texto ?? '').match(/\d[\d.,\s]*/)
+  // 24-dic: el espacio solo separa miles ("1 234.50"); antes "$450 24 dic" daba $45,024. Manda la cifra con $ o MXN;
+  // sin ella se quitan fechas y horas para no tomar "24/12/2026" como el monto.
+  const t = String(texto ?? ''), num = '(\\d{1,3}(?:\\s\\d{3})+(?![\\d])(?:[.,]\\d{1,2})?|\\d[\\d.,]*)'
+  const sinFechas = t.replace(/\d{1,4}[/-]\d{1,2}(?:[/-]\d{1,4})?|\d{1,2}:\d{2}(?::\d{2})?/g, ' ')
+  const m = t.match(new RegExp(`(?:\\$|MXN)\\s*${num}`, 'i')) ?? sinFechas.match(new RegExp(num))
   if (!m) return null
-  let s = m[0].replace(/\s/g, '').replace(/[.,]+$/, '')
+  let s = m[1].replace(/\s/g, '').replace(/[.,]+$/, '')
   const coma = s.lastIndexOf(','), punto = s.lastIndexOf('.')
   if (coma >= 0 && punto >= 0) s = coma > punto ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '')
   else if (coma >= 0) s = /,\d{1,2}$/.test(s) && s.split(',').length === 2 ? s.replace(',', '.') : s.replace(/,/g, '')
@@ -409,11 +428,20 @@ export function cuentaDeTexto(texto: string): number | null {
   return total > 0 && total <= MAX ? total : null
 }
 
+/** Buscar en movimientos: por nota, categoría o monto, sin importar acentos, mayúsculas ni comas ("camion", "1,200"). */
+export function coincideMov(m: Movimiento, buscar: string): boolean {
+  const donde = norm(`${m.nota ?? ''} ${m.categoria ?? ''} ${m.monto / 100} ${(m.monto / 100).toFixed(2)}`)
+  const q = norm(buscar)
+  return donde.includes(q) || donde.includes(q.replace(/[$,]/g, ''))
+}
+
 /** 22-dic: el mes en CSV para copiarlo a una hoja de cálculo. Fecha, tipo, categoría, nota, cuenta y monto. */
 export function csvMes(data: AppData, mes: string): string {
   const nombre = new Map(data.cuentas.map(c => [c.id, c.nombre]))
   const campo = (v: string) => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
   const filas = movimientosMes(data, mes).slice().sort((a, b) => a.day.localeCompare(b.day) || a.at - b.at)
-    .map(m => [m.day, m.tipo, m.categoria ?? '', m.nota ?? '', nombre.get(m.cuenta) ?? '', ((m.tipo === 'gasto' ? -1 : 1) * m.monto / 100).toFixed(2)].map(campo).join(','))
+    // Mover son dos filas: sale de una cuenta y entra a la otra. Así la columna suma lo que de verdad cambió.
+    .flatMap(m => m.tipo === 'mover' ? [{ m, cuenta: m.cuenta, signo: -1 }, { m, cuenta: m.destino ?? '', signo: 1 }] : [{ m, cuenta: m.cuenta, signo: m.tipo === 'gasto' ? -1 : 1 }])
+    .map(({ m, cuenta, signo }) => [m.day, m.tipo, m.categoria ?? '', m.nota ?? '', nombre.get(cuenta) ?? '', (signo * m.monto / 100).toFixed(2)].map(campo).join(','))
   return ['fecha,tipo,categoria,nota,cuenta,monto', ...filas].join('\n')
 }

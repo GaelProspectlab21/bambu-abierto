@@ -336,7 +336,7 @@ export function AventuraPage({ data, commit }: { data: AppData; commit: Commit }
         <span className={`d-quest-bg sc-${st.scene}`} aria-hidden="true"><SceneArt scene={st.scene} /></span>
         <DuoIcon name="espada" size={40} />
         <b>{st.name}</b>
-        <small>{st.done ? '¡Insignia ganada!' : `${st.current} de 4 · quedan ${st.daysLeft} días`}</small>
+        <small>{st.done ? '¡Insignia ganada!' : `${st.current} de 4 · ${st.daysLeft === 1 ? 'queda 1 día' : `quedan ${st.daysLeft} días`}`}</small>
         <span className="d-quest-opt">Temporada</span>
       </button>
     </div>

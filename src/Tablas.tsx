@@ -1,3 +1,4 @@
+import { plural } from './lib/text'
 import { useEffect, useMemo, useState } from 'react'
 import { dateKey, type AppData } from './lib/model'
 import { boards, buildPerfil, ranking, RECORD_EXERCISES, sameStats, type Board, type Dir, type Perfil, type Relacion } from './lib/perfil'
@@ -95,7 +96,7 @@ export function PerfilView({ p, dir, me, rel, onBack, onToggle, back = 'Volver a
     <button type="button" className="d-btn white wide" onClick={onBack}>{back}</button>
   </div>
   const week = p.semanaDe === mondayOf(dateKey())
-  const stats: [string, string][] = [['XP semana', (week ? p.xpSemana : 0).toLocaleString('es-MX')], ['Racha', `${p.racha} días`], ['Mejor racha', `${p.mejorRacha} días`], ['Jefes', String(p.jefes)], ['Monstruos', `${p.monstruos} de 10`], ['Cartas', String(p.cartas)], ['Reps semana', (week ? p.repsSemana : 0).toLocaleString('es-MX')], ['Km semana', fmt(week ? p.kmSemana : 0, 'km')]]
+  const stats: [string, string][] = [['XP semana', (week ? p.xpSemana : 0).toLocaleString('es-MX')], ['Racha', plural(p.racha, 'día', 'días')], ['Mejor racha', plural(p.mejorRacha, 'día', 'días')], ['Jefes', String(p.jefes)], ['Monstruos', `${p.monstruos} de 10`], ['Cartas', String(p.cartas)], ['Reps semana', (week ? p.repsSemana : 0).toLocaleString('es-MX')], ['Km semana', fmt(week ? p.kmSemana : 0, 'km')]]
   const recs = RECORD_EXERCISES.filter(e => (p.records[e.name] ?? 0) > 0 || (!isMe && (me?.records[e.name] ?? 0) > 0))
   return <div className="d-tb-profile">
     {head}

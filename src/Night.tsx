@@ -151,7 +151,7 @@ export function NightPage({ data, commit, onMessage, go }: { data: AppData; comm
     </Card>
     <div className="save-bar"><button type="button" className="d-btn green wide" onClick={save} disabled={!ready}>{ready ? (row?.felt !== undefined ? 'Guardar cambios' : 'Guardar y cerrar el día') : vara.answered < 3 ? `Te ${3 - vara.answered === 1 ? 'falta 1 pregunta' : `faltan ${3 - vara.answered} preguntas`} de tu vara` : 'Responde las 3 preguntas de tu vara'}</button></div>
     {m.training && <StretchCard data={data} mode="noche" />}
-    <Plegable titulo="Tu cuerpo y tus números" resumen={[`Sueño ${sleep} h`, energy ? `energía ${energy} de 5` : 'falta tu energía', pain ? `dolor en ${pain}` : '', activeHabits(data.settings).length ? `${activeHabits(data.settings).length} hábitos` : ''].filter(Boolean).join(' · ')}>
+    <Plegable titulo="Tu cuerpo y tus números" resumen={[`Sueño ${sleep} h`, energy ? `energía ${energy} de 5` : 'falta tu energía', pain ? `dolor en ${pain}` : '', activeHabits(data.settings).length ? plural(activeHabits(data.settings).length, 'hábito', 'hábitos') : ''].filter(Boolean).join(' · ')}>
       {row?.capacity !== undefined && <>
     <Card className="measure-card">
       <span className="eyebrow">TU MEDIDA</span>

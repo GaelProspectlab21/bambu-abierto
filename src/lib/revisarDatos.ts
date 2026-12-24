@@ -40,9 +40,9 @@ export function revisarDatos(data: AppData, today: string): Hallazgo[] {
   const lecturasCero = data.reading.filter(r => !r.minutes && !(r.bible?.length)).length
   if (lecturasCero) out.push({ nivel: 'info', texto: `Lecturas: ${lecturasCero} de 0 minutos sin capítulos (no cuentan en la racha).` })
   const montosRaros = data.movimientos.filter(m => !Number.isSafeInteger(m.monto) || m.monto <= 0).length
-  if (montosRaros) out.push({ nivel: 'ojo', texto: `Dinero: ${montosRaros} movimientos con monto imposible.` })
+  if (montosRaros) out.push({ nivel: 'ojo', texto: `Dinero: ${montosRaros} ${montosRaros === 1 ? 'movimiento' : 'movimientos'} con monto imposible.` })
   const huerfanos = data.movimientos.filter(m => m.cuenta && !data.cuentas.some(c => c.id === m.cuenta)).length
-  if (huerfanos) out.push({ nivel: 'info', texto: `Dinero: ${huerfanos} movimientos de una cuenta que ya no existe.` })
+  if (huerfanos) out.push({ nivel: 'info', texto: `Dinero: ${huerfanos} ${huerfanos === 1 ? 'movimiento' : 'movimientos'} de una cuenta que ya no existe.` })
   if (data.activeReading?.startedAt && Date.now() - data.activeReading.startedAt > 12 * 3600000 && !data.activeReading.endedAt) out.push({ nivel: 'ojo', texto: 'Hay una lectura abierta desde hace más de 12 horas. Ciérrala o descártala en Lectura.' })
   if (data.activeFocus && typeof (data.activeFocus as { startedAt?: number }).startedAt === 'number' && Date.now() - (data.activeFocus as { startedAt: number }).startedAt > 12 * 3600000) out.push({ nivel: 'ojo', texto: 'Hay un bloque de enfoque abierto desde hace más de 12 horas.' })
   return out

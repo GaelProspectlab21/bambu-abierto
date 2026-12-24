@@ -1,3 +1,4 @@
+import { mil } from './lib/text'
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { dateKey, makeId, type AppData, type Meal, type MealItem, type MealSlot } from './lib/model'
 import { FOODS, HAND, foodById, itemOf, searchFoods, type Food } from './lib/foods'
@@ -28,7 +29,7 @@ export function saveMeal(commit: Commit, onMessage: Props['onMessage'], slot: Me
   const t = mealTotals(meal)
   playSound('meal')
   haptic([12, 30, 20])
-  onMessage(`${SLOT_LABEL[slot]} ${slot === 'desayuno' ? 'registrado' : 'registrada'}. ${growth ? `${Math.round(t.protein)} g de proteína.` : `${t.kcal} kcal, ${Math.round(t.protein)} g de proteína.`}`, () => commit(d => ({ ...d, meals: d.meals.filter(m => m.id !== meal.id) })))
+  onMessage(`${SLOT_LABEL[slot]} ${slot === 'desayuno' ? 'registrado' : 'registrada'}. ${growth ? `${Math.round(t.protein)} g de proteína.` : `${mil(t.kcal)} kcal, ${Math.round(t.protein)} g de proteína.`}`, () => commit(d => ({ ...d, meals: d.meals.filter(m => m.id !== meal.id) })))
   return meal
 }
 
@@ -112,7 +113,7 @@ export function FoodLogger({ data, commit, slot: initial, growth, onClose, onMes
       {tab === 'repetir' && (recent.length ? <ul className="food-repeat">{recent.map(m => {
         const t = mealTotals(m)
         return <li key={m.id}><button type="button" onClick={e => repeat(m, e)}>
-          <span><strong>{m.items.map(i => `${qtyText(i.qty)} ${i.name.toLowerCase()}`).join(', ')}</strong><small>{growth ? `${Math.round(t.protein)} g de proteína` : `${t.kcal} kcal · ${Math.round(t.protein)} g proteína`}</small></span>
+          <span><strong>{m.items.map(i => `${qtyText(i.qty)} ${i.name.toLowerCase()}`).join(', ')}</strong><small>{growth ? `${Math.round(t.protein)} g de proteína` : `${mil(t.kcal)} kcal · ${Math.round(t.protein)} g proteína`}</small></span>
           <i aria-hidden="true"><Icon name="mas-grande" size={18} /></i></button></li>
       })}</ul> : <p className="food-empty">Aquí aparecerá lo que más comes. Registra una vez y la próxima es un toque.</p>)}
 
@@ -146,7 +147,7 @@ export function FoodLogger({ data, commit, slot: initial, growth, onClose, onMes
         <ul>{cart.map((i, k) => <li key={`${i.name}-${k}`}><span><strong>{i.name}</strong><small>{qtyText(i.qty)} {i.unit} · {itemLine(i, growth)}</small></span>
           <div className="food-step"><button type="button" aria-label={`Menos ${i.name}`} onClick={() => setQty(k, i.qty - (i.qty <= 1 ? 0.5 : 1))}>−</button><b>{qtyText(i.qty)}</b><button type="button" aria-label={`Más ${i.name}`} onClick={() => setQty(k, i.qty + (i.qty < 1 ? 0.5 : 1))}>+</button></div></li>)}</ul>
         <button type="button" className="primary-button food-save" onClick={e => { reward(e.currentTarget); conFoto(saveMeal(commit, onMessage, slot, cart, growth)); onClose() }}>
-          Guardar {SLOT_LABEL[slot].toLowerCase()} <small>{growth ? `${Math.round(total.protein)} g de proteína` : `${total.kcal} kcal · ${Math.round(total.protein)} g`}</small></button>
+          Guardar {SLOT_LABEL[slot].toLowerCase()} <small>{growth ? `${Math.round(total.protein)} g de proteína` : `${mil(total.kcal)} kcal · ${Math.round(total.protein)} g`}</small></button>
       </div>}
     </section>
   </div>

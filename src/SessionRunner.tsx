@@ -75,7 +75,7 @@ export function SessionRunner({ data, commit, onMessage, grouped, express, now, 
       : <article className="runner-card runner-done">
         <BroteArt mood="orgulloso" size={110} />
         <h2>Sesión completa.</h2>
-        <p>{data.sets.filter(s => s.day === today).length} series hoy. {doneLine(data, today)}</p>
+        <p>{plural(data.sets.filter(s => s.day === today).length, 'serie', 'series')} hoy. {doneLine(data, today)}</p>
         <p className="hint">Ahora come algo con proteína y duerme tus horas: ahí es donde crece.</p>
         <button type="button" className="primary-button wide" onClick={onEnd}>Terminar sesión <span>✓</span></button>
       </article>}

@@ -12,7 +12,7 @@
  * bambu-nfc (empaquetada en core.js) y las pruebas.
  */
 import { activeHabits, makeId, type AppData } from './model'
-import { finishReading, readingSeconds } from './readingSession'
+import { finishReading, LECTURA_MIN, minutosDeLectura, readingSeconds } from './readingSession'
 import type { NfcAction } from './nfc'
 import { verdict } from './measure'
 import { pauseActivity, pauseApp, pauseStats } from './pause'
@@ -64,12 +64,15 @@ export function trainingAction(data: AppData, now: number, day: string, clock = 
 /** iPhone a veces lee la etiqueta dos veces seguidas: lo de menos de 8 s se toma como el mismo toque. */
 const SAME_TOUCH = 8000
 
+/** De 12 a 4 am la noche que cierras es la de ayer, igual que en la app (Night.tsx) y en la lectura. */
+export const diaNoche = diaLecturaDe
+
 export function nfcServerAction(data: AppData, action: NfcAction, now: number, day: string, clock = clockOf(now)): NfcResult {
   if (action.tag === 'cama') return bedAction(data, day, clock)
   if (action.tag === 'despertar') {
     if (despertoHoy(data, day)) return { next: data, title: 'Ya te levantaste', text: 'Tus lagartijas de hoy ya estaban.' }
     const meta = despertadorDe(data).reps, hechas = Math.round(action.wake?.reps ?? 0)
-    if (hechas < meta) return { next: data, title: 'Todavía no', text: `Te faltan ${meta - Math.max(0, hechas)} lagartijas para apagarla.` }
+    if (hechas < meta) return { next: data, title: 'Todavía no', text: `Te ${meta - Math.max(0, hechas) === 1 ? 'falta 1 lagartija' : `faltan ${meta - Math.max(0, hechas)} lagartijas`} para apagarla.` }
     return { next: logDespertar(data, day, hechas, clock), title: `¡Arriba! ${hechas} lagartijas`, text: `A las ${clock}. Ya ganaste tu primer round del día.` }
   }
   if (action.tag === 'estirar') {
@@ -84,8 +87,11 @@ export function nfcServerAction(data: AppData, action: NfcAction, now: number, d
     if (s) {
       if (now - s.startedAt < SAME_TOUCH) return { next: data, title: 'Tu lectura ya empezó', text: 'Vuelve a tocar la etiqueta cuando termines.' }
       const done = finishReading(s, now)
-      const min = Math.max(1, Math.round(readingSeconds(done, now) / 60))
-      return { next: { ...data, activeReading: done, reading: data.reading.some(r => r.id === done.id) ? data.reading : [...data.reading, { id: done.id, day: done.day, minutes: Math.floor(readingSeconds(done, now) / 60), seconds: readingSeconds(done, now), title: done.title || 'Lectura', note: done.note || '', captureMode: 'timer', source: 'bambu' }] }, open: true, title: `Lectura guardada: ${min} min`, text: 'Tu tiempo ya está registrado. Abre Bambú para añadir los capítulos y tu idea.' }
+      const segundos = readingSeconds(done, now)
+      // Igual que el botón Terminar de la app: menos de 30 segundos no es una lectura y no mueve tu racha.
+      if (segundos < LECTURA_MIN) return { next: { ...data, activeReading: null }, title: 'Muy corta, no se guardó', text: 'Fueron menos de 30 segundos. Toca otra vez la etiqueta cuando empieces.' }
+      const min = minutosDeLectura(segundos)
+      return { next: { ...data, activeReading: done, reading: data.reading.some(r => r.id === done.id) ? data.reading : [...data.reading, { id: done.id, day: done.day, minutes: min, seconds: segundos, title: done.title || 'Lectura', note: done.note || '', captureMode: 'timer', source: 'bambu' }] }, open: true, title: `Lectura guardada: ${min} min`, text: 'Tu tiempo ya está registrado. Abre Bambú para añadir los capítulos y tu idea.' }
     }
     // 5-dic: con la etiqueta a las 12:30 am la lectura es de la noche de ayer, igual que en la app.
     return { next: { ...data, activeReading: { id: `reading:${makeId()}`, day: diaLecturaDe(day, clock), startedAt: now, title: '', location: '' } },
@@ -96,9 +102,10 @@ export function nfcServerAction(data: AppData, action: NfcAction, now: number, d
     const n = action.night
     if (!n) return { next: data, open: true, title: 'Tu reflexión de la noche', text: 'Ábrela desde el ícono de Bambú, en Más, Noche.' }
     const capacity = Math.max(0, Math.min(100, Math.round(n.capacity))), given = Math.max(0, Math.min(100, Math.round(n.given)))
-    const row = data.checkins.find(c => c.day === day) ?? { id: day, day }
+    const noche = diaNoche(day, clock)
+    const row = data.checkins.find(c => c.day === noche) ?? { id: noche, day: noche }
     const reflection = n.reflection?.trim().slice(0, 600) || undefined
-    return { next: { ...data, checkins: [...data.checkins.filter(c => c.day !== day), { ...row, id: day, day, capacity, given, ...(reflection ? { reflection } : {}) }] },
+    return { next: { ...data, checkins: [...data.checkins.filter(c => c.day !== noche), { ...row, id: noche, day: noche, capacity, given, ...(reflection ? { reflection } : {}) }] },
       title: `Noche registrada: ${given}% de ${capacity}%`, text: verdict(capacity, given).text }
   }
   if (action.tag === 'pause') {

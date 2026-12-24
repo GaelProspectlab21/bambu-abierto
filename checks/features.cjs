@@ -970,11 +970,11 @@ ok('WAV: cabecera, estéreo, frecuencias por canal y continuidad del bucle')
   const open = nfcServerAction(base, { tag: 'night' }, 1, '2026-11-10')
   assert.equal(open.open, true); assert.equal(open.next, base)
   const morning = { ...base, checkins: [{ id: '2026-11-10', day: '2026-11-10', capacity: 40, sleepHours: 8 }] }
-  const r = nfcServerAction(morning, { tag: 'night', night: { capacity: 40, given: 38, reflection: '  Leí y entrené ligero ' } }, 1, '2026-11-10')
+  const r = nfcServerAction(morning, { tag: 'night', night: { capacity: 40, given: 38, reflection: '  Leí y entrené ligero ' } }, 1, '2026-11-10', '22:00')
   const row = r.next.checkins.find(c => c.day === '2026-11-10')
   assert.equal(row.given, 38); assert.equal(row.capacity, 40); assert.equal(row.sleepHours, 8)   // conserva lo de la mañana
   assert.equal(row.reflection, 'Leí y entrené ligero'); assert.match(r.title, /38% de 40%/)
-  assert.equal(nfcServerAction(base, { tag: 'night', night: { capacity: 250, given: -5 } }, 1, '2026-11-10').next.checkins[0].capacity, 100)  // acota
+  assert.equal(nfcServerAction(base, { tag: 'night', night: { capacity: 250, given: -5 } }, 1, '2026-11-10', '22:00').next.checkins[0].capacity, 100)  // acota
   ok('NFC de la noche: sin datos abre la app, con datos registra y conserva el check-in de la mañana, y acota valores')
 }
 // Bloque desde tareas: Jev propone, tú revisas
@@ -3648,6 +3648,103 @@ async function registroChecks() {
   assert.equal(csv[1], '2026-12-01,ingreso,Domingo,,Banco,100.00', 'ordenado por fecha')
   assert.equal(csv[2], '2026-12-03,gasto,Comida,"Tacos, con ""salsa""",Banco,-45.50', 'comas y comillas escapadas, gasto en negativo')
   ok('finanzas al 100: pegar cantidades de cualquier formato, el teclado suma y resta, y el mes sale en CSV')
+}
+{
+  // 24-dic-2026 · Caza de bugs. Cada bloque es un fallo reproducido en la versión anterior (ahí truena).
+  const M = moduleOf('model'), F = moduleOf('finanzas'), T = moduleOf('tareas'), L = moduleOf('lectura'), N = moduleOf('nfcActions')
+  const vacio = () => M.normalizeData({ ...M.EMPTY_DATA }), caso = (nombre, f) => { try { f() } catch (e) { if (!process.env.TODOS) throw e; console.log('FALLA ' + nombre); return } if (process.env.TODOS) console.log('pasa  ' + nombre) }
+  const tarea = o => ({ id: 't', text: 'x', status: 'pending', minutes: 25, level: null, updatedAt: 1, notes: '', project: '', subtasks: [], ...o })
+  caso('anillo Mente', () => {
+    const A = moduleOf('anillos'), d = { ...vacio(), tasks: [tarea({ status: 'done', dueDate: '2026-12-24', completedOn: '2026-12-23' })] }
+    assert.equal(A.detalleAnillos(d, '2026-12-24').mente, 'sin leer', 'la de hoy que hiciste ayer ya no se pide')
+    const viva = { ...d, tasks: [tarea({ dueDate: '2026-12-24' })] }
+    assert.equal(A.detalleAnillos(viva, '2026-12-24').mente, 'sin leer · 0 de 1 tarea', 'la pendiente sí, y en singular')
+  })
+  caso('tarea del 31', () => {
+    let t = [tarea({ repite: 'mes', dueDate: '2027-01-31' })]; const fechas = []
+    for (let i = 0; i < 4; i++) { const v = t.find(x => x.status === 'pending'); fechas.push(v.dueDate); t = T.completarTareas(t, [v.id], v.dueDate) }
+    assert.deepEqual(fechas, ['2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30'])
+    const feb = t.find(x => x.dueDate === '2027-02-28'), des = T.desmarcarTarea(T.completarTareas([t.find(x => x.id === 't'), { ...feb, status: 'pending', completedOn: undefined }], [feb.id], '2027-02-28'), feb.id)
+    assert.equal(des.find(x => x.dueDate === '2027-03-31').status, 'archived', 'deshacer encuentra la misma siguiente vez')
+  })
+  const semanal = () => F.cobrarFijos({ ...vacio(), fijos: [{ id: 'f', nombre: 'Gym', monto: 5000, cuenta: '', categoria: 'Otros', dia: 1, cada: 'semana', at: Date.parse('2026-12-07T12:00:00') }] }, '2026-12-24')
+  caso('fijo borrado no revive', () => {
+    const m = semanal().movimientos.at(-1), g = F.guardarMov(semanal(), { ...m, day: '2026-12-22' }, m.id)
+    assert.equal(F.fijosMes(g, '2026-12-24')[0].anotado, true, 'con otra fecha sigue siendo la misma vez')
+    assert.equal(F.cobrarFijos(F.borrarMov(g, m.id), '2026-12-24').movimientos.length, 2, 'borrado se queda borrado')
+  })
+  caso('fijo con otro día', () => {
+    const g = F.guardarFijo(semanal(), { nombre: 'Gym', monto: 5000, cuenta: '', categoria: 'Otros', dia: 3, cada: 'semana' }, 'f', Date.parse('2026-12-24T12:00:00'))
+    assert.equal(F.cobrarFijos(g, '2026-12-24').movimientos.length, 3, 'no cobra semanas pasadas en el día nuevo')
+    assert.equal(F.guardarFijo(semanal(), { nombre: 'Gym 2', monto: 5000, cuenta: '', categoria: 'Otros', dia: 1, cada: 'semana' }, 'f').fijos[0].at, Date.parse('2026-12-07T12:00:00'), 'cambiar solo el nombre no mueve nada')
+  })
+  caso('pegar con fecha', () => {
+    for (const [t, c] of [['$450 24 dic', 45000], ['OXXO 150.00 24/12/2026', 15000], ['24/12/2026 OXXO $150.00', 15000], ['1 234.50', 123450], ['18:30 Uber 89', 8900]]) assert.equal(F.montoDePegado(t), c, t)
+  })
+  caso('csv de mover', () => {
+    let d = { ...vacio(), cuentas: [{ id: 'a', nombre: 'Efectivo', tipo: 'efectivo', inicial: 0, orden: 0, at: 1 }, { id: 'b', nombre: 'Banco', tipo: 'debito', inicial: 0, orden: 1, at: 1 }] }
+    d = F.guardarMov(d, { tipo: 'mover', monto: 10000, cuenta: 'a', destino: 'b', day: '2026-12-01' })
+    assert.equal(F.csvMes(d, '2026-12').split('\n').slice(1).reduce((s, f) => s + Number(f.split(',').at(-1)), 0), 0, 'mover entre tus cuentas no crea dinero')
+    assert.equal(F.aCentavosConSigno('-150.5'), -15050); assert.equal(F.aCentavosConSigno('150'), 15000); assert.equal(F.aCentavosConSigno('-'), null)
+  })
+  caso('buscar sin acentos', () => {
+    const m = { id: 'm', tipo: 'gasto', monto: 120000, cuenta: '', categoria: 'Transporte', nota: 'Camión, a la escuela', day: '2026-12-01', at: 1 }
+    for (const q of ['camion', 'CAMIÓN,', '1,200', '$1200', 'transp']) assert.ok(F.coincideMov(m, q), q)
+    assert.ok(!F.coincideMov(m, 'tacos'))
+  })
+  const t0 = Date.parse('2026-12-24T18:00:00'), leyendo = { ...vacio(), activeReading: { id: 'r', day: '2026-12-24', startedAt: t0, title: '', location: '' } }
+  caso('etiqueta: minutos', () => {
+    const r = N.nfcServerAction(leyendo, { tag: 'reading' }, t0 + 462000, '2026-12-24', '18:07')
+    assert.match(r.title, /8 min/); assert.equal(r.next.reading[0].minutes, 8, 'guarda lo mismo que dice')
+  })
+  caso('etiqueta: 12 segundos', () => {
+    const r = N.nfcServerAction(leyendo, { tag: 'reading' }, t0 + 12000, '2026-12-24', '18:00')
+    assert.equal(r.next.reading.length, 0, 'un toque de 12 segundos no cuenta para la racha'); assert.equal(r.next.activeReading, null)
+  })
+  caso('etiqueta: noche de madrugada', () => {
+    const n = c => N.nfcServerAction(vacio(), { tag: 'night', night: { capacity: 60, given: 60 } }, t0, '2026-12-25', c).next.checkins[0].day
+    assert.equal(n('00:30'), '2026-12-24', 'a las 12:30 cierras el 24'); assert.equal(n('22:00'), '2026-12-25')
+  })
+  caso('lectura de madrugada en la app', () => assert.equal(moduleOf('sesionLectura').freshReading(Date.parse('2027-03-10T00:30:00')).day, '2027-03-09'))
+  caso('ultimas lecturas', () => {
+    let d = vacio(); ['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco', 'Seis', 'Siete'].forEach(book => { d = L.logReading(d, '2026-12-24', { minutes: 5, book, mode: 'manual' }) })
+    assert.equal(L.readingStats(d, '2026-12-24').recent[0].book, 'Siete', 'la última que guardaste va primero')
+  })
+  caso('Biblia con nombre', () => {
+    const d = L.markBible({ ...vacio(), reading: [{ id: 'r1', day: '2026-12-24', minutes: 10, seconds: 600, note: '', captureMode: 'timer', source: 'bambu', title: 'Lectura' }] }, '2026-12-24', [{ book: 40, chapter: 1 }])
+    assert.equal(L.readingStats(d, '2026-12-24').perBook[0].title, 'La Biblia')
+  })
+  caso('minutos de Biblia', () => {
+    const novela = L.logReading(vacio(), '2026-12-24', { minutes: 20, book: 'Novela', mode: 'manual' }), r = L.guardarBiblia(novela, '2026-12-24', 30, [{ book: 40, chapter: 1 }])
+    assert.equal(r.pegada, false); assert.equal(L.readingStats(r.data, '2026-12-24').todayMinutes, 50, 'los 30 de Biblia se suman a los 20 de la novela')
+    const crono = { ...vacio(), reading: [{ id: 'r1', day: '2026-12-24', minutes: 10, seconds: 600, note: '', captureMode: 'timer', source: 'bambu', title: 'Lectura' }] }, p = L.guardarBiblia(crono, '2026-12-24', 30, [{ book: 40, chapter: 1 }])
+    assert.equal(p.pegada, true); assert.equal(p.data.reading.length, 1, 'la del cronómetro no se duplica')
+  })
+  caso('terminar capitulo', () => {
+    const d = L.terminarCapitulo(vacio(), '2026-12-24', { book: 40, chapter: 1 }, 300)
+    assert.equal(moduleOf('rachaLectura').rachaDe(d, '2026-12-24').actual, 1, '"Ya cuenta en tu racha" es cierto'); assert.equal(d.bible.length, 1)
+    assert.equal(L.terminarCapitulo(vacio(), '2026-12-24', { book: 40, chapter: 1 }, 99999).reading[0].minutes, 45, 'el lector abierto toda la tarde no suma horas')
+  })
+  caso('seguir leyendo', () => {
+    const S = moduleOf('readingSession'), s = S.finishReading({ id: 'r', day: '2026-12-24', startedAt: 0, title: '', location: '' }, 600000)
+    assert.equal(S.readingSeconds(S.seguirLeyendo(s, 1800000), 1800000), 600, 'los 20 minutos en la pantalla de cierre no son lectura')
+  })
+  caso('volver al bloque', () => {
+    const B = moduleOf('bloque'), d = { ...vacio(), activeFocus: { id: 'a', task: 'x', startedAt: 0, endedAt: 600000, phase: 'closing', level: 2 } }
+    assert.equal(moduleOf('focusStats').activeSeconds(B.volverAlBloque(d, 1800000).activeFocus, 1800000), 600)
+  })
+  caso('sin Entrenar no hay bloqueo', () => {
+    const R = moduleOf('rutina'), d = { ...vacio() }
+    d.settings = { ...d.settings, modules: { ...M.ALL_MODULES, training: false }, train: R.kikiWeek(), reminders: { ...d.settings.reminders, on: true } }
+    assert.equal(R.lockActive(d, '2026-12-24', '19:01'), false)
+    assert.ok(!moduleOf('reminders').dueNotes(d, Date.parse('2026-12-24T19:01:00')).some(n => n.kind === 'trainLate'))
+    assert.equal(R.lockActive({ ...d, settings: { ...d.settings, modules: M.ALL_MODULES } }, '2026-12-24', '19:01'), true, 'con Entrenar sigue bloqueando')
+  })
+  caso('service worker', () => {
+    const sw = fs.readFileSync(path.join(__dirname, '../public/sw.js'), 'utf8')
+    assert.match(sw, /response\.ok && [^\n]*index[^\n]*pathname\)/, 'solo la portada se guarda como la app')
+  })
+  ok('caza de bugs 24-dic: tareas, finanzas, lectura, etiquetas y enfoque dicen y guardan lo mismo')
 }
 {
   // 22-dic-2026 · Gracias y Notas: dos colecciones nuevas que van y vuelven de la nube sin perder renglones.
