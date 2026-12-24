@@ -14,7 +14,7 @@ import { nextStep } from './lib/nextStep'
 import { Hero } from './Hero'
 import { PromiseCard } from './Vara'
 import { WeekReportCard } from './Weekly'
-import { plural } from './lib/text'
+import { mil, plural } from './lib/text'
 import { NeverTwice, TopStats } from './TodayTop'
 import { StretchCard } from './Stretch'
 import { HabitNudge } from './PageExtras'
@@ -46,7 +46,7 @@ export type Section = 'Hoy' | 'Noche' | 'Lectura' | 'Entrenar' | 'Comida' | 'Enf
 function FoodCard({ data, go }: { data: AppData; go: (s: Section) => void }) {
   const plan = planFor(data)
   const t = dayTotals(data, dateKey())
-  const title = plan.mode === 'crecimiento' ? `${t.proteinMeals} de 4 comidas con proteína` : plan.kcal ? `${t.kcal} de ${plan.kcal} kcal` : 'Arma tu plan'
+  const title = plan.mode === 'crecimiento' ? `${t.proteinMeals} de 4 comidas con proteína` : plan.kcal ? `${mil(t.kcal)} de ${mil(plan.kcal)} kcal` : 'Arma tu plan'
   const open = () => { try { sessionStorage.setItem(OPEN_MEAL_KEY, '1') } catch { /* abre la página igual */ } go('Comida') }
   return <Card className="today-card"><span className="eyebrow">COMIDA</span><h2>{title}</h2>
     <p>{plan.mode === 'crecimiento' ? plan.message : plan.kcal && plan.protein ? `Proteína: ${t.protein} de ${plan.protein} g.` : plan.message}</p>

@@ -3,7 +3,7 @@ import type { AppData, Micro } from './lib/model'
 import { dateKey } from './lib/model'
 import type { PersonalTask } from './lib/personal'
 import { PAUSE_REASONS, activeSeconds, counts, hm } from './lib/focusStats'
-import { TASK_ID, addItem, closeBlock, startBlock, toggleItem, type Pick } from './lib/bloque'
+import { TASK_ID, addItem, volverAlBloque, closeBlock, startBlock, toggleItem, type Pick } from './lib/bloque'
 import { BinauralAudio } from './BinauralAudio'
 import { chime, mmss, useNow, useWakeLock } from './ui'
 import { haptic } from './lib/haptic'
@@ -202,7 +202,7 @@ function Closing({ data, commit, onMessage }: Props) {
     {loose > 0 && <label className="fb-keep"><input type="checkbox" checked={keep} onChange={e => setKeep(e.target.checked)} /> Mandar a mi lista lo que no terminé ({loose})</label>}
     <button type="button" className="d-btn green wide" onClick={save}>Guardar</button>
     <div className="fb-actions">
-      <button type="button" className="d-link" onClick={() => commit(d => ({ ...d, activeFocus: d.activeFocus ? { ...d.activeFocus, endedAt: undefined, phase: 'active' } : null }))}>Volver al bloque</button>
+      <button type="button" className="d-link" onClick={() => commit(d => volverAlBloque(d))}>Volver al bloque</button>
       <button type="button" className="d-link" onClick={() => { if (window.confirm('¿Descartar este bloque sin guardarlo?')) commit(d => ({ ...d, activeFocus: null })) }}>Descartar</button>
     </div>
   </section>

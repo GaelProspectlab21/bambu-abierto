@@ -16,7 +16,8 @@ import { DuoIcon, type DuoIconName } from './DuoIcons'
 import { ReadSheet } from './LeerSheet'
 import { MorningSheet, morningAnswered, morningDone } from './Manana'
 import { setupMorning } from './lib/manana'
-import { alternarTarea } from './lib/tareas'
+import { alternarTarea, REPITE_TXT } from './lib/tareas'
+import { plural } from './lib/text'
 import { removeWalkFromRoutine, walkDone, walkLabel, walkProgress, WALK_KM, WALK_MIN } from './lib/cardio'
 import { CardioSheet } from './Cardio'
 import type { Section } from './TodayPage'
@@ -78,12 +79,12 @@ function dayTitle(day: string): string {
   return `${DAY_NAME[d.getDay()]} ${d.getDate()} ${MONTH[d.getMonth()]}`
 }
 
-type Item = { id: string; label: string; done: boolean; auto: boolean; kind: 'habit' | 'task'; late?: boolean }
+type Item = { id: string; label: string; done: boolean; auto: boolean; kind: 'habit' | 'task'; late?: boolean; cuando?: string }
 function listItems(data: AppData, day: string, today: string): Item[] {
   const habits: Item[] = activeHabits(data.settings).filter(h => h.when !== 'manana').map(h => ({ id: h.id, label: h.label, done: habitOn(data, h, day), auto: habitOn(data, h, day) && !(data.habits[day] ?? []).includes(h.id), kind: 'habit' }))
   const tasks: Item[] = (day === today
     ? data.tasks.filter(t => t.status !== 'archived' && ((t.status !== 'done' && t.dueDate && t.dueDate <= today) || (t.status === 'done' && t.completedOn === today && (!t.dueDate || t.dueDate <= today))))
-    : tasksFor(data, day)).map(t => ({ id: t.id, label: t.text, done: t.status === 'done' && t.completedOn === day, auto: false, kind: 'task', late: !!t.dueDate && t.dueDate < today && t.status !== 'done' }))
+    : tasksFor(data, day)).map(t => ({ id: t.id, label: t.text, done: t.status === 'done' && t.completedOn === day, auto: false, kind: 'task', late: !!t.dueDate && t.dueDate < today && t.status !== 'done', cuando: t.repite ? REPITE_TXT[t.repite] : !!t.dueDate && t.dueDate < today && t.status !== 'done' ? 'Atrasada' : 'Solo hoy' }))
   return [...habits, ...tasks]
 }
 
@@ -103,7 +104,7 @@ function dayNodes(data: AppData, day: string, today: string): PathNode[] {
     const p = routineProgress(data, day, rt)
     const done = p.total > 0 && p.done >= p.total
     const locked = day === today && lockActive(data, today, clockOf(Date.now()))
-    out.push({ kind: 'train', label: rt.title, sub: future ? (rt.items[0]?.name === COACH_FUTURE ? 'Lo decide tu coach' : `${rt.items.length} ejercicios`) : done ? 'Completa' : `${p.done} de ${p.total} series${locked ? ' · redes bloqueadas' : ''}`, icon: locked && !done ? 'candado' : 'pesa', state: future ? 'locked' : done ? 'done' : day < today ? 'missed' : 'todo', partial: p.total ? p.done / p.total : 0, xp: XP.routine })
+    out.push({ kind: 'train', label: rt.title, sub: future ? (rt.items[0]?.name === COACH_FUTURE ? 'Lo decide tu coach' : plural(rt.items.length, 'ejercicio', 'ejercicios')) : done ? 'Completa' : `${p.done} de ${plural(p.total, 'serie', 'series')}${locked ? ' · redes bloqueadas' : ''}`, icon: locked && !done ? 'candado' : 'pesa', state: future ? 'locked' : done ? 'done' : day < today ? 'missed' : 'todo', partial: p.total ? p.done / p.total : 0, xp: XP.routine })
   }
   if (data.settings.walkDaily) {
     const done = walkDone(data, day), got = walkLabel(data, day)
@@ -297,7 +298,7 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
         {items.map(it => <li key={it.id} className={`${it.done ? 'done' : ''} ${it.late ? 'late' : ''}`}>
           <button type="button" className="d-task" disabled={it.auto} onClick={e => toggleItem(it, e.currentTarget)}>
             <span className={`d-box ${it.done ? 'on' : ''}`}>{it.done && <DuoIcon name="check" size={22} />}</span>
-            <span className="d-task-text"><b>{it.label}</b><small>{it.kind === 'habit' ? 'Diario' : 'Solo hoy'}{it.auto ? ' · se marcó solo' : ''}</small></span>
+            <span className="d-task-text"><b>{it.label}</b><small>{it.kind === 'habit' ? 'Diario' : it.cuando}{it.auto ? ' · se marcó solo' : ''}</small></span>
           </button>
           {edit && <button type="button" className="d-x small" aria-label={`Quitar ${it.label}`} onClick={() => removeItem(it)}>×</button>}
           {/* 11-dic: la nota que te dejaron se ve el día que toca, aquí mismo. */}

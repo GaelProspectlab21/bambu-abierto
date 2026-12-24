@@ -63,7 +63,9 @@ self.addEventListener('fetch', (event) => {
     event.respondWith((async () => {
       try {
         const response = await fetch(request)
-        if (response.ok) {
+        // Solo la app se guarda como la app. Antes CUALQUIER página que abrieras (/privacidad.html) quedaba en su
+        // lugar, y sin señal Bambú abría esa página en vez de tu día (24-dic).
+        if (response.ok && /^\/(?:index\.html)?$/.test(new URL(request.url).pathname)) {
           const copy = response.clone()
           const cache = await caches.open(CACHE)
           await cache.put('/', copy)

@@ -565,8 +565,9 @@ export default function App() {
       const s = d.activeReading
       if (s && !s.endedAt) {
         if (now - s.startedAt < 8000) { message('Tu lectura ya empezó.'); go('Lectura'); return }
-        commit(x => nfcServerAction(x, { tag: 'reading' }, Date.now(), dateKey()).next)
-        message('Tiempo de lectura guardado. Completa tus capítulos y tu idea.')
+        const r = nfcServerAction(d, { tag: 'reading' }, now, dateKey())
+        commit(x => nfcServerAction(x, { tag: 'reading' }, now, dateKey()).next)
+        message(r.next.activeReading ? 'Tiempo de lectura guardado. Completa tus capítulos y tu idea.' : `${r.title}. ${r.text}`)
       } else if (!s) {
         commit(x => x.activeReading ? x : ({ ...x, activeReading: freshReading() }))
         message('Lectura iniciada. Vuelve a acercar el teléfono al terminar.', () => commit(x => ({ ...x, activeReading: null })))

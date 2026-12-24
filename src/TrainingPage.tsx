@@ -303,7 +303,7 @@ function ProgressTab({ data, commit, onMessage }: Props) {
         const sessions = sessionsOf(data, ex.id).slice(0, 12).reverse()
         const best = personalBest(data, ex.id)
         const unit = ex.mode === 'seconds' ? 's' : ''
-        return <article key={ex.id}><div><strong>{ex.name}</strong><small>{sessions.length} sesiones · récord {best ? `${setValue(best)}${unit}${best.loadKg ? ` con ${best.loadKg} kg` : ''}` : '–'}</small></div>
+        return <article key={ex.id}><div><strong>{ex.name}</strong><small>{plural(sessions.length, 'sesión', 'sesiones')} · récord {best ? `${setValue(best)}${unit}${best.loadKg ? ` con ${best.loadKg} kg` : ''}` : '–'}</small></div>
           <Sparkline values={sessions.map(s => s.sets.reduce((a, b) => a + setValue(b), 0))} label={`Total por sesión de ${ex.name}`} />
           <small>Última: {sessions[sessions.length - 1]?.sets.map(s => setValue(s) + unit).join(' · ')}</small></article>
       })}</div> : <Empty>Tus números aparecen con tu primera serie.</Empty>}

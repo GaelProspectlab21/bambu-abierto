@@ -1,3 +1,4 @@
+import { plural } from './lib/text'
 import { TrainingPage } from './TrainingPage'
 import { amigosListo as socialListo } from './lib/nube'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -354,7 +355,7 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
     <div className="d-days" role="tablist" aria-label="Días">{WEEK_SHORT.map((d, i) => <button key={i} type="button" role="tab" aria-selected={view === i} className={`${view === i ? 'on' : ''} ${i === todayIdx ? 'today' : ''} ${plan.week[i] ? '' : 'rest'}`} onClick={() => { setView(i); setEditing(false) }}>{d}</button>)}</div>
 
     <Cabecera tono={locked && isToday ? 'red' : 'campo'} eyebrow={isToday ? 'Hoy toca' : WEEK_DAYS[view]} title={rt ? rt.title : 'Descanso'}
-      text={rt ? `${rt.rounds} rondas · ${rt.items.length} ejercicios` : isToday && aj && rtBase?.items.length ? (aj.nombres.length ? `Por ${lista(aj.nombres.map(n => n.toLowerCase()))}: ya cumpliste` : `Ayer hiciste ${lista((aj.ayer ?? []).map(n => n.toLowerCase()))}: hoy descansas`) : 'Descansar también es entrenar.'}
+      text={rt ? `${plural(rt.rounds, 'ronda', 'rondas')} · ${plural(rt.items.length, 'ejercicio', 'ejercicios')}` : isToday && aj && rtBase?.items.length ? (aj.nombres.length ? `Por ${lista(aj.nombres.map(n => n.toLowerCase()))}: ya cumpliste` : `Ayer hiciste ${lista((aj.ayer ?? []).map(n => n.toLowerCase()))}: hoy descansas`) : 'Descansar también es entrenar.'}
       datos={[
         prog ? { label: 'Hoy', valor: prog.done, unidad: `de ${prog.total} series`, pct: prog.total ? prog.done / prog.total * 100 : 0, bien: !!prog.total && prog.done >= prog.total } : { label: 'Hoy', valor: '0', unidad: isToday ? 'descanso' : 'otro día' },
         { label: 'Esta semana', valor: sem.dias, unidad: `de ${plan.week.filter(Boolean).length} días`, pct: plan.week.filter(Boolean).length ? sem.dias / plan.week.filter(Boolean).length * 100 : 0 },
@@ -383,7 +384,7 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
         {next && !prog.done && <div className="d-tiempo">
           <span>¿Cuánto tiempo tienes?</span>
           <div className="d-tiempo-ops">{([[15, '15 min'], [30, '30 min'], [0, 'Completa']] as const).map(([t, l]) => <button key={t} type="button" className={tiempo === t ? 'on' : ''} aria-pressed={tiempo === t} onClick={() => setTiempo(t)}>{l}</button>)}</div>
-          <small>{rtSesion ? `Unos ${minutosDe(rtSesion, plan.restSeconds)} min · ${rtSesion.items.length} ejercicios, ${rtSesion.rounds} rondas${tiempo ? '. Los más importantes primero.' : '.'}` : ''}</small>
+          <small>{rtSesion ? `Unos ${minutosDe(rtSesion, plan.restSeconds)} min · ${plural(rtSesion.items.length, 'ejercicio', 'ejercicios')}, ${plural(rtSesion.rounds, 'ronda', 'rondas')}${tiempo ? '. Los más importantes primero.' : '.'}` : ''}</small>
         </div>}
         {next ? <button type="button" className="d-btn green wide" onClick={() => setRun({ start: null })}>{prog.done ? 'Seguir' : tiempo ? `Empezar sesión de ${tiempo} min` : 'Empezar rutina'}</button>
           : <p className="d-done-line"><DuoIcon name="check" size={26} />¡Rutina completa! Toca el piso para cerrarla.</p>}

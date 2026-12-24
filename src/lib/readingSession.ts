@@ -32,6 +32,15 @@ export function readingSeconds(session: ActiveReading, now = Date.now()): number
   const end = session.endedAt ?? session.pausedAt ?? now
   return Math.max(0, Math.floor((end - session.startedAt - (session.pausedMilliseconds ?? 0)) / 1000))
 }
+/** Menos de esto no se guarda como lectura (ni con el botón ni con la etiqueta). */
+export const LECTURA_MIN = 30
+/** Los minutos que se guardan y los que se dicen salen de aquí: antes el aviso decía 8 y se guardaban 7. */
+export const minutosDeLectura = (segundos: number) => Math.max(1, Math.round(segundos / 60))
+/** "Seguir leyendo" después de terminar: lo que tardaste en decidir no cuenta como lectura. */
+export function seguirLeyendo(session: ActiveReading, now = Date.now()): ActiveReading {
+  const { endedAt, ...resto } = session
+  return !endedAt || session.pausedAt ? resto : { ...resto, pausedMilliseconds: (session.pausedMilliseconds ?? 0) + Math.max(0, now - endedAt) }
+}
 export function pauseReading(session: ActiveReading, now = Date.now()): ActiveReading {
   if (session.endedAt) return session
   return session.pausedAt ? { ...session, pausedAt: undefined, pausedMilliseconds: (session.pausedMilliseconds ?? 0) + now - session.pausedAt } : { ...session, pausedAt: now }

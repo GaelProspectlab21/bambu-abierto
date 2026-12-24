@@ -1,3 +1,4 @@
+import { plural } from './lib/text'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { dateKey, makeId, type ActiveFocus, type AppData, type Focus, type Micro } from './lib/model'
 import { BINAURAL, BLOCKER_TAGS, PAUSE_REASONS, activeSeconds, byTimeOfDay, counts, hm, lastImprovement, summarize, topInterruptions, verdict, weekPace, weeks } from './lib/focusStats'
@@ -214,7 +215,7 @@ function FocusHistory({ data }: { data: AppData }) {
   return <>
     <Card><span className="eyebrow">10 SEMANAS</span><h2>{hm(total.minutes)} en {total.blocks} bloques, desde el inicio</h2>
       <div className="heatmap" role="img" aria-label="Minutos de enfoque por día, últimas 10 semanas">{days.map(d => { const m = perDay.get(d) ?? 0; return <span key={d} title={`${d}: ${m} min`} className={d > today ? 'future' : m >= 120 ? 'h4' : m >= 60 ? 'h3' : m >= 25 ? 'h2' : m > 0 ? 'h1' : ''} /> })}</div></Card>
-    {bands && <Card><h2>Tu foco por hora del día</h2><div className="stat-row">{bands.map(b => <div key={b.label}><strong>{b.score ?? '–'}</strong><span>{b.label} · {b.blocks} bloques</span></div>)}</div><p className="hint">Promedio de foco del 1 al 5 según la hora en que arrancaste.</p></Card>}
+    {bands && <Card><h2>Tu foco por hora del día</h2><div className="stat-row">{bands.map(b => <div key={b.label}><strong>{b.score ?? '–'}</strong><span>{b.label} · {plural(b.blocks, 'bloque', 'bloques')}</span></div>)}</div><p className="hint">Promedio de foco del 1 al 5 según la hora en que arrancaste.</p></Card>}
     {top.length > 0 && <Card><h2>Lo que te interrumpe (30 días)</h2><ul className="set-list">{top.map(t => <li key={t.label}><span>{t.label}</span><strong>{t.count}</strong></li>)}</ul></Card>}
     <Card><h2>Bloques</h2><div className="block-list">{rows.slice(0, limit).map(r => <details key={r.id} className="block-item"><summary><span><strong>{r.task}</strong><small>{fmtDay(r.day)}{r.level ? ` · N${r.level}` : ''}{r.focusScore ? ` · foco ${r.focusScore}` : ''}{r.status && r.status !== 'completed' ? ` · ${r.status === 'abandoned' ? 'abandonado' : r.status}` : ''}</small></span><b>{r.durationKnown === false ? '–' : `${r.minutes} min`}</b></summary>
       {r.goal && <p><strong>Meta:</strong> {r.goal}</p>}{r.result && <p><strong>Logré:</strong> {r.result}</p>}{r.improvement && <p><strong>Mejorar:</strong> {r.improvement}</p>}

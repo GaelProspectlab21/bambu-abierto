@@ -1,7 +1,7 @@
 import { seriesDel } from './memo'
 import { todayPlan, weekPlan } from './coach'
 import { ajustar, ajusteDe } from './deportes'
-import { dateKey, makeId, type AppData, type Routine, type RoutineItem, type RoutineKind, type TrainPlan, type TrainingSet } from './model'
+import { dateKey, makeId, modulesOf, type AppData, type Routine, type RoutineItem, type RoutineKind, type TrainPlan, type TrainingSet } from './model'
 
 export const WEEK_DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 export const WEEK_SHORT = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
@@ -214,7 +214,8 @@ export function quietBump(plan: TrainPlan, name: string, day: string): TrainPlan
 function minutes(hhmm: string): number { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m }
 export function lockActive(data: AppData, day: string, clock: string): boolean {
   const plan = planOf(data)
-  if (!plan.lock || !routineFor(data, day) || trainedOn(data, day)) return false
+  // Sin la sección de Entrenar no hay cómo cumplir: no se bloquea nada.
+  if (!plan.lock || !modulesOf(data.settings).training || !routineFor(data, day) || trainedOn(data, day)) return false
   return minutes(clock) >= minutes(plan.deadline)
 }
 export function clockOf(now: number): string {
@@ -225,7 +226,7 @@ export function label(item: RoutineItem): string {
   const side = item.sides ? ' por lado' : ''
   if (item.kind === 'free') return 'Marcar hecho'
   if (item.kind === 'seconds') return `${item.target >= 60 && item.target % 60 === 0 ? `${item.target / 60} min` : `${item.target} s`}${side}`
-  return item.target > 0 ? `${item.target} reps${side}` : 'Las que salgan'
+  return item.target > 0 ? `${item.target} ${item.target === 1 ? 'rep' : 'reps'}${side}` : 'Las que salgan'
 }
 
 export function ajustarRutina2611(data: AppData): AppData {

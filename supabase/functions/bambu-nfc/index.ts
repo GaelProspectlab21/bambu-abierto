@@ -5,7 +5,7 @@
 // la misma regla que la app (nfcServerAction en _shared/core.js) y guarda solo lo que cambió.
 import { createClient } from 'npm:@supabase/supabase-js@2.112.3'
 // @ts-types="../_shared/core.d.ts"
-import { applyRecords, diffRecords, EMPTY_DATA, nfcServerAction, parseNfc } from '../_shared/core.js'
+import { applyRecords, diaNoche, diffRecords, EMPTY_DATA, nfcServerAction, parseNfc } from '../_shared/core.js'
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } })
 const ORIGINS = ['https://bambu-personal-gael.vercel.app', 'https://mibambu.vercel.app', 'http://localhost:4173', 'http://localhost:5173']
@@ -65,7 +65,7 @@ Deno.serve(async req => {
     const data = applyRecords({ ...EMPTY_DATA }, await rowsOf(userId))
     // La pantalla rápida de la noche pide primero con qué amaneciste (no escribe nada).
     if (body.peek === true && action.tag === 'night') {
-      const row = (data.checkins as { day: string; capacity?: number; given?: number; reflection?: string }[]).find(c => c.day === day)
+      const row = (data.checkins as { day: string; capacity?: number; given?: number; reflection?: string }[]).find(c => c.day === diaNoche(day, localClock(tz, now)))
       return new Response(JSON.stringify({ ok: true, peek: { capacity: row?.capacity ?? null, given: row?.given ?? null, reflection: row?.reflection ?? '' } }), { headers: h })
     }
     if (body.peek === true && action.tag === 'despertar') {

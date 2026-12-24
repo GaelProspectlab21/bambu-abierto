@@ -51,6 +51,14 @@ export function addItem(data: AppData, text: string): AppData {
  * Guarda el bloque. Las tareas de tu lista que palomeaste quedan hechas; las que no, vuelven a
  * pendientes. Lo que escribiste suelto y no terminaste se puede mandar a tu lista.
  */
+/** "Volver al bloque" desde el cierre: lo que estuviste en esa pantalla no fue enfoque y no se suma. */
+export function volverAlBloque(data: AppData, now = Date.now()): AppData {
+  const a = data.activeFocus
+  if (!a) return data
+  const fuera = a.endedAt ? Math.max(0, now - a.endedAt) : 0
+  return { ...data, activeFocus: { ...a, endedAt: undefined, phase: 'active', pausedMilliseconds: (a.pausedMilliseconds ?? 0) + fuera } }
+}
+
 export function closeBlock(data: AppData, opts: { score: number; result?: string; minutes?: number; leftoversToTasks?: boolean }, now = Date.now()): AppData {
   const a = data.activeFocus
   if (!a) return data

@@ -12,22 +12,29 @@ export const REPITE_TXT: Record<Repite, string> = { semana: 'Cada semana', quinc
 
 const pad = (n: number) => String(n).padStart(2, '0')
 /** Una vuelta: 7 días, 14 días o el mismo día del mes siguiente (el 31 cae en el último día si el mes es corto). */
-export function sumarRepite(day: string, cada: Repite): string {
+export function sumarRepite(day: string, cada: Repite, ancla?: number): string {
   if (cada === 'semana') return shiftDay(day, 7)
   if (cada === 'quincena') return shiftDay(day, 14)
   const [y, m, d] = day.split('-').map(Number)
   const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1
-  return `${ny}-${pad(nm)}-${pad(Math.min(d, new Date(ny, nm, 0).getDate()))}`
+  // Si esta vez cayó en el último día por un mes corto, la siguiente regresa a su día de siempre.
+  const suyo = ancla && ancla > d && d === new Date(y, m, 0).getDate() ? ancla : d
+  return `${ny}-${pad(nm)}-${pad(Math.min(suyo, new Date(ny, nm, 0).getDate()))}`
+}
+/** El día del mes con el que empezó la serie (31), aunque esta vez haya caído en 28. Sale de la primera tarea. */
+function anclaDe(tasks: PersonalTask[], t: PersonalTask): number | undefined {
+  const raiz = t.repite === 'mes' && t.serie ? tasks.find(x => x.id === t.serie)?.dueDate : undefined
+  return raiz ? Number(raiz.slice(8)) : undefined
 }
 
 /**
  * La siguiente vez de una tarea que se repite. Cuenta desde SU fecha (así "cada sábado" sigue cayendo en
  * sábado aunque la hagas el lunes) y siempre cae después del día en que la hiciste.
  */
-export function proximaVez(t: PersonalTask, hechoEl: string): string | undefined {
+export function proximaVez(t: PersonalTask, hechoEl: string, ancla?: number): string | undefined {
   if (!t.repite) return undefined
-  let next = sumarRepite(t.dueDate ?? hechoEl, t.repite)
-  for (let i = 0; next <= hechoEl && i < 400; i++) next = sumarRepite(next, t.repite)
+  let next = sumarRepite(t.dueDate ?? hechoEl, t.repite, ancla)
+  for (let i = 0; next <= hechoEl && i < 400; i++) next = sumarRepite(next, t.repite, ancla)
   return next
 }
 const idSiguiente = (t: PersonalTask, next: string) => `${t.serie ?? t.id}@${next}`
@@ -40,7 +47,7 @@ export function completarTareas(tasks: PersonalTask[], ids: string[], day: strin
   const nuevas: PersonalTask[] = [], revivir = new Set<string>()
   const out = tasks.map(t => {
     if (!ids.includes(t.id) || t.status === 'done' || t.status === 'archived') return t
-    const next = proximaVez(t, day)
+    const next = proximaVez(t, day, anclaDe(tasks, t))
     if (next) {
       const id = idSiguiente(t, next)
       if (tasks.some(x => x.id === id)) revivir.add(id)
@@ -58,7 +65,7 @@ export function completarTareas(tasks: PersonalTask[], ids: string[], day: strin
 export function desmarcarTarea(tasks: PersonalTask[], id: string, now = Date.now()): PersonalTask[] {
   const t = tasks.find(x => x.id === id)
   if (!t || t.status !== 'done') return tasks
-  const next = t.completedOn ? proximaVez(t, t.completedOn) : undefined
+  const next = t.completedOn ? proximaVez(t, t.completedOn, anclaDe(tasks, t)) : undefined
   const sig = next ? idSiguiente(t, next) : undefined
   return tasks.map(x => x.id === id ? { ...x, status: 'pending' as const, completedOn: undefined, updatedAt: now }
     : sig && x.id === sig && x.status === 'pending' ? { ...x, status: 'archived' as const, updatedAt: now } : x)

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { modulesOf, type AppData } from './lib/model'
-import { BIBLIA, markBible } from './lib/lectura'
+import { BIBLIA, guardarBiblia, markBible } from './lib/lectura'
 import { TOTAL_CHAPTERS, bibleProgress, book as bookOf, nextChapters } from './lib/bible'
 import { ChapterPicker } from './ReadingPage'
 import { books, logReading, readingStats, readOn, startReading, stopReading, timerOf } from './lib/lectura'
@@ -114,12 +114,12 @@ export function ReadSheet({ data, commit, onClose, onMessage, biblia = false }: 
   function saveYes(el: HTMLElement) {
     const p = Number(page)
     if (isBible) playSound('bible')
-    // Si hoy ya hay lectura (la del cronómetro), los capítulos se le pegan a ESA: no se crea otra.
-    if (isBible) commit(d => markBible(readOn(d, today) ? d : logReading(d, today, { minutes, book: BIBLIA, mode: 'manual' }), today, picked, verses, totalVersos))
+    const pegada = isBible && guardarBiblia(data, today, minutes, picked, verses, totalVersos).pegada
+    if (isBible) commit(d => guardarBiblia(d, today, minutes, picked, verses, totalVersos).data)
     else commit(d => logReading(d, today, { minutes, book, pageTo: Number.isInteger(p) && p > 0 ? p : undefined, mode: 'manual' }))
     setPicked([]); setVerses('')
     reward(el, `+${XP.read} XP`)
-    onMessage(`Lectura guardada: ${minutes} min${book.trim() ? ` de ${book.trim()}` : ''}.`)
+    onMessage(pegada ? 'Capítulos guardados en tu lectura de hoy.' : `Lectura guardada: ${minutes} min${book.trim() ? ` de ${book.trim()}` : ''}.`)
     setStep('done')
   }
   function start() {

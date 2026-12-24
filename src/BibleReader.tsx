@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { dateKey, makeId, type AppData, type Reading } from './lib/model'
+import { makeId, type AppData, type Reading } from './lib/model'
 import { addVerseMark, lectioOf, parseVerses, verseLabel } from './lib/verses'
 import { reward } from './juice'
-import { addChapterMarks, book, nextAfter } from './lib/bible'
+import { book, nextAfter } from './lib/bible'
+import { terminarCapitulo } from './lib/lectura'
+import { diaLectura } from './lib/rachaLectura'
 import { Card, celebrate, fmtDay } from './ui'
 import { BroteArt } from './Brote'
 import { plural } from './lib/text'
@@ -72,7 +74,7 @@ export function BibleReader({ data, commit, onMessage, start, onClose }: { data:
   const togglePick = (n: number) => setPicked(p => p.includes(n) ? p.filter(x => x !== n) : [...p, n].sort((a, b) => a - b))
   function saveVerses(e: React.MouseEvent) {
     if (!picked.length) return
-    const day = dateKey()
+    const day = diaLectura()
     const label = verseLabel(book(pos.book).name, pos.chapter, picked)
     const row: Reading = { id: makeId(), day, minutes, seconds: minutes * 60, title: 'La Biblia', note: '', location: label.slice(0, 100), captureMode: 'manual', source: 'bambu', ...(note.trim() ? { takeaway: note.trim().slice(0, 2000) } : {}) }
     const before = data.bible
@@ -83,12 +85,14 @@ export function BibleReader({ data, commit, onMessage, start, onClose }: { data:
   }
   const resize = (d: number) => { const v = Math.max(15, Math.min(28, size + d)); setSize(v); try { localStorage.setItem(SIZE_KEY, String(v)) } catch { /* preferencia del teléfono */ } }
 
+  const abierto = useRef(Date.now())
+  useEffect(() => { abierto.current = Date.now() }, [pos])
   function finish() {
-    const day = dateKey()
+    const day = diaLectura(), id = `reading:${makeId()}`, segundos = (Date.now() - abierto.current) / 1000
     const before = data.bible
-    commit(d => ({ ...d, bible: addChapterMarks(d.bible, [pos], day) }))
+    commit(d => terminarCapitulo(d, day, pos, segundos, id))
     celebrate({ kind: 'achievement', title: `${book(pos.book).name} ${pos.chapter}`, text: 'Capítulo leído. Ya cuenta en tu racha.' })
-    onMessage(`${book(pos.book).name} ${pos.chapter} marcado como leído hoy.`, () => commit(d => ({ ...d, bible: before })))
+    onMessage(`${book(pos.book).name} ${pos.chapter} marcado como leído hoy.`, () => commit(d => ({ ...d, bible: before, reading: d.reading.filter(r => r.id !== id) })))
     if (next) setPos(next)
   }
 
