@@ -2,7 +2,8 @@ import { localStorage } from './lib/almacen'
 import { abrirAjuste } from './lib/ajusteAbrir'
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { dateKey, type AppData, type Routine, type RoutineItem, type RoutineKind, type TrainPlan } from './lib/model'
-import { applyBump, avanceRutina, bloqueEmpezado, bloquesDe, bumps, conKg, kgDe, ponerKg, CATALOG, clockOf, conCorta, conHoyNo, conHoyNoVarios, cortaDe, doneCount, hoyNoDe, label, lockActive, logSet, minutosRutina, newItem, nextStep, planOf, quietBump, roundsOf, routineFor, routineProgress, setsNeeded, setsOn, stepsOf, undoLast, weekIndex, WEEK_DAYS, WEEK_SHORT, type Step } from './lib/rutina'
+import { recorrer, recorridoDe, semanaDe, sinRecorrer } from './lib/recorrer'
+import { puedeRecorrer, recorridoEmpezado, applyBump, avanceRutina, bloqueEmpezado, bloquesDe, bumps, conKg, kgDe, ponerKg, CATALOG, clockOf, conCorta, conHoyNo, conHoyNoVarios, cortaDe, doneCount, hoyNoDe, label, lockActive, logSet, minutosRutina, newItem, nextStep, planOf, quietBump, roundsOf, routineFor, routineProgress, setsNeeded, setsOn, stepsOf, undoLast, weekIndex, WEEK_DAYS, WEEK_SHORT, type Step } from './lib/rutina'
 import { XP } from './lib/xp'
 import { chime, useNow, useWakeLock } from './ui'
 import { haptic } from './lib/haptic'
@@ -352,7 +353,17 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
   const setRun = (v: { start: string | null } | null) => { try { if (v) localStorage.setItem(RUN_KEY, today); else localStorage.removeItem(RUN_KEY) } catch { /* solo recuerda la rutina abierta */ } setRunState(v) }
   const plan = planOf(data)
   const isToday = view === todayIdx
-  const rtBase = plan.week[view]
+  const semana = semanaDe(data, today, plan.week)
+  const rtBase = semana[view].rt
+  const origen = semana[view].origen
+  const movida = recorridoDe(data, today)
+  const propuesta = isToday ? puedeRecorrer(data, today) : null
+  const recorreYa = () => {
+    if (!propuesta) return
+    haptic([12, 30, 12])
+    commit(d => recorrer(d, today, propuesta.desde, propuesta.hasta))
+    onMessage('Listo: tu semana se recorrió un día. La próxima vuelve a ser normal.', () => commit(d => sinRecorrer(d, today)))
+  }
   const rt = isToday && rtBase && rtBase.items.length ? routineFor(data, today) : rtBase
   const fueraHoy = isToday ? hoyNoDe(data, today) : []
   const bloquesFuera = bloquesDe(rtBase).filter(b => b.nombres.every(n => fueraHoy.includes(n)))
@@ -422,7 +433,7 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
   return <section className="d-page dos-col">
     {modeBar}
     {subBar}
-    <div className="d-days" role="tablist" aria-label="Días">{WEEK_SHORT.map((d, i) => <button key={i} type="button" role="tab" aria-selected={view === i} className={`${view === i ? 'on' : ''} ${i === todayIdx ? 'today' : ''} ${plan.week[i] ? '' : 'rest'}`} onClick={() => { setView(i); setEditing(false) }}>{d}</button>)}</div>
+    <div className="d-days" role="tablist" aria-label="Días">{WEEK_SHORT.map((d, i) => <button key={i} type="button" role="tab" aria-selected={view === i} className={`${view === i ? 'on' : ''} ${i === todayIdx ? 'today' : ''} ${semana[i].rt ? '' : 'rest'}`} onClick={() => { setView(i); setEditing(false) }}>{d}</button>)}</div>
 
     <div className={`d-hero ${locked && isToday ? 'red' : 'green'}`}>
       <div className="d-hero-text">
@@ -432,6 +443,17 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
       </div>
       <DuoIcon name={locked && isToday ? 'candado' : 'pesa'} size={64} />
     </div>
+
+    {movida && !editing && <div className="d-hoyno d-recorrida">
+      <p><span><b>Semana recorrida un día.</b> {view > movida.desde && view <= movida.hasta ? `Esta es la del ${WEEK_DAYS[origen].toLowerCase()}.` : view === movida.desde ? `Se pasó al ${WEEK_DAYS[view + 1].toLowerCase()}.` : 'La próxima vuelve a ser normal.'}</span>
+        {!recorridoEmpezado(data, today) && <button type="button" className="d-link" onClick={() => { haptic(8); commit(d => sinRecorrer(d, today)); onMessage('Tu semana volvió a la normalidad.') }}>Regresar</button>}</p>
+    </div>}
+    {propuesta && !editing && (propuesta.ayer ? <div className="d-card d-recorrer">
+      <div className="d-card-head"><h2>Ayer te faltó entrenar</h2><DuoIcon name="reloj" size={34} /></div>
+      <p className="d-hint left">Hazlo hoy y lo demás se recorre un día. Solo cambia esta semana.</p>
+      <ul>{plan.week.slice(propuesta.desde, propuesta.hasta).map((x, k) => { const i = propuesta.desde + 1 + k; return <li key={i}><b>{i === todayIdx ? 'Hoy' : WEEK_DAYS[i]}</b><span>{x?.title}</span></li> })}</ul>
+      <button type="button" className="d-btn blue wide" onClick={recorreYa}>Recorrer un día</button>
+    </div> : <button type="button" className="d-link d-recorrer-hoy" onClick={recorreYa}>Hoy no puedo, recorrer un día</button>)}
 
     {isToday && !editing && <div className="d-deporte-hoy">
       <RelojPendientes data={data} commit={commit} onMessage={onMessage} />
@@ -450,7 +472,7 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
       <button type="button" className="d-btn white wide" onClick={() => { haptic(8); setDeporte(true) }}><DuoIcon name="trofeo" size={24} />{fijoHoy ? `${fijoHoy.name}: ya lo hice` : 'Hice otro deporte'}</button>
     </div>}
 
-    {editing ? <Editor plan={plan} day={view} onCancel={() => setEditing(false)} onSave={p => { savePlan(p); setEditing(false); onMessage(`Rutina del ${WEEK_DAYS[view].toLowerCase()} guardada.`) }} /> : <>
+    {editing ? <Editor plan={plan} day={origen} onCancel={() => setEditing(false)} onSave={p => { savePlan(p); setEditing(false); onMessage(`Rutina del ${WEEK_DAYS[origen].toLowerCase()} guardada.`) }} /> : <>
       {isToday && rt && prog && progSesion && <div className="d-card d-now">
         {cortaLista ? <div className="d-now-top"><b>Sesión de {avance!.corta} min completa</b><DuoIcon name="check" size={26} /></div>
           : <div className="d-now-top"><b>{progSesion.done} de {progSesion.total} series{tiempo ? ` · sesión de ${tiempo} min` : ''}</b><span>+{XP.routine} XP al terminar</span></div>}

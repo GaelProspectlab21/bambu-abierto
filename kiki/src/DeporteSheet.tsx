@@ -4,7 +4,7 @@ import { DuoIcon } from './DuoIcons'
 import { haptic } from './lib/haptic'
 import { ajusteDe, buscarDeportes, decision, deporteActivity, deportePorId, DURACIONES, INTENSIDADES, type Deporte } from './lib/deportes'
 import { dateKey, type AppData } from './lib/model'
-import { planOf, weekIndex } from './lib/rutina'
+import { rutinaDel } from './lib/rutina'
 
 type Commit = (update: (d: AppData) => AppData) => void
 
@@ -17,7 +17,7 @@ export function DeporteSheet({ data, commit, onClose, onMessage, inicial }: { da
   const [int, setInt] = useState(2)
   const nombre = dep?.name ?? otro?.trim() ?? ''
   const listo = !!dep || !!otro?.trim()
-  const base = planOf(data).week[weekIndex(today)]
+  const base = rutinaDel(data, today)
   const tocaba = !!base && base.items.length > 0
   const prueba = listo ? { ...data, activities: [...data.activities, deporteActivity(today, dep, nombre, min, int, true)] } : data
   const aj = listo ? ajusteDe(prueba, today) : null

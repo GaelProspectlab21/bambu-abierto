@@ -3856,3 +3856,39 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
   for (const f of ['feliz', 'animo', 'orgulloso', 'sueno']) assert.ok(fs.existsSync(publico('widget', `brote-${f}.png`)))
   ok('Brote de ChatGPT tal cual en capas (como Duolingo): brote, bandita y brazos se mueven aparte, parpadea, respira, 35% más grande y quieto con menos movimiento')
 }
+{
+  const R = moduleOf('rutina'), M = moduleOf('recorrer'), X = moduleOf('xp'), W = moduleOf('widget')
+  const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'Kiki', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, train: R.seedWeek() } })
+  const jue = '2026-12-24', vie = '2026-12-25', sab = '2026-12-26', dom = '2026-12-27', lun = '2026-12-28'
+  const titulo = (d, day) => R.routineFor(d, day)?.title ?? null
+  assert.deepEqual(R.puedeRecorrer(base, vie), { desde: 3, hasta: 6, ayer: true }, 'el viernes ofrece lo del jueves')
+  const con = normalizeData(JSON.parse(JSON.stringify(M.recorrer(base, vie, 3, 6))))
+  assert.equal(con.activities.length, 1, 'el registro sobrevive a guardarse')
+  assert.deepEqual([jue, vie, sab, dom].map(d => titulo(con, d)), ['Descanso activo', 'Hombros, pecho y tríceps', 'Piernas y abdomen', 'Espalda, bíceps y antebrazo'])
+  assert.deepEqual(R.routineFor(con, vie).items.map(i => i.id), R.routineFor(base, jue).items.map(i => i.id), 'son los mismos ejercicios del jueves')
+  for (const d of ['2026-12-21', '2026-12-22', '2026-12-23', lun, '2026-12-31', '2027-01-03', '2026-12-17']) assert.deepEqual(R.routineFor(con, d), R.routineFor(base, d), `${d} no cambia`)
+  assert.deepEqual(con.settings.train, base.settings.train, 'la rutina guardada no cambia')
+  assert.equal(R.puedeRecorrer(con, vie), null, 'una vez por semana')
+  assert.equal(M.recorrer(con, sab, 5, 6), con)
+  assert.equal(X.totalXp(con, vie), X.totalXp(base, vie), 'recorrer no regala XP')
+  const hecha = R.logSet(con, vie, R.routineFor(con, vie).items[0], 20)
+  assert.equal(R.recorridoEmpezado(con, vie), false)
+  assert.equal(R.recorridoEmpezado(hecha, vie), true, 'empezada ya no se regresa')
+  assert.equal(R.recorridoEmpezado(hecha, sab), true)
+  assert.deepEqual(M.sinRecorrer(con, sab).activities, [])
+  assert.equal(titulo(M.sinRecorrer(con, sab), vie), 'Piernas y abdomen')
+  const jueHecho = R.logSet(base, jue, R.routineFor(base, jue).items[0], 20)
+  assert.deepEqual(R.puedeRecorrer(jueHecho, vie), { desde: 4, hasta: 6, ayer: false }, 'si ayer entrenó, solo puede pasar lo de hoy')
+  assert.equal(R.puedeRecorrer(R.logSet(base, vie, R.routineFor(base, vie).items[0], 20), vie), null, 'si ya empezó hoy no se ofrece')
+  const hoyNo = M.recorrer(jueHecho, vie, 4, 6)
+  assert.deepEqual([jue, vie, sab, dom].map(d => titulo(hoyNo, d)), ['Hombros, pecho y tríceps', 'Descanso activo', 'Piernas y abdomen', 'Espalda, bíceps y antebrazo'])
+  assert.deepEqual(R.puedeRecorrer(base, dom), { desde: 5, hasta: 6, ayer: true })
+  assert.notEqual(R.puedeRecorrer(base, lun)?.ayer, true, 'el lunes no trae nada de la semana pasada')
+  const libre = [...base.settings.train.week]; libre[4] = null
+  assert.equal(M.libreDesde(libre, 3), 4, 'usa el primer descanso que haya')
+  assert.equal(M.libreDesde(libre.map(x => x ?? libre[0]).map(x => ({ ...x, title: 'Fuerza' })), 3), null, 'sin descanso no se ofrece')
+  const roto = { ...base, activities: [{ id: 'semana:2026-12-21:x', day: vie, kind: 'other', note: 'Rutina recorrida: 6 a 3' }] }
+  assert.equal(titulo(roto, vie), 'Piernas y abdomen', 'un registro roto no mueve nada')
+  assert.ok(JSON.stringify(W.relojWidget(con, vie)).includes('Hombros, pecho'), 'el reloj recibe la recorrida')
+  ok('recorrer un día: lo de ayer pasa a hoy, el descanso se usa, solo esa semana, sin XP de regalo y se puede regresar')
+}

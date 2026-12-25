@@ -1,5 +1,6 @@
 import { ajustar, ajusteDe } from './deportes'
 import { cargaDe, kgTexto } from './pesas'
+import { libreDesde, masDias, origenDe, recorridoDe } from './recorrer'
 import { makeId, type AppData, type Routine, type RoutineItem, type RoutineKind, type TrainPlan, type TrainingSet } from './model'
 
 export const WEEK_DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
@@ -74,8 +75,34 @@ export function weekIndex(day: string): number {
 export function planOf(data: AppData): TrainPlan {
   return data.settings.train ?? seedWeek()
 }
+export function rutinaDel(data: AppData, day: string): Routine | null {
+  return planOf(data).week[origenDe(data, day, weekIndex(day))]
+}
+export type Propuesta = { desde: number; hasta: number; ayer: boolean }
+export function puedeRecorrer(data: AppData, today: string): Propuesta | null {
+  if (recorridoDe(data, today)) return null
+  const week = planOf(data).week, hoy = weekIndex(today)
+  const sinHacer = (i: number, day: string) => !week[i] || routineProgress(data, day, week[i]).done === 0
+  if (!sinHacer(hoy, today)) return null
+  if (hoy > 0) {
+    const hasta = libreDesde(week, hoy - 1), ayer = masDias(today, -1)
+    if (hasta !== null && routineFor(data, ayer) && sinHacer(hoy - 1, ayer)) return { desde: hoy - 1, hasta, ayer: true }
+  }
+  const hasta = libreDesde(week, hoy)
+  return hasta === null || !routineFor(data, today) ? null : { desde: hoy, hasta, ayer: false }
+}
+export function recorridoEmpezado(data: AppData, today: string): boolean {
+  const r = recorridoDe(data, today)
+  if (!r) return false
+  for (let i = r.desde + 1; i <= weekIndex(today); i++) {
+    const day = masDias(r.lunes, i)
+    const rt = rutinaDel(data, day)
+    if (rt && routineProgress(data, day, rt).done > 0) return true
+  }
+  return false
+}
 export function routineFor(data: AppData, day: string): Routine | null {
-  const rt = planOf(data).week[weekIndex(day)]
+  const rt = rutinaDel(data, day)
   if (!rt || !rt.items.length) return null
   const fuera = hoyNoDe(data, day)
   const base = fuera.length ? { ...rt, items: rt.items.filter(i => !fuera.includes(i.name)) } : rt
