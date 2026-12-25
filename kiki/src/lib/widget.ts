@@ -1,7 +1,8 @@
 import { modulesOf, type AppData } from './model'
 import { gardenStats, shiftDay } from './jardin'
 import { DAILY_GOAL, levelOf, totalXp, xpOn } from './xp'
-import { avanceRutina, cortaDe, doneCount, planOf, roundsOf, routineFor } from './rutina'
+import { recorrer } from './recorrer'
+import { avanceRutina, cortaDe, doneCount, planOf, puedeRecorrer, roundsOf, routineFor } from './rutina'
 import { recortable, recortar } from './armar'
 import type { Routine } from './model'
 import { saldo } from './minutos'
@@ -209,6 +210,13 @@ export function amigosReloj(filas: AmigoReloj[]): AmigoReloj[] {
   if (lugar < 8) return filas.slice(0, 8)
   return [...filas.slice(0, 6), filas[lugar - 1], filas[lugar]]
 }
+function recorrerReloj(data: AppData, today: string): string[] {
+  const p = modulesOf(data.settings).training ? puedeRecorrer(data, today) : null
+  if (!p) return []
+  const nueva = routineFor(recorrer(data, today, p.desde, p.hasta), today)
+  const filas = filasRt(data, today, nueva).replace(/~/g, ' ')
+  return [`@r~${p.desde}~${p.hasta}~${p.ayer ? 1 : 0}`, ...(filas ? filas.split('\n').map(f => `@s~${f.replace(/\|/g, '~')}`) : [])]
+}
 const PESO_RELOJ = 7400
 const peso = (x: unknown) => new TextEncoder().encode(JSON.stringify(x)).length
 export function relojWidget(data: AppData, today: string, amigos: AmigoReloj[] = []): { rt: string; hab: string; cu: string; r15: string; r30: string } {
@@ -221,5 +229,6 @@ export function relojWidget(data: AppData, today: string, amigos: AmigoReloj[] =
   const { resumen, libros } = lecturaReloj(data, today)
   const tabla = amigosReloj(amigos).map(a => `@f~${campo(a.apodo, 16)}~${a.puntos}~${a.hoy}~${a.yo ? 1 : 0}~${a.racha}`)
   const con = (extra: string[]) => ({ ...base, cu: [base.cu, ...extra].filter(Boolean).join('\n') })
-  return [[...resumen, ...libros, ...tabla], [...resumen, ...libros], resumen].map(con).find(x => peso(x) <= PESO_RELOJ) ?? base
+  const mover = recorrerReloj(data, today)
+  return [[...resumen, ...libros, ...tabla, ...mover], [...resumen, ...libros, ...mover], [...resumen, ...mover], resumen].map(con).find(x => peso(x) <= PESO_RELOJ) ?? base
 }

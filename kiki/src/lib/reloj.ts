@@ -1,7 +1,8 @@
 import type { Activity, AppData, Movimiento, Reading, TrainingSet } from './model'
 import type { RegReloj } from './nube'
 import { DEPORTE_PREFIX, deportePorId } from './deportes'
-import { conCorta, routineFor } from './rutina'
+import { esDescanso, recorrer } from './recorrer'
+import { conCorta, planOf, routineFor, weekIndex } from './rutina'
 import { recortable, recortar } from './armar'
 
 const DIA = /^\d{4}-\d{2}-\d{2}$/
@@ -56,7 +57,17 @@ export function confirmarReloj(data: AppData, id: string, r: Respuesta): AppData
   return { ...data, settings, activities }
 }
 
-export function aplicarReloj(data: AppData, regs: RegReloj[]): AppData {
+export const esRecorrer = (r: RegReloj) => r.tipo === 'deporte' && r.nota === 'recorrer'
+function recorrerDesdeReloj(data: AppData, r: RegReloj): AppData {
+  const m = /^([0-6])~([0-6])$/.exec(r.extra)
+  if (!m || !DIA.test(r.dia)) return data
+  const desde = Number(m[1]), hasta = Number(m[2]), hoy = weekIndex(r.dia), week = planOf(data).week
+  if ((desde !== hoy && desde !== hoy - 1) || esDescanso(week[desde]) || !esDescanso(week[hasta])) return data
+  return recorrer(data, r.dia, desde, hasta)
+}
+
+export function aplicarReloj(original: AppData, regs: RegReloj[]): AppData {
+  const data = regs.filter(esRecorrer).reduce(recorrerDesdeReloj, original)
   const sets = [...data.sets], movimientos = [...data.movimientos], habits = { ...data.habits }, activities = [...data.activities]
   const idsSets = new Set(sets.map(s => s.id)), idsMov = new Set(movimientos.map(m => m.id)), idsAct = new Set(activities.map(a => a.id))
   const modo = modoGarmin(data), pend = [...pendientesReloj(data)]
@@ -68,7 +79,7 @@ export function aplicarReloj(data: AppData, regs: RegReloj[]): AppData {
   let works = data.works
   let cambio = false
   for (const r of regs) {
-    if (!DIA.test(r.dia) || !r.id) continue
+    if (!DIA.test(r.dia) || !r.id || esRecorrer(r)) continue
     const id = `reloj-${r.id}`, at = momento(r)
     if (r.tipo === 'serie' && r.nota && !idsSets.has(id)) {
       const kind = r.extra === 'seconds' ? 'seconds' : r.extra === 'free' ? 'free' : 'reps'
