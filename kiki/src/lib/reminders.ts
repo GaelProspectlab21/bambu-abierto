@@ -84,7 +84,7 @@ export function reminderNote(kind: ReminderKind, data: AppData, now: number): No
     if (!rt || trainedOn(data, today)) return null
     const plan = planOf(data)
     if (kind === 'trainLate') return plan.lock ? { kind, key, url: '/?ir=entrenar', title: 'Tus redes ya están bloqueadas', body: 'Pasó tu hora límite. Toca el piso y haz tu rutina para liberarlas.' } : null
-    return { kind, key, url: '/?ir=entrenar', title: `Hoy toca ${rt.title}`, body: plan.lock ? `Toca el piso antes de las ${plan.deadline} o tus redes se bloquean.` : 'Toca la etiqueta del piso y arranca.' }
+    return { kind, key, url: '/?ir=entrenar', title: `Hoy toca ${rt.title}`, body: plan.lock ? `Empieza antes de las ${plan.deadline} o tus redes se bloquean.` : 'Abre Bambú y arranca.' }
   }
   if (kind === 'sleep') {
     return { kind, key, url: '/?ir=hoy', title: 'En 30 minutos, a la cama',

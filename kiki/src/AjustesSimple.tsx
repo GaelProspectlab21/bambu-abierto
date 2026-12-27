@@ -14,6 +14,7 @@ import { readScope } from './lib/storage'
 import { faltantes, fusionar, resumenLocal } from './lib/fusion'
 import { activeHabits, modulesOf, type AppData, type Modules } from './lib/model'
 import { habitosDeLista } from './lib/manana'
+import { anotarEtiqueta } from './lib/etiquetas'
 import { nfcUrl, type NfcAction } from './lib/nfc'
 import { planOf } from './lib/rutina'
 import { CandadoSetup } from './Candado'
@@ -88,7 +89,7 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
   function copy(action: NfcAction) {
     const url = nfcUrl(window.location.origin, action, key)
     if (!navigator.clipboard) { onMessage(url); return }
-    navigator.clipboard.writeText(url).then(() => onMessage('Enlace copiado. Grábalo en la etiqueta con NFC Tools como URL.')).catch(() => onMessage(url))
+    navigator.clipboard.writeText(url).then(() => { anotarEtiqueta(); onMessage('Enlace copiado. Grábalo en la etiqueta con NFC Tools como URL.') }).catch(() => onMessage(url))
   }
   function saveName() {
     const clean = name.trim().slice(0, 40)
@@ -130,7 +131,7 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
     ...(mods.food ? [{ id: 'comida', grupo: 'Tu día', icon: 'plato', titulo: 'Comida', valor: st.sinEdad || !st.age ? 'Sin edad' : `${st.age} años`, explica: 'Tu edad ayuda a calcular cuánto te conviene comer al día. Es opcional y solo se usa para eso.' }] as Seccion[] : []),
     ...(mods.money ? [{ id: 'finanzas', grupo: 'Tu día', icon: 'dinero', titulo: 'Finanzas', valor: st.finanzasClave ? 'Se abre con tu contraseña' : st.finanzasGoogle ? 'Se abre con Google' : 'Sin proteger', explica: 'Anota tus gastos, tus pagos fijos y tus metas. Puedes protegerla con contraseña o con Google para que nadie más la abra en tu teléfono.' }] as Seccion[] : []),
     ...(!competir ? [{ id: 'lista', grupo: 'Tu día', icon: 'estrella', titulo: 'Tu lista de cada día', valor: habitos.length ? `${habitos.slice(0, 2).join(', ')}${habitos.length > 2 ? ` y ${habitos.length - 2} más` : ''}` : 'Vacía', explica: 'Son los hábitos que palomeas en Hoy. Cada uno suma a tu racha y a tu jardín. Se agregan, cambian o quitan desde Hoy.' }] as Seccion[] : []),
-    { id: 'despertar', grupo: 'Tu día', icon: 'sol', titulo: 'Despertar', valor: `Meta a las ${st.reminders.wake}`, explica: 'Tu hora meta para levantarte. Si pegas una etiqueta en tu cama, Bambú compara tu hora real con esta.' },
+    { id: 'despertar', grupo: 'Tu día', icon: 'sol', titulo: 'Despertar', valor: `Meta a las ${st.reminders.wake}`, explica: 'Tu hora meta para levantarte. Con ella se calcula a qué hora te conviene dormir.' },
     { id: 'amigos', grupo: 'Tu día', icon: 'amigos', titulo: 'Amigos', valor: st.sinAmigos ? 'Para después' : 'Prendido', explica: 'Retos, la liga de la semana y ver cómo van tus amigos. Si por ahora no lo quieres, apágalo y se esconde la pestaña.' },
     { id: 'avisos', grupo: 'Extras', icon: 'rayo', titulo: 'Avisos', valor: st.avisos ? `A las ${st.avisos.hora}` : 'Apagados', explica: 'Recordatorios en tu teléfono: tu hora de entrenar, tu racha en riesgo y cuando un amigo te reta. Nada de noche.' },
     { id: 'widget', grupo: 'Extras', icon: 'cofre', titulo: 'Widget', valor: st.widget?.llave ? 'Conectado' : 'Sin conectar', explica: 'Ve tu día en la pantalla de inicio del teléfono y en tu reloj sin abrir Bambú.' },

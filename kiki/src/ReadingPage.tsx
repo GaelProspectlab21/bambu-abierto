@@ -1,3 +1,4 @@
+import { usaEtiquetas } from './lib/etiquetas'
 import { localStorage } from './lib/almacen'
 import { BibleReader, TravelCard } from './BibleReader'
 import { useMemo, useState } from 'react'
@@ -72,7 +73,7 @@ function Session({ data, commit, onMessage }: Props) {
     <Card tone="accent">
       <span className="eyebrow">ABRE TU LIBRO</span>
       <h2>Un rato para ti.</h2>
-      <p>Empieza aquí o acerca el teléfono a tu etiqueta. Al terminar, vuelve a acercarlo.</p>
+      <p>{usaEtiquetas(data, dateKey()) ? 'Empieza aquí o acerca el teléfono a tu etiqueta. Al terminar, vuelve a acercarlo.' : 'Empieza aquí y al terminar anota hasta dónde llegaste.'}</p>
       {suggestions[0] && <p className="note note-logro">Lo que sigue en tu ruta: <strong>{book(suggestions[0].book).name} {suggestions[0].chapter}</strong> ({etapaDe(suggestions[0].book)?.nombre})</p>}
       <button className="primary-button wide" onClick={() => commit(d => d.activeReading ? d : ({ ...d, activeReading: freshReading() }))}>Empezar lectura <span>↗</span></button>
       <button className="quiet-button" onClick={() => setManual(manual ? null : dateKey())}>Ya leí, registrar a mano</button>

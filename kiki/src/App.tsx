@@ -14,6 +14,7 @@ import { PanelDia, useAncho } from './RailCompu'
 import { StatsBar } from './DuoTop'
 import { DuoIcon, type DuoIconName } from './DuoIcons'
 import { activeHabits, dateKey, EMPTY_DATA, modulesOf, type AppData } from './lib/model'
+import { anotarEtiqueta } from './lib/etiquetas'
 import { bedAction, nfcServerAction, trainingAction } from './lib/nfcActions'
 import { PaseAbierto } from './PaseAbierto'
 import { clockOf } from './lib/rutina'
@@ -449,6 +450,7 @@ export default function App() {
   useEffect(() => {
     if (!nfc || !appReady) return
     const action = nfc
+    anotarEtiqueta()
     setNfc(null)
     clearNfcFromUrl()
     if (isRepeatScan(action)) return
