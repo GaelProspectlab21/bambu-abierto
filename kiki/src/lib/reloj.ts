@@ -2,6 +2,7 @@ import type { Activity, AppData, Movimiento, Reading, TrainingSet } from './mode
 import type { RegReloj } from './nube'
 import { DEPORTE_PREFIX, deportePorId } from './deportes'
 import { esDescanso, recorrer } from './recorrer'
+import { falladas, morningHabits } from './manana'
 import { conCorta, planOf, routineFor, weekIndex } from './rutina'
 import { recortable, recortar } from './armar'
 
@@ -74,6 +75,7 @@ export function aplicarReloj(original: AppData, regs: RegReloj[]): AppData {
   const vistos = new Set([...pend.map(a => a.id), ...(data.settings.relojNo ?? [])])
   let nuevasPend = false
   const habitos = new Set(data.settings.habits.map(h => h.id))
+  const deManana = new Set(morningHabits(data).map(h => h.id))
   const cuentas = data.cuentas.filter(c => !c.archivada)
   const reading = [...data.reading], idsLec = new Set(reading.map(x => x.id))
   let works = data.works
@@ -88,6 +90,7 @@ export function aplicarReloj(original: AppData, regs: RegReloj[]): AppData {
       sets.push(row); idsSets.add(id); cambio = true
     } else if (r.tipo === 'habito' && habitos.has(r.nota)) {
       const dia = habits[r.dia] ?? []
+      if (deManana.has(r.nota) && (r.cantidad === 0 || falladas(data, r.dia).includes(r.nota))) continue
       if (r.cantidad > 0 && !dia.includes(r.nota)) { habits[r.dia] = [...dia, r.nota]; cambio = true }
       if (r.cantidad === 0 && dia.includes(r.nota)) { habits[r.dia] = dia.filter(x => x !== r.nota); cambio = true }
     } else if (r.tipo === 'deporte' && r.nota === 'lectura') {

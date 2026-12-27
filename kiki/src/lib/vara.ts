@@ -9,7 +9,8 @@
  * 3. Tres preguntas de conducta (sí o no) miden lo que los registros no ven.
  * 4. Tu sensación se anota aparte y se compara con los hechos. Gana el hecho.
  */
-import { activeHabits, modulesOf, type AppData, type Checkin } from './model'
+import { modulesOf, type AppData, type Checkin } from './model'
+import { habitosDeLista } from './manana'
 import { plural } from './text'
 
 export type PromiseKind = 'reading' | 'training' | 'focus' | 'task' | 'habit' | 'free'
@@ -40,7 +41,7 @@ export function suggestPromises(data: AppData, capacity: number): DayPromise[] {
   if (m.training) { const t = minutesFor(capacity, 4, 8, 12); out.push({ id: 'training', kind: 'training', label: `Entrenar: ${plural(t, 'serie', 'series')}`, target: t }) }
   if (m.focus) { const t = minutesFor(capacity, 25, 45, 90); out.push({ id: 'focus', kind: 'focus', label: `Enfocarme ${t} min`, target: t }) }
   if (m.focus && tasks[1]) out.push({ id: `task:${tasks[1].id}`, kind: 'task', label: `Terminar: ${tasks[1].text}`, ref: tasks[1].id })
-  activeHabits(data.settings).filter(h => !h.auto).slice(0, 3)
+  habitosDeLista(data).filter(h => !h.auto).slice(0, 3)
     .forEach(h => out.push({ id: `habit:${h.id}`, kind: 'habit', label: h.label, ref: h.id }))
   return out
 }

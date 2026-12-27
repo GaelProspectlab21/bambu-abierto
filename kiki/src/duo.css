@@ -628,6 +628,7 @@ select.d-input { appearance: none; cursor: pointer; }
 .d-quiz-sum li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 2px solid var(--d-line); border-radius: 14px; font-size: 17px; font-weight: 800; color: var(--d-dim); }
 .d-quiz-sum li span { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--d-red-light); color: var(--d-red); font-weight: 900; }
 .d-quiz-sum li.ok { color: var(--d-ink); }
+.d-quiz-sum li.no { color: var(--d-red); }
 .d-quiz-sum li.ok span { background: var(--d-green); color: var(--d-white); }
 
 .d-card { box-shadow: none; }

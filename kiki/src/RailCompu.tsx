@@ -7,7 +7,7 @@ import { esCompetir } from './lib/modo'
 import type { Mood } from './lib/brote'
 import { DuoIcon } from './DuoIcons'
 import { BroteArt } from './Brote'
-import { dayNodes, type PathNode } from './HoyLista'
+import { cuenta, dayNodes, type PathNode } from './HoyLista'
 import type { Section } from './secciones'
 
 const LETRA = ['D', 'L', 'M', 'X', 'J', 'V', 'S']
@@ -38,7 +38,8 @@ export function ResumenDia({ data, go, lista = true }: { data: AppData; go: (s: 
   const nodos = useMemo(() => dayNodes(data, hoy, hoy), [data, hoy])
   const dia = dayScore(data, hoy)
   const xpHoy = xpOn(data, hoy)
-  const hechos = nodos.filter(n => n.state === 'done').length
+  const valen = nodos.filter(cuenta)
+  const hechos = valen.filter(n => n.state === 'done').length
   const semana = Array.from({ length: 7 }, (_, i) => shiftDay(hoy, i - 6))
   const pct = Math.min(100, Math.round(dia.pct * 100))
   const meta = Math.round(GOOD * 100)
@@ -53,7 +54,7 @@ export function ResumenDia({ data, go, lista = true }: { data: AppData; go: (s: 
       <div className="d-bar gold"><span style={{ width: `${Math.min(100, xpHoy / DAILY_GOAL * 100)}%` }} /></div>
     </section>
     {lista && nodos.length > 0 && <section className="d-card d-resumen-card">
-      <div className="d-resumen-head"><h2>Lo de hoy</h2><span>{hechos} de {nodos.length}</span></div>
+      <div className="d-resumen-head"><h2>Lo de hoy</h2><span>{hechos} de {valen.length}</span></div>
       <ul className="d-resumen-lista">{nodos.map(n => <li key={n.kind}><button type="button" className={n.state} onClick={() => go(DESTINO[n.kind])}><DuoIcon name={n.state === 'done' ? 'check' : n.icon} size={28} /><span><b>{n.label}</b>{n.sub && <small>{n.sub}</small>}</span></button></li>)}</ul>
     </section>}
     {!esCompetir(data.settings) && <section className="d-card d-resumen-card">

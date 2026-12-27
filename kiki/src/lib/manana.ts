@@ -1,4 +1,4 @@
-import type { AppData, HabitDef } from './model'
+import { activeHabits, type Activity, type AppData, type HabitDef } from './model'
 
 export const BED_MORNING: HabitDef = { id: 'cama', label: 'Tender la cama', mark: 'T', when: 'manana' }
 export const PHONE_MORNING: HabitDef = { id: 'tel-hora', label: 'Una hora sin teléfono al despertar', mark: 'U', when: 'manana' }
@@ -23,6 +23,36 @@ export function setupMorning(data: AppData): AppData {
 
 export function morningHabits(data: AppData): HabitDef[] {
   return data.settings.habits.filter(h => !h.archived && h.when === 'manana').sort((a, b) => rank(a) - rank(b))
+}
+
+export const DESDE_APARTE = '2026-12-28'
+const FALLADA = /^manana:(\d{4}-\d{2}-\d{2}):(.+)$/
+
+export function habitosDe(data: AppData, day: string): HabitDef[] {
+  return activeHabits(data.settings).filter(h => h.when !== 'manana' || day < DESDE_APARTE)
+}
+export function habitosDeLista(data: AppData): HabitDef[] {
+  return activeHabits(data.settings).filter(h => h.when !== 'manana')
+}
+export function falladas(data: AppData, day: string): string[] {
+  return data.activities.flatMap(a => { const m = a.day === day ? FALLADA.exec(a.id) : null; return m && m[1] === day ? [m[2]] : [] })
+}
+export function lograda(data: AppData, day: string, id: string): boolean {
+  return (data.habits[day] ?? []).includes(id)
+}
+export function contestada(data: AppData, day: string, id: string): boolean {
+  return lograda(data, day, id) || falladas(data, day).includes(id)
+}
+export function contestar(data: AppData, day: string, h: HabitDef, si: boolean): AppData {
+  if (contestada(data, day, h.id)) return data
+  if (si) return { ...data, habits: { ...data.habits, [day]: [...(data.habits[day] ?? []), h.id] } }
+  const fila: Activity = { id: `manana:${day}:${h.id}`, day, kind: 'other', note: `No lo logré: ${h.label}` }
+  return { ...data, activities: [...data.activities, fila] }
+}
+export function morningDone(data: AppData, day: string): { logradas: number; contestadas: number; total: number } {
+  const list = morningHabits(data), no = new Set(falladas(data, day))
+  const logradas = list.filter(h => lograda(data, day, h.id)).length
+  return { logradas, contestadas: list.filter(h => lograda(data, day, h.id) || no.has(h.id)).length, total: list.length }
 }
 
 export function morningQuestion(h: HabitDef): string {

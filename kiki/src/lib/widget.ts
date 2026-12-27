@@ -7,6 +7,7 @@ import { recortable, recortar } from './armar'
 import type { Routine } from './model'
 import { saldo } from './minutos'
 import type { EstadoAvisos, EstadoWidget } from './nube'
+import { habitosDeLista } from './manana'
 import { esCompetir } from './modo'
 import { books, readingStats } from './lectura'
 
@@ -234,7 +235,7 @@ export function relojWidget(data: AppData, today: string, amigos: AmigoReloj[] =
   const rt = routineFor(data, today)
   const corta = (m: 15 | 30) => !rt || !recortable(rt) ? null : (data.settings.cortas?.[today]?.m === m ? cortaDe(data, today, rt) : null) ?? recortar(rt, m)
   const hechos = new Set(data.habits[today] ?? [])
-  const hab = data.settings.habits.filter(h => !h.archived && !h.auto).slice(0, 12).map(h => `${limpio(h.id, 30)}|${limpio(h.label, 30)}|${hechos.has(h.id) ? 1 : 0}`)
+  const hab = habitosDeLista(data).filter(h => !h.auto).slice(0, 12).map(h => `${limpio(h.id, 30)}|${limpio(h.label, 30)}|${hechos.has(h.id) ? 1 : 0}`)
   const cu = modulesOf(data.settings).money ? data.cuentas.filter(c => !c.archivada).sort((a, b) => a.orden - b.orden).slice(0, 6).map(c => `${limpio(c.id, 40)}|${limpio(c.nombre, 24)}`) : []
   const base = { rt: filasRt(data, today, rt), hab: hab.join('\n').slice(0, 900), cu: cu.join('\n').slice(0, 500), r15: filasRt(data, today, corta(15)), r30: filasRt(data, today, corta(30)) }
   const { resumen, libros } = lecturaReloj(data, today)

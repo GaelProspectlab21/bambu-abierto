@@ -5,7 +5,8 @@
  * También vive aquí el "rescate" (Pierre Dalati: atrapa el momento antes de scrollear) y la regla
  * de "nunca falles dos veces" (Hábitos atómicos, cap. 16).
  */
-import { activeHabits, dateKey, makeId, type Activity, type AppData } from './model'
+import { dateKey, makeId, type Activity, type AppData } from './model'
+import { habitosDe } from './manana'
 import { realReading, shiftDay } from './progress'
 import { counts } from './focusStats'
 import { keptToday } from './vara'
@@ -31,7 +32,7 @@ export function votesOn(data: AppData, day = dateKey()): Votes {
   // El entreno es un voto por día, no por serie: si no, 20 series pesarían más que todo lo demás.
   const moved = data.sets.some(s => s.day === day) || data.activities.some(a => a.day === day && ['football', 'walk', 'rest'].includes(a.kind))
   by.entreno = moved ? 1 : 0
-  const valid = new Set(activeHabits(data.settings).map(h => h.id))
+  const valid = new Set(habitosDe(data, day).map(h => h.id))
   by.habito = (data.habits[day] ?? []).filter(id => valid.has(id)).length
   by.tarea = data.tasks.filter(t => t.status === 'done' && t.completedOn === day).length
   const row = data.checkins.find(c => c.day === day)

@@ -18,7 +18,7 @@ export function BossSheet({ wb, onClose }: { wb: WeekBoss & { history: BossWeek[
     ['libro', 'Leer · le quitas el escudo', `−${HIT.read}`],
     ['check', 'Rutina completa', `−${HIT.routine}`],
     ['cofre', 'Mazmorra superada', `−${HIT.dungeon}`],
-    ['sol', 'Buenos días completo · golpe crítico', `×${HIT.crit}`],
+    ['sol', 'Tus hábitos del día completos · golpe crítico', `×${HIT.crit}`],
   ]
   return <Sheet title="Jefe de la semana" tall onClose={onClose}>
     <div className="d-goal-top"><b>{wb.monster.name}</b><span>{wb.defeatedDay ? `Vencido ${['hoy', 'ayer'].includes(fmtDay(wb.defeatedDay)) ? fmtDay(wb.defeatedDay) : `el ${fmtDay(wb.defeatedDay)}`}` : `${wb.monster.hp - wb.dealt} de ${wb.monster.hp} de vida`}</span></div>

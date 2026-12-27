@@ -1111,6 +1111,40 @@ ok('comida: totales, nube, modo crecimiento sin calorías, fase por cintura, gas
 }
 
 {
+  const M = moduleOf('manana'), J = moduleOf('jardin'), X = moduleOf('xp'), Rel = moduleOf('reloj'), N = moduleOf('nfcActions'), W = moduleOf('widget'), F = moduleOf('jefe')
+  const dia = M.DESDE_APARTE, antes = '2026-12-26'
+  const off = { reading: false, bible: false, training: false, focus: false, food: false }
+  const base = normalizeData(M.setupMorning(normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, modules: off, walkDaily: false, habits: [{ id: 'dormir', label: 'Dormir a mi hora', mark: 'D' }, { id: 'agua', label: 'Tomar agua', mark: 'A' }] } })))
+  const [dormir, cama, tel] = M.morningHabits(base)
+  const no = normalizeData(M.contestar(base, dia, dormir, false))
+  assert.equal(M.contestada(no, dia, 'dormir'), true, 'el No queda guardado como respuesta')
+  assert.equal(M.lograda(no, dia, 'dormir'), false)
+  assert.equal(M.contestar(no, dia, dormir, true), no, 'después de No ya no se cambia')
+  assert.equal(M.contestada(no, '2026-12-29', 'dormir'), false, 'al otro día pregunta otra vez')
+  const si = M.contestar(no, dia, cama, true)
+  assert.equal(M.contestar(si, dia, cama, false), si, 'después de Sí ya no se cambia')
+  const todo = normalizeData(M.contestar(si, dia, tel, true))
+  assert.deepEqual(M.morningDone(todo, dia), { logradas: 2, contestadas: 3, total: 3 })
+  assert.deepEqual(J.dayScore(todo, dia), J.dayScore(base, dia), 'las de la mañana no mueven el día')
+  assert.equal(J.dayScore(todo, dia).total, 1); assert.equal(X.xpOn(todo, dia), 0)
+  const agua = { ...todo, habits: { ...todo.habits, [dia]: [...todo.habits[dia], 'agua'] } }
+  assert.equal(J.dayScore(agua, dia).pct, 1); assert.equal(X.xpOn(agua, dia), X.XP.habit + X.XP.goodDay)
+  assert.equal(F.dayHit(todo, dia).crit, false); assert.equal(F.dayHit(agua, dia).crit, true)
+  const viejo = { ...base, habits: { [antes]: ['dormir', 'cama', 'tel-hora'] } }
+  assert.equal(J.dayScore(viejo, antes).total, 4, 'los días de antes se quedan como estaban')
+  assert.equal(X.xpOn(viejo, antes), 3 * X.XP.habit); assert.equal(F.dayHit(viejo, antes).crit, true)
+  const reg = (nota, cantidad) => [{ id: '1798500000001', tipo: 'habito', dia, hora: '08:00', nota, cantidad, extra: '' }]
+  assert.equal(Rel.aplicarReloj(todo, reg('dormir', 1)), todo, 'el reloj no cambia un No')
+  assert.equal(Rel.aplicarReloj(todo, reg('cama', 0)), todo, 'el reloj no cambia un Sí')
+  assert.ok(Rel.aplicarReloj(todo, reg('agua', 1)).habits[dia].includes('agua'))
+  assert.equal(W.relojWidget(todo, dia).hab, 'agua|Tomar agua|0', 'al reloj solo van los de la lista')
+  const noCama = M.contestar(base, dia, cama, false), et = N.bedAction(noCama, dia, '07:10')
+  assert.equal(M.lograda(et.next, dia, 'cama'), false); assert.equal(J.wakeOn(et.next, dia), '07:10', 'la etiqueta sí guarda la hora')
+  assert.equal(N.nfcServerAction(no, { tag: 'habit', habit: 'dormir' }, 1, dia).next, no)
+  ok('kiki: las preguntas de la mañana se contestan una vez, el No se guarda y no cuentan como hábitos')
+}
+
+{
   const J = moduleOf('jardin'), Li = moduleOf('libre'), X = moduleOf('xp')
   const off = { reading: false, bible: false, training: false, focus: true, food: false }
   const base = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, modules: off, habits: [{ id: 'agua', label: 'Tomar agua', mark: 'A' }] } })

@@ -1,7 +1,8 @@
-import { activeHabits, dateKey, type AppData, type HabitDef } from './model'
+import { dateKey, type AppData, type HabitDef } from './model'
 import { realReading } from './progress'
 import { avanceRutina, routineFor } from './rutina'
 import { walkDone } from './cardio'
+import { habitosDe } from './manana'
 
 export const GOOD = 0.8
 export const WAKE_PREFIX = 'Despertar:'
@@ -26,7 +27,7 @@ export function tasksFor(data: AppData, day: string) {
 
 export type DayScore = { day: string; done: number; total: number; pct: number; trained: number | null }
 export function dayScore(data: AppData, day: string): DayScore {
-  const habits = activeHabits(data.settings)
+  const habits = habitosDe(data, day)
   let done = habits.filter(h => habitOn(data, h, day)).length
   let total = habits.length
   const rt = data.settings.modules?.training === false ? null : routineFor(data, day)
