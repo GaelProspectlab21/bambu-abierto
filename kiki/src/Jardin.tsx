@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { activeHabits, dateKey, type AppData } from './lib/model'
+import { dateKey, type AppData, type HabitDef } from './lib/model'
+import { habitosDeLista, morningHabits } from './lib/manana'
 import { dayScore, gardenStats, habitFrequency, shiftDay, stage, wakeOn } from './lib/jardin'
 import { levelOf, totalXp, xpOn, DAILY_GOAL } from './lib/xp'
 import { fmtDay } from './ui'
@@ -154,6 +155,17 @@ function Progress({ data, today }: { data: AppData; today: string }) {
   </div>
 }
 
+const pct = (n: number) => `${Math.round(n * 100)}%`
+function Frecuencias({ data, today, habits, nota = 'Últimos 28 días' }: { data: AppData; today: string; habits: HabitDef[]; nota?: string }) {
+  return <div className="d-card freq">{habits.map(h => {
+    const f = habitFrequency(data, h, today)
+    return <div className="freq-row" key={h.id}>
+      <div className="freq-top"><b>{h.label}</b><span>{pct(f.pct)}</span></div>
+      <div className="freq-dots">{f.marks.map((m, i) => <i key={i} className={m ? 'on' : ''} />)}</div>
+    </div>
+  })}<p className="d-hint left">{nota}</p></div>
+}
+
 export function JardinPage({ data }: { data: AppData }) {
   const today = dateKey()
   const [picked, setPicked] = useState(today)
@@ -162,8 +174,7 @@ export function JardinPage({ data }: { data: AppData }) {
   const lv = levelOf(xp)
   const sel = dayScore(data, picked)
   const wake = wakeOn(data, picked)
-  const habits = activeHabits(data.settings)
-  const pct = (n: number) => `${Math.round(n * 100)}%`
+  const habits = habitosDeLista(data), mananas = morningHabits(data)
   return <section className="d-page d-garden-page dos-col">
     <h1 className="d-title">Tu jardín</h1>
 
@@ -193,13 +204,11 @@ export function JardinPage({ data }: { data: AppData }) {
 
     {habits.length > 0 && <>
       <h2 className="d-section">Tus objetivos</h2>
-      <div className="d-card freq">{habits.map(h => {
-        const f = habitFrequency(data, h, today)
-        return <div className="freq-row" key={h.id}>
-          <div className="freq-top"><b>{h.label}</b><span>{pct(f.pct)}</span></div>
-          <div className="freq-dots">{f.marks.map((m, i) => <i key={i} className={m ? 'on' : ''} />)}</div>
-        </div>
-      })}<p className="d-hint left">Últimos 28 días</p></div>
+      <Frecuencias data={data} today={today} habits={habits} />
+    </>}
+    {mananas.length > 0 && <>
+      <h2 className="d-section">Tus mañanas</h2>
+      <Frecuencias data={data} today={today} habits={mananas} nota="Últimos 28 días. No cuentan para tu racha ni tu XP." />
     </>}
 
     <Progress data={data} today={today} />

@@ -18,6 +18,7 @@ import { verdict } from './measure'
 import { pauseActivity, pauseApp, pauseStats } from './pause'
 import { clockOf, lockActive, routineFor } from './rutina'
 import { WAKE_PREFIX } from './jardin'
+import { falladas } from './manana'
 
 export type NfcResult = { next: AppData; title: string; text: string; open?: boolean; locked?: boolean }
 export const BED_HABIT = { id: 'cama', label: 'Tender la cama', mark: 'T' }
@@ -31,17 +32,19 @@ export function bedAction(data: AppData, day: string, clock: string): NfcResult 
   const settings = existing ? data.settings : { ...data.settings, habits: [BED_HABIT, ...habits.filter(h => h.id !== BED_HABIT.id)] }
   const marked = (data.habits[day] ?? []).includes(habit.id)
   const woke = data.activities.some(a => a.day === day && a.kind === 'other' && a.note?.startsWith(WAKE_PREFIX))
+  const fallo = falladas(data, day).includes(habit.id)
+  if (fallo && woke) return { next: data, title: 'Ya contestaste hoy', text: 'Dijiste que no la tendiste. Mañana cuenta otra vez.' }
   if (marked && woke) return { next: data, title: 'Tu cama ya estaba', text: 'Ya la habías tachado hoy.' }
   const next: AppData = {
     ...data, settings,
-    habits: marked ? data.habits : { ...data.habits, [day]: [...(data.habits[day] ?? []), habit.id] },
+    habits: marked || fallo ? data.habits : { ...data.habits, [day]: [...(data.habits[day] ?? []), habit.id] },
     activities: woke ? data.activities : [...data.activities, { id: `wake:${day}`, day, kind: 'other', note: `${WAKE_PREFIX} ${clock}` }],
   }
   const goal = data.settings.reminders.wake
   const diff = minutesOf(clock) - minutesOf(goal)
   const late = diff >= 60 ? `${Math.floor(diff / 60)} h${diff % 60 ? ` ${diff % 60} min` : ''}` : `${diff} min`
   const text = diff <= 0 ? `A tiempo. Tu meta era ${goal}.` : `${late} después de tu meta de ${goal}.`
-  return { next, title: `Cama tendida a las ${clock}`, text }
+  return { next, title: fallo ? `Despertaste a las ${clock}` : `Cama tendida a las ${clock}`, text }
 }
 
 export function trainingAction(data: AppData, now: number, day: string): NfcResult {
@@ -100,6 +103,7 @@ export function nfcServerAction(data: AppData, action: NfcAction, now: number, d
     const habit = activeHabits(data.settings).find(h => h.id === action.habit)
     if (!habit) return { next: data, title: 'Hábito no encontrado', text: 'Esa etiqueta apunta a un hábito que ya no existe. Grábala de nuevo desde Ajustes.' }
     if ((data.habits[day] ?? []).includes(habit.id)) return { next: data, title: `${habit.label}: ya estaba`, text: 'Ya lo habías marcado hoy.' }
+    if (falladas(data, day).includes(habit.id)) return { next: data, title: `${habit.label}: ya contestaste`, text: 'Hoy dijiste que no. Mañana cuenta otra vez.' }
     return { next: { ...data, habits: { ...data.habits, [day]: [...(data.habits[day] ?? []), habit.id] } }, title: `Hecho: ${habit.label}`, text: 'Marcado en tu día.' }
   }
   const what = action.tag === 'focus' ? 'preparar tu bloque' : action.tag === 'checkin' ? 'tu check-in de la mañana' : 'registrar tu peso'

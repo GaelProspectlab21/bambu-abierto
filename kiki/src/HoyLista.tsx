@@ -14,8 +14,8 @@ import { readingSeconds } from './lib/readingSession'
 import { BroteArt } from './Brote'
 import { DuoIcon, type DuoIconName } from './DuoIcons'
 import { ReadSheet } from './LeerSheet'
-import { MorningSheet, morningAnswered, morningDone } from './Manana'
-import { setupMorning } from './lib/manana'
+import { MorningSheet } from './Manana'
+import { morningDone, setupMorning } from './lib/manana'
 import { alternarTarea } from './lib/tareas'
 import { removeWalkFromRoutine, walkDone, walkLabel, walkProgress, WALK_KM, WALK_MIN } from './lib/cardio'
 import { CardioSheet } from './Cardio'
@@ -58,14 +58,15 @@ function listItems(data: AppData, day: string, today: string): Item[] {
   return [...habits, ...tasks]
 }
 
+export const cuenta = (n: PathNode) => n.kind !== 'manana'
 export function dayNodes(data: AppData, day: string, today: string): PathNode[] {
   const mods = modulesOf(data.settings)
   const future = day > today
   const out: PathNode[] = []
   const morning = morningDone(data, day)
   if (morning.total) {
-    const done = morning.done >= morning.total
-    out.push({ kind: 'manana', label: 'Buenos días', sub: future ? `${morning.total} preguntas` : `${morning.done} de ${morning.total}`, icon: 'sol', state: future ? 'locked' : done ? 'done' : day < today ? 'missed' : 'todo', partial: morning.done / morning.total, xp: XP.habit * morning.total })
+    const done = morning.contestadas >= morning.total, faltan = morning.total - morning.contestadas
+    out.push({ kind: 'manana', label: 'Buenos días', sub: future ? `${morning.total} preguntas` : done || day < today ? `${morning.logradas} de ${morning.total}` : `${faltan} ${faltan === 1 ? 'pregunta' : 'preguntas'}`, icon: 'sol', state: future ? 'locked' : done ? 'done' : day < today ? 'missed' : 'todo', partial: morning.contestadas / morning.total, xp: 0 })
   }
   const rt = mods.training ? routineFor(data, day) : null
   if (rt) {
@@ -125,7 +126,8 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
   const past = [shiftDay(today, -2), shiftDay(today, -1)].filter(d => d >= started && d < today)
   const future = [1, 2, 3].map(n => shiftDay(today, n))
   const todayNodes = dayNodes(data, today, today).map(n => n.kind === 'read' && data.activeReading ? { ...n, live: true, sub: `Leyendo ${Math.floor(readingSeconds(data.activeReading, now) / 60)} min` } : n)
-  const allDone = todayNodes.length > 0 && todayNodes.every(n => n.state === 'done')
+  const cuentan = todayNodes.filter(cuenta)
+  const allDone = cuentan.length > 0 && cuentan.every(n => n.state === 'done')
   const items = listItems(data, today, today)
 
   useEffect(() => {
@@ -138,7 +140,7 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
     try {
       if (new Date().getHours() >= 13 || localStorage.getItem(flag)) return
       const m = morningDone(data, today)
-      if (!m.total || m.done >= m.total || morningAnswered(today).length) return
+      if (!m.total || m.contestadas) return
       localStorage.setItem(flag, '1')
       setSheet('manana')
     } catch { return }
@@ -183,20 +185,20 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
   }
 
   const unit = (day: string, kind: 'past' | 'today' | 'future', nodes: PathNode[], offset: number) => {
-    const done = nodes.filter(n => n.state === 'done').length
+    const valen = nodes.filter(cuenta), done = valen.filter(n => n.state === 'done').length
     const rt = routineFor(data, day)
     return <section className={`d-unit2 ${kind}`} key={day}>
       <header className="d-unit2-head">
         <div><b>{kind === 'today' ? 'Hoy' : kind === 'future' && day === shiftDay(today, 1) ? 'Mañana' : dayTitle(day)}</b>
-          <span>{kind === 'today' ? `${dayTitle(day)} · ${done} de ${nodes.length}` : kind === 'future' ? (rt ? rt.title : 'Día de descanso') : `${done} de ${nodes.length} hechos`}</span></div>
+          <span>{kind === 'today' ? `${dayTitle(day)} · ${done} de ${valen.length}` : kind === 'future' ? (rt ? rt.title : 'Día de descanso') : `${done} de ${valen.length} hechos`}</span></div>
         {kind === 'today' ? <span className="d-unit2-xp"><DuoIcon name="rayo" size={20} /><b>{Math.min(xpToday, DAILY_GOAL)}/{DAILY_GOAL} XP</b></span>
-          : <DuoIcon name={kind === 'future' ? 'candado' : kind === 'past' && done === nodes.length && nodes.length ? 'check' : 'casa'} size={36} />}
+          : <DuoIcon name={kind === 'future' ? 'candado' : kind === 'past' && done === valen.length && valen.length ? 'check' : 'casa'} size={36} />}
         {kind === 'today' && <div className="d-unit2-bar" role="progressbar" aria-label="Meta diaria de XP" aria-valuenow={Math.min(xpToday, DAILY_GOAL)} aria-valuemax={DAILY_GOAL}><span style={{ width: `${Math.min(100, xpToday / DAILY_GOAL * 100)}%` }} /></div>}
       </header>
       {nodes.map((n, i) => <Node key={n.kind} n={n} x={WAVE[(offset + i) % WAVE.length]} onTap={() => tap(n, day)}
         mascot={kind === 'today' && n.state === 'now' ? <div className={`d-mascot ${WAVE[(offset + i) % WAVE.length] > 0 ? 'left' : 'right'}`}><div className="d-mascot-say">{line.text}</div><BroteArt mood={line.mood} size={96} /></div> : undefined} />)}
       {kind === 'today' && <div className="d-step2 chest">
-        <button type="button" className={`d-chest ${allDone ? 'open' : ''}`} onClick={() => allDone ? celebrate({ kind: 'day', title: '¡Día completo!', text: `Ganaste ${xpToday} XP hoy. Tu bambú está en flor.` }) : onMessage(`Te faltan ${todayNodes.filter(n => n.state !== 'done').length} para abrir el cofre.`)} aria-label="Cofre del día">
+        <button type="button" className={`d-chest ${allDone ? 'open' : ''}`} onClick={() => allDone ? celebrate({ kind: 'day', title: '¡Día completo!', text: `Ganaste ${xpToday} XP hoy. Tu bambú está en flor.` }) : onMessage(cuentan.length ? `Te faltan ${cuentan.filter(n => n.state !== 'done').length} para abrir el cofre.` : 'Agrega algo a tu lista para abrir el cofre.')} aria-label="Cofre del día">
           <DuoIcon name="cofre" size={64} off={!allDone} />
         </button>
         <span className="d-step2-label"><b>{allDone ? '¡Cofre abierto!' : 'Cofre del día'}</b><small>+{XP.goodDay} XP al 80%</small></span>

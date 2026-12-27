@@ -5,7 +5,8 @@
  * fuentes de Cauce advierten que el refuerzo aleatorio engancha como tragamonedas).
  * Todo sale de tus registros y se puede recalcular desde cero en cualquier momento.
  */
-import { activeHabits, dateKey, modulesOf, type AppData } from './model'
+import { dateKey, modulesOf, type AppData } from './model'
+import { habitosDe } from './manana'
 import { realReading, streak } from './progress'
 import { isHard, personalBest, sessionKind, shift, weekSessions } from './coach'
 import { BOOKS, bibleProgress } from './bible'
@@ -101,7 +102,7 @@ function dayXp(data: AppData, day: string, index: DayIndex, complete: boolean): 
 export function questsFor(data: AppData, day: string, index = indexByDay(data)): Quest[] {
   const e = index.get(day) ?? EMPTY_DAY
   const m = modulesOf(data.settings)
-  const habits = activeHabits(data.settings)
+  const habits = habitosDe(data, day)
   const marked = habits.filter(h => (data.habits[day] ?? []).includes(h.id)).length
   const need = Math.min(3, habits.length)
   const all: (Quest | null)[] = [

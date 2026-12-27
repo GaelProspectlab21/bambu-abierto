@@ -2,7 +2,8 @@
  * Sugerencias de la mascota por sección. Cada una sale de TUS datos de esa pantalla y trae,
  * cuando se puede, el botón que la ejecuta. Si no hay nada útil que decir, no inventa: calla.
  */
-import { activeHabits, cleanReminders, dateKey, modulesOf, type AppData } from './model'
+import { cleanReminders, dateKey, modulesOf, type AppData } from './model'
+import { habitosDeLista } from './manana'
 import { realReading, streak } from './progress'
 import { bibleProgress, book } from './bible'
 import { shift } from './coach'
@@ -39,7 +40,7 @@ export function suggestionsFor(section: SectionId, data: AppData, now = Date.now
   const row = data.checkins.find(c => c.day === today)
   const mod = modulesOf(data.settings)
   const tasks = data.tasks.filter(open).sort(byPriority)
-  const habits = activeHabits(data.settings)
+  const habits = habitosDeLista(data)
   const marked = new Set(data.habits[today] ?? [])
 
   if (section === 'Hoy') {

@@ -13,6 +13,7 @@ import { correoVerificado, cuenta, errorDeCuenta, mandarVerificacion, revisarVer
 import { readScope } from './lib/storage'
 import { faltantes, fusionar, resumenLocal } from './lib/fusion'
 import { activeHabits, modulesOf, type AppData, type Modules } from './lib/model'
+import { habitosDeLista } from './lib/manana'
 import { nfcUrl, type NfcAction } from './lib/nfc'
 import { planOf } from './lib/rutina'
 import { CandadoSetup } from './Candado'
@@ -110,7 +111,7 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
 
   const st = data.settings
   const modoG = modoGarmin(data)
-  const habitos = activeHabits(st).map(h => h.label)
+  const habitos = habitosDeLista(data).map(h => h.label)
   const diasRutina = plan.week.filter(Boolean).length
   const nombreDep = fijo ? DEPORTES.find(d => d.id === fijo.id)?.name ?? 'Otro deporte' : ''
   const diasDep = fijo ? DIAS.filter(([d]) => fijo.dias.includes(d)).map(([, l]) => l).join(' y ') : ''
