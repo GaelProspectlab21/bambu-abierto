@@ -2289,7 +2289,7 @@ async function versionChecks() {
   const w = W.relojWidget(d, dia)
   assert.equal(w.rt, 'Empuje|2|75\nLagartijas|reps|10|2|c|0|0\nPlancha|seconds|30|1|a|0|0')
   assert.ok(w.hab.includes('english|Inglés|0') && !w.hab.includes('pushups'), 'hábitos manuales, sin los automáticos')
-  assert.equal(w.cu, 'c1|Efectivo\nc2|Débito\n@l~0~0~0')
+  assert.equal(w.cu.split('\n').filter(l => !/^@[de]~/.test(l)).join('\n'), 'c1|Efectivo\nc2|Débito\n@l~0~0~0')
   const at = 1796700000
   const regs = [
     { name: 'n1', id: `${at}001`, tipo: 'serie', cantidad: 12, nota: 'Lagartijas', extra: 'reps', dia, hora: '07:10' },
@@ -2325,7 +2325,7 @@ async function versionChecks() {
     reading: [{ id: 'r1', day: dia, minutes: 12, note: '', workId: 'work:a' }, { id: 'r2', day: '2026-12-08', minutes: 20, note: '', workId: 'work:a' }] })
   const amigos = [['Leo', 21, 4, false, 9], ['Ki~ki', 18, 3, true, 12], ['@Vale', 14, 0, false, 5]].map(([apodo, puntos, hoy, yo, racha]) => ({ apodo, puntos, hoy, yo, racha }))
   const filas = W.relojWidget(base, dia, amigos).cu.split('\n')
-  assert.deepEqual(filas.filter(f => !/^@[rs]~/.test(f)), ['c1|Efectivo', '@l~12~32~2', '@b~work:a~Hábitos  ató micos~84~320', '@f~Leo~21~4~0~9', '@f~Ki ki~18~3~1~12', '@f~Vale~14~0~0~5'])
+  assert.deepEqual(filas.filter(f => !/^@[rsde]~/.test(f)), ['c1|Efectivo', '@l~12~32~2', '@b~work:a~Hábitos  ató micos~84~320', '@f~Leo~21~4~0~9', '@f~Ki ki~18~3~1~12', '@f~Vale~14~0~0~5'])
   assert.ok(filas.slice(1).every(f => !f.includes('|')), 'un reloj viejo no los confunde con cuentas')
   const sin = { ...base, settings: { ...base.settings, modules: { ...base.settings.modules, reading: false } } }
   assert.ok(!/@l|@b/.test(W.relojWidget(sin, dia).cu), 'con Lectura apagada no viaja nada de libros')
@@ -3896,6 +3896,18 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
   assert.ok(cu.includes('@r~3~6~1'), 'el reloj sabe que se puede recorrer')
   assert.equal(cu.filter(x => x.startsWith('@s~')).map(x => x.slice(3).replace(/~/g, '|')).join('\n'), W.relojWidget(con, vie).rt, 'y ya trae la rutina que tocaría')
   assert.ok(!W.relojWidget(con, vie).cu.includes('@r~'), 'recorrida ya no se ofrece')
+  const sinHecho = t => t.split('\n').map((l, i) => i ? l.replace(/\|\d+$/, '|0') : l).join('\n')
+  for (const d of [base, con]) {
+    const dias = []
+    for (const l of W.relojWidget(d, vie).cu.split('\n')) { const f = l.split('~'); if (f[0] === '@d') dias.push({ dia: f[1], cabeza: f.slice(2), filas: [] }); if (f[0] === '@e') dias.at(-1).filas.push(f.slice(1)) }
+    assert.deepEqual(dias.map(x => x.dia), ['2026-12-26', '2026-12-27', '2026-12-28'], 'viajan los tres días que siguen')
+    for (const x of dias) {
+      const real = W.relojWidget(d, x.dia)
+      const arma = m => { const r = Number(x.cabeza[m === 15 ? 3 : 4]); const n = m === 15 ? 1 : 2; return r ? [`${x.cabeza[0]}|${r}|${x.cabeza[2]}`, ...x.filas.filter(f => Number(f[6]) & n).map(f => [f[0], f[1], f[2], r, 'c', f[5], 0].join('|'))].join('\n') : '' }
+      assert.equal(x.cabeza.length ? [x.cabeza.slice(0, 3).join('|'), ...x.filas.map(f => [...f.slice(0, 6), 0].join('|'))].join('\n') : '', sinHecho(real.rt), `${x.dia}: la misma rutina que saldría ese día`)
+      if (x.cabeza.length) { assert.equal(arma(15), sinHecho(real.r15), `${x.dia}: la misma corta`); assert.equal(arma(30), sinHecho(real.r30), `${x.dia}: la misma media`) }
+    }
+  }
   const muchos = Array.from({ length: 8 }, (_, i) => ({ apodo: 'Amigo con nombre largo ' + i, puntos: 9999, hoy: 99, yo: i === 0, racha: 99 }))
   assert.ok(new TextEncoder().encode(JSON.stringify(W.relojWidget(base, vie, muchos))).length <= 7400)
   const serie = reg('1798240000002', 'serie', R.routineFor(con, vie).items[0].name, 'seconds', 20)

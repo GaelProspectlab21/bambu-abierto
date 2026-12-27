@@ -1,7 +1,7 @@
 import { modulesOf, type AppData } from './model'
 import { gardenStats, shiftDay } from './jardin'
 import { DAILY_GOAL, levelOf, totalXp, xpOn } from './xp'
-import { recorrer } from './recorrer'
+import { masDias, recorrer } from './recorrer'
 import { avanceRutina, cortaDe, doneCount, planOf, puedeRecorrer, roundsOf, routineFor } from './rutina'
 import { recortable, recortar } from './armar'
 import type { Routine } from './model'
@@ -217,6 +217,17 @@ function recorrerReloj(data: AppData, today: string): string[] {
   const filas = filasRt(data, today, nueva).replace(/~/g, ' ')
   return [`@r~${p.desde}~${p.hasta}~${p.ayer ? 1 : 0}`, ...(filas ? filas.split('\n').map(f => `@s~${f.replace(/\|/g, '~')}`) : [])]
 }
+function diasReloj(data: AppData, today: string): string[][] {
+  if (!modulesOf(data.settings).training) return []
+  return [1, 2, 3].map(n => {
+    const dia = masDias(today, n), rt = routineFor(data, dia)
+    const [cabeza, ...filas] = filasRt(data, dia, rt).replace(/~/g, ' ').split('\n').map(f => f.split('|'))
+    if (!rt) return [`@d~${dia}`]
+    const cortas = recortable(rt) ? [recortar(rt, 15), recortar(rt, 30)] : []
+    const en = (i: number) => cortas.reduce((suma, c, k) => suma + (c.items.some(x => x.id === rt.items[i].id) ? k + 1 : 0), 0)
+    return [`@d~${dia}~${cabeza.join('~')}~${cortas[0]?.rounds ?? 0}~${cortas[1]?.rounds ?? 0}`, ...filas.map((f, i) => `@e~${f.slice(0, 6).join('~')}~${en(i)}`)]
+  })
+}
 const PESO_RELOJ = 7400
 const peso = (x: unknown) => new TextEncoder().encode(JSON.stringify(x)).length
 export function relojWidget(data: AppData, today: string, amigos: AmigoReloj[] = []): { rt: string; hab: string; cu: string; r15: string; r30: string } {
@@ -230,5 +241,6 @@ export function relojWidget(data: AppData, today: string, amigos: AmigoReloj[] =
   const tabla = amigosReloj(amigos).map(a => `@f~${campo(a.apodo, 16)}~${a.puntos}~${a.hoy}~${a.yo ? 1 : 0}~${a.racha}`)
   const con = (extra: string[]) => ({ ...base, cu: [base.cu, ...extra].filter(Boolean).join('\n') })
   const mover = recorrerReloj(data, today)
-  return [[...resumen, ...libros, ...tabla, ...mover], [...resumen, ...libros, ...mover], [...resumen, ...mover], resumen].map(con).find(x => peso(x) <= PESO_RELOJ) ?? base
+  const todo = [...resumen, ...libros, ...tabla, ...mover], dias = diasReloj(data, today)
+  return [...[3, 2, 1].map(n => [...todo, ...dias.slice(0, n).flat()]), todo, [...resumen, ...libros, ...mover], [...resumen, ...mover], resumen].map(con).find(x => peso(x) <= PESO_RELOJ) ?? base
 }
