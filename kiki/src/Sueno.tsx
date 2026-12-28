@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { dateKey, type AppData } from './lib/model'
 import { anioSueno, calidad, cumplio, guardaNoche, media, metasSueno, mideGarmin, nocheDe, noches, ponHoras, porcentaje, resumenSueno, textoMinutos, type Noche } from './lib/sueno'
-import { consejoSueno, masConsejos } from './lib/planSueno'
+import { consejoSueno, horaSugerida, masConsejos } from './lib/consejosSueno'
 import { shiftDay } from './lib/jardin'
 import { haptic } from './lib/haptic'
 import type { Section } from './secciones'
@@ -11,7 +11,7 @@ import { Sheet } from './Sheet'
 import { Anillo, FASES, GraficaBateria, GraficaHoras, GraficaHorario, GraficaLinea, GraficaMeses, GraficaPuntos, nombreDia, TiraFases, type Vista } from './SuenoGraficas'
 import { Cumplio, DetalleNoche } from './SuenoDetalle'
 import { AnioSuenoCard, MesSuenoHoja, nombreMes } from './SuenoAnio'
-import { EsencialesCard, PlanSuenoCard } from './SuenoPlan'
+import { EsencialesCard } from './SuenoEsencial'
 import { RachaSuenoCard } from './SuenoRacha'
 
 type Commit = (update: (d: AppData) => AppData) => void
@@ -96,11 +96,10 @@ export function SuenoPage({ data, commit, onMessage, go }: { data: AppData; comm
     {consejo && <div className="d-card d-sn-consejo">
       <BroteArt mood="animo" size={72} />
       <div><p className="d-eyebrow blue">Consejo de hoy</p><h2>{consejo.titulo}</h2><p>{consejo.texto}</p></div>
+      <p className="d-sn-hora"><DuoIcon name="luna" size={34} /><span>Hora sugerida para dormir hoy</span><b>{horaSugerida(data, today)}</b></p>
       {consejo.corta && st.modules?.training !== false && <button type="button" className="d-btn blue wide" onClick={() => go('Entrenar')}>Ver rutina corta</button>}
       {mas.length > 0 && <ul className="d-sn-mas">{mas.map(x => <li key={x.id}><b>{x.titulo}</b><span>{x.texto}</span></li>)}</ul>}
     </div>}
-
-    <PlanSuenoCard data={data} commit={commit} today={today} />
 
     <EsencialesCard data={data} today={today} />
 
@@ -109,6 +108,13 @@ export function SuenoPage({ data, commit, onMessage, go }: { data: AppData; comm
     <AnioSuenoCard data={data} today={today} color={color} setColor={setColor} abrirMes={setMes} />
 
     <Tendencia data={data} today={today} abrir={abrir} abrirMes={setMes} />
+
+    <div className="d-card">
+      <h2>Tu meta</h2>
+      <label className="d-field row">Despertar<input className="d-input" type="time" value={st.reminders.wake} onChange={e => { const v = e.target.value; if (v) commit(d => ({ ...d, settings: { ...d.settings, reminders: { ...d.settings.reminders, wake: v } } })) }} /></label>
+      <label className="d-field row">Horas de sueño<select className="d-input" value={st.sleepTarget} onChange={e => { const v = Number(e.target.value); commit(d => ({ ...d, settings: { ...d.settings, sleepTarget: v } })) }}>{[...new Set([st.sleepTarget, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10, 10.5, 11, 11.5, 12])].sort((a, b) => a - b).map(h => <option key={h} value={h}>{h} h</option>)}</select></label>
+      <p className="d-sn-dato">Entonces te toca dormirte a las <b>{metas.cama}</b>.</p>
+    </div>
 
     {mes && !abierta && !porCorregir && <MesSuenoHoja data={data} today={today} mes={mes} color={anioSueno(data, today).puntos === null ? 'hora' : color} abrir={abrir} cambiar={setMes} onClose={() => setMes(null)} />}
     {abierta && !porCorregir && <DetalleNoche data={data} today={today} noche={abierta} lista={lista} ver={n => setVista(n.day)} editar={editar(abierta)} corregir={() => setCorrigiendo(abierta.day)} onClose={() => setVista(null)} />}
