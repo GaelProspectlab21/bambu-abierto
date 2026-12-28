@@ -31,7 +31,7 @@ import { OCULTAS_EN_COMPETIR, esCompetir, inicioDe } from './lib/modo'
 import { Consentimiento, aceptar, legalAceptado, mostrarLegal } from './Legal'
 import { AMIGO_KEY, useAmigosNuevos } from './amigosNuevos'
 import { clearAccountStorage, getLocalOwnerId, setStorageScope, loadAppData, parseBackup, readScope, requestPersistence, saveAppData, setLocalOwnerId, syncStore, wipeDevice } from './lib/storage'
-import { clearOwnPhotos, setPhotoOwner } from './lib/photos'
+import { clearOwnPhotos, setPhotoOwner, traerFotos } from './lib/photos'
 import { clearNfcFromUrl, isRepeatScan, parseNfc, type NfcAction } from './lib/nfc'
 import { PauseQuick } from './PauseQuick'
 import { game, rankOf } from './lib/gamification'
@@ -52,6 +52,7 @@ const MiRutina = lazy(() => import('./MiRutina').then(m => ({ default: m.MiRutin
 const TareasSimple = lazy(() => import('./TareasSimple').then(m => ({ default: m.TareasSimple })).catch(e => siFaltaArchivo(e)))
 const JardinPage = lazy(() => import('./Jardin').then(m => ({ default: m.JardinPage })).catch(e => siFaltaArchivo(e)))
 const AjustesSimple = lazy(() => import('./AjustesSimple').then(m => ({ default: m.AjustesSimple })).catch(e => siFaltaArchivo(e)))
+const SuenoPage = lazy(() => import('./Sueno').then(m => ({ default: m.SuenoPage })).catch(e => siFaltaArchivo(e)))
 const AmigosPage = lazy(() => import('./Amigos').then(m => ({ default: m.AmigosPage })).catch(e => siFaltaArchivo(e)))
 const CandadoPage = lazy(() => import('./Candado').then(m => ({ default: m.CandadoPage })).catch(e => siFaltaArchivo(e)))
 const Cargando = () => <p className="d-hint">Cargando…</p>
@@ -60,12 +61,12 @@ import { votesOn } from './lib/identity'
 import { cobrarFijos } from './lib/finanzas'
 import { Sheet } from './Sheet'
 
-const MAX_BARRA = 5
+const MAX_BARRA = 6
 const NAV: { id: Section; icon: DuoIconName; label: string }[] = [
   { id: 'Hoy', icon: 'casa', label: 'Hoy' }, { id: 'Entrenar', icon: 'pesa', label: 'Entrenar' }, { id: 'Tareas', icon: 'lista', label: 'Tareas' }, { id: 'Lectura', icon: 'libro', label: 'Lectura' },
   { id: 'Comida', icon: 'plato', label: 'Comida' },
   { id: 'Finanzas', icon: 'dinero', label: 'Finanzas' },
-  { id: 'Historial', icon: 'planta', label: 'Jardín' }, { id: 'Amigos', icon: 'amigos', label: 'Amigos' }, { id: 'Ajustes', icon: 'engrane', label: 'Ajustes' },
+  { id: 'Historial', icon: 'planta', label: 'Jardín' }, { id: 'Amigos', icon: 'amigos', label: 'Amigos' }, { id: 'Sueño', icon: 'luna', label: 'Sueño' }, { id: 'Ajustes', icon: 'engrane', label: 'Ajustes' },
 ]
 // ?estirar=noche (o =manana, o solo ?estirar para la que toque por la hora): una etiqueta NFC junto a la cama abre el estiramiento.
 const BOOT_STRETCH: StretchWhen | null = (() => {
@@ -85,7 +86,7 @@ const BOOT_CANDADO: string | null = (() => {
   return app
 })()
 /** ?ir=lectura abre esa sección (lo usan los avisos push). */
-const IR: Record<string, Section> = { comida: 'Comida', finanzas: 'Finanzas', noche: 'Noche', hoy: 'Hoy', lectura: 'Lectura', entrenar: 'Entrenar', enfoque: 'Enfoque', tareas: 'Tareas', ajustes: 'Ajustes', jardin: 'Historial', amigos: 'Amigos', duelos: 'Entrenar', retos: 'Entrenar', redes: 'Entrenar' }
+const IR: Record<string, Section> = { comida: 'Comida', finanzas: 'Finanzas', noche: 'Noche', hoy: 'Hoy', lectura: 'Lectura', entrenar: 'Entrenar', enfoque: 'Enfoque', tareas: 'Tareas', ajustes: 'Ajustes', jardin: 'Historial', amigos: 'Amigos', sueno: 'Sueño', duelos: 'Entrenar', retos: 'Entrenar', redes: 'Entrenar' }
 function sectionFromUrl(): Section {
   const url = new URL(window.location.href)
   const pedida = url.searchParams.get('ir') ?? ''
@@ -303,6 +304,7 @@ export default function App() {
   useEffect(() => {
     if (!pendiente || !ready || (cloudConfigured && !cloudReady)) return
     if (!data.profile.onboardingComplete) { commit(d => aplicarInicio(d, pendiente, dateKey())); festejarInicio(pendiente) }
+    if (pendiente.foto) void traerFotos('local', pendiente.foto.id).catch(() => undefined)
     borrarInicio(); setPendiente(null)
   }, [pendiente, ready, cloudReady, data.profile.onboardingComplete, commit])
   usePublicarPerfil(data, cloudConfigured && cloudReady ? userId : undefined)
@@ -347,7 +349,7 @@ export default function App() {
             try { adopted = localStorage.getItem(ADOPTED_KEY) ?? '' } catch { adopted = '' }
             if (!base.profile.onboardingComplete && (!adopted || adopted === userId)) {
               const local = await readScope('local').catch(() => null)
-              if (local?.profile.onboardingComplete) { base = local; try { localStorage.setItem(ADOPTED_KEY, userId!) } catch { adopted = '' } }
+              if (local?.profile.onboardingComplete) { base = local; await traerFotos('local').catch(() => undefined); try { localStorage.setItem(ADOPTED_KEY, userId!) } catch { adopted = '' } }
             }
             const nombre = cuenta.guardada()?.nombre
             if (!base.profile.onboardingComplete && nombre) base = { ...base, profile: { ...base.profile, name: nombre } }
@@ -568,7 +570,7 @@ export default function App() {
   const mods = modulesOf(data.settings)
   const competir = esCompetir(data.settings)
   const allowed = (id: Section) => competir && (OCULTAS_EN_COMPETIR as readonly string[]).includes(id) ? false : id === 'Amigos' && !competir && data.settings.sinAmigos ? false : id === 'Lectura' ? mods.reading : id === 'Entrenar' ? mods.training : id === 'Tareas' ? mods.focus : id === 'Comida' ? mods.food : id === 'Finanzas' ? mods.money : id !== 'Noche' && id !== 'Hábitos' && id !== 'Enfoque'
-  const nav = NAV.filter(n => allowed(n.id) && (n.id !== 'Lectura' || competir))
+  const nav = NAV.filter(n => allowed(n.id))
   const tabs = nav.filter(n => n.id !== 'Ajustes')
   const enBarra = !compu && tabs.length > MAX_BARRA ? tabs.slice(0, MAX_BARRA - 1) : tabs
   const enMas = !compu && tabs.length > MAX_BARRA ? tabs.slice(MAX_BARRA - 1) : []
@@ -593,6 +595,7 @@ export default function App() {
           {page === 'Comida' && <FoodPage data={data} commit={commit} onMessage={message} />}
           {page === 'Finanzas' && <FinanzasPage data={data} commit={commit} onMessage={message} />}
           {page === 'Historial' && <JardinPage data={data} />}
+          {page === 'Sueño' && <SuenoPage data={data} commit={commit} onMessage={message} go={go} />}
           {page === 'Amigos' && <AmigosPage data={data} commit={commit} onMessage={message} />}
           {page === 'Ajustes' && <AjustesSimple data={data} commit={commit} onMessage={message} cloud={cloudConfigured} onExport={exportBackup} onImport={f => void importBackup(f)} onSignOut={() => void signOut()} onDelete={deleteEverything} onIr={go} />}
           </Suspense>

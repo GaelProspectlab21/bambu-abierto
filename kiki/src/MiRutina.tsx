@@ -421,8 +421,8 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
     {armar && <ArmarSheet data={data} reemplaza={!vacia} onClose={() => setArmar(false)} onUsar={(week, r) => { commit(d => conArmado(d, week, r)); setArmar(false); setElegir(false); onMessage('Tu rutina está lista. Si un ejercicio no te gusta o no puedes, toca Cambiar.') }} />}
     {cambiar && <CambiarSheet data={data} nombre={cambiar.name} kind={cambiar.kind} onClose={() => setCambiar(null)} onCambiar={o => { savePlan(cambiarEnSemana(plan, cambiar.name, o)); onMessage(`${cambiar.name} cambió por ${o.name} en todos tus días.`); setCambiar(null) }} onQuitar={() => { savePlan(quitarDeSemana(plan, cambiar.name)); onMessage(`${cambiar.name} ya no está en tu rutina.`); setCambiar(null) }} />}
   </>
-  if ((vacia && !manual && !editing) || elegir) return <section className="d-page">
-    {modeBar}
+  if (sub === 'hoy' && ((vacia && !manual && !editing) || elegir)) return <section className="d-page">
+    {modeBar}{!elegir && subBar}
     <ElegirRutina onBambu={() => setArmar(true)} onYo={() => { setElegir(false); setManual(true); setEditing(true) }} onCancelar={vacia ? undefined : () => setElegir(false)} />
     {sheets}
   </section>

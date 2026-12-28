@@ -186,7 +186,7 @@ export function addChapterMarks(bible: BibleMark[], marks: { book: number; chapt
   for (const { book, chapter } of marks) {
     const id = `${book}:${chapter}`
     const old = full.get(id)
-    if (old && old.day <= day) continue
+    if (old && old.source !== 'antes' && old.day <= day) continue
     fresh.set(id, { id, book, chapter, day, source })
   }
   if (!fresh.size) return bible

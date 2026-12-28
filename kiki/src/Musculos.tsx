@@ -20,7 +20,7 @@ function useMascaras() {
         x.drawImage(im, 0, 0)
         ref.current[m] = { w: im.width, h: im.height, a: x.getImageData(0, 0, im.width, im.height).data }
       }
-      im.src = `cuerpo/${f}.png`
+      im.src = `musculos/${f}.png`
     }
     return () => { vivo = false }
   }, [])
@@ -47,7 +47,7 @@ export function Body({ stats, sel, onPick }: { stats: Record<Muscle, MuscleStat>
   }
   return <div className="d-body-img" onClick={tocar}>
     <img src="cuerpo/base.webp" alt="Mapa de tus músculos" width={623} height={629} draggable={false} />
-    {CAPAS.map(([m, f]) => stats[m].level > 0 || sel === m ? <span key={f} className={`mu-capa l${stats[m].level} ${sel === m ? 'sel' : ''}`} style={{ WebkitMaskImage: `url(cuerpo/${f}.png)`, maskImage: `url(cuerpo/${f}.png)` }} aria-hidden="true" /> : null)}
+    {CAPAS.map(([m, f]) => stats[m].level > 0 || sel === m ? <span key={f} className={`mu-capa l${stats[m].level} ${sel === m ? 'sel' : ''}`} style={{ WebkitMaskImage: `url(musculos/${f}.png)`, maskImage: `url(musculos/${f}.png)` }} aria-hidden="true" /> : null)}
     <span className="mu-pie" style={{ left: '22.1%' }}>Frente</span><span className="mu-pie" style={{ left: '78.7%' }}>Espalda</span>
     <div className="visually-hidden">{CAPAS.map(([m]) => <button key={m} type="button" onClick={() => onPick(m)}>{m}: {stats[m].sets} series</button>)}</div>
   </div>

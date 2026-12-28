@@ -5,6 +5,7 @@ import { esDescanso, recorrer } from './recorrer'
 import { falladas, morningHabits } from './manana'
 import { conCorta, planOf, routineFor, weekIndex } from './rutina'
 import { recortable, recortar } from './armar'
+import { esSueno, nocheReloj, ponGarmin } from './sueno'
 
 const DIA = /^\d{4}-\d{2}-\d{2}$/
 function momento(r: RegReloj): number {
@@ -93,6 +94,8 @@ export function aplicarReloj(original: AppData, regs: RegReloj[]): AppData {
       if (deManana.has(r.nota) && (r.cantidad === 0 || falladas(data, r.dia).includes(r.nota))) continue
       if (r.cantidad > 0 && !dia.includes(r.nota)) { habits[r.dia] = [...dia, r.nota]; cambio = true }
       if (r.cantidad === 0 && dia.includes(r.nota)) { habits[r.dia] = dia.filter(x => x !== r.nota); cambio = true }
+    } else if (esSueno(r)) {
+      continue
     } else if (r.tipo === 'deporte' && r.nota === 'lectura') {
       const l = lecturaReloj(r)
       if (!l || idsLec.has(id)) continue
@@ -126,6 +129,7 @@ export function aplicarReloj(original: AppData, regs: RegReloj[]): AppData {
   }
   let out = cambio ? { ...data, sets, movimientos, habits, activities, reading, works } : data
   if (nuevasPend) out = { ...out, settings: { ...out.settings, relojPend: pend.slice(-20) } }
+  for (const r of regs) { const n = nocheReloj(r); if (n) out = ponGarmin(out, n) }
   for (const r of regs) {
     if (r.tipo !== 'corta' || !DIA.test(r.dia) || ![0, 15, 30].includes(r.cantidad)) continue
     const m = r.cantidad as 0 | 15 | 30, ya = out.settings.cortas?.[r.dia]

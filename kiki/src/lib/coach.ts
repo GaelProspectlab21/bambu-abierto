@@ -304,7 +304,7 @@ export function coachNotes(data: AppData, now = Date.now()): CoachNote[] {
   if (mass.mealsAvg !== null && mass.mealsAvg < 3) notes.push({ tone: 'consejo', source: 'J010', text: `Promedias ${mass.mealsAvg.toFixed(1)} comidas con proteína al día. Apunta a 4: cada comida con huevo, carne, pollo, frijoles, leche o yogur.` })
   const up = TEMPLATES.flatMap(t => t.slots).map(slot => currentForSlot(data, slot)).map(ex => ({ ex, p: progression(data, ex) })).find(x => x.p.verdict === 'subir')
   if (up) notes.push({ tone: 'logro', source: 'J004', text: `${up.ex.name}: ${up.p.message}` })
-  if (mass.photosDue && data.sets.length >= 6) notes.push({ tone: 'consejo', source: 'J001', text: 'Toca foto de progreso: frente, lado y espalda, mañana al levantarte y antes de desayunar. Guárdala en Progreso.' })
+  if (mass.photosDue && data.sets.length >= 6) notes.push({ tone: 'consejo', source: 'J001', text: 'Si quieres, tómate una foto en Progreso. Una al mes basta para ver tu cambio.' })
   if (mass.status === 'lento') notes.push({ tone: 'consejo', source: 'J048', text: mass.message })
   const neck = data.sets.filter(s => exercise(s.exercise)?.slot.startsWith('cuello')).sort((a, b) => b.at - a.at)[0]
   if (data.sets.length >= 6 && (!neck || now - neck.at > 8 * DAY)) notes.push({ tone: 'consejo', source: 'J004', text: 'Llevas más de una semana sin cuello. Es el músculo que nadie entrena: dos series al final del torso.' })

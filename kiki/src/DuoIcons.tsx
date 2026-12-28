@@ -1,4 +1,4 @@
-export type DuoIconName = 'camara' | 'fuego' | 'rayo' | 'pesa' | 'cama' | 'check' | 'estrella' | 'lista' | 'planta' | 'casa' | 'engrane' | 'candado' | 'cofre' | 'mas' | 'reloj' | 'libro' | 'plato' | 'etiqueta' | 'sol' | 'escudo' | 'tenis' | 'bici' | 'espada' | 'caminar' | 'fantasma' | 'trofeo' | 'amigos' | 'dinero' | 'tarjeta' | 'menu'
+export type DuoIconName = 'camara' | 'luna' | 'fuego' | 'rayo' | 'pesa' | 'cama' | 'check' | 'estrella' | 'lista' | 'planta' | 'casa' | 'engrane' | 'candado' | 'cofre' | 'mas' | 'reloj' | 'libro' | 'plato' | 'etiqueta' | 'sol' | 'escudo' | 'tenis' | 'bici' | 'espada' | 'caminar' | 'fantasma' | 'trofeo' | 'amigos' | 'dinero' | 'tarjeta' | 'menu'
 
 import type { ReactNode } from 'react'
 
@@ -12,6 +12,7 @@ const PATHS: Record<DuoIconName, ReactNode> = {
     <circle className="ib" cx="16" cy="18" r="5.6" />
     <circle className="ic" cx="16" cy="18" r="3" />
   </>,
+  luna: <path className="ia rnd" d="M20.8 4.2a12.2 12.2 0 1 0 7 16.4 10.2 10.2 0 0 1-7-16.4Z" />,
   fuego: <>
     <path className="ia rnd" d="M16 3c.9 3.6 5.3 6.1 7.3 9.6 3.2 5.6.2 15.9-7.3 15.9S5.5 18.4 8.7 12.6c.9-1.6 2.2-2.7 3-4.1.5 1.7 1.3 2.6 2.3 3.1C13.6 8.8 14.4 5.6 16 3Z" />
     <path className="ib" d="M16 15.5c.8 2 3.6 3.2 3.6 6.3A3.6 3.6 0 0 1 16 25.5a3.6 3.6 0 0 1-3.6-3.7c0-1.8 1-2.9 1.9-3.8.3.9.8 1.4 1.3 1.7-.1-1.6.1-2.9.4-4.2Z" />

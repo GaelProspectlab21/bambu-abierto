@@ -15,7 +15,9 @@ import { BroteArt } from './Brote'
 import { DuoIcon, type DuoIconName } from './DuoIcons'
 import { ReadSheet } from './LeerSheet'
 import { MorningSheet } from './Manana'
-import { morningDone, setupMorning } from './lib/manana'
+import { setupMorning } from './lib/manana'
+import { mananaDe, preguntasDe } from './lib/sueno'
+import { contestada } from './lib/manana'
 import { alternarTarea } from './lib/tareas'
 import { removeWalkFromRoutine, walkDone, walkLabel, walkProgress, WALK_KM, WALK_MIN } from './lib/cardio'
 import { CardioSheet } from './Cardio'
@@ -63,7 +65,7 @@ export function dayNodes(data: AppData, day: string, today: string): PathNode[] 
   const mods = modulesOf(data.settings)
   const future = day > today
   const out: PathNode[] = []
-  const morning = morningDone(data, day)
+  const morning = mananaDe(data, day)
   if (morning.total) {
     const done = morning.contestadas >= morning.total, faltan = morning.total - morning.contestadas
     out.push({ kind: 'manana', label: 'Buenos días', sub: future ? `${morning.total} preguntas` : done || day < today ? `${morning.logradas} de ${morning.total}` : `${faltan} ${faltan === 1 ? 'pregunta' : 'preguntas'}`, icon: 'sol', state: future ? 'locked' : done ? 'done' : day < today ? 'missed' : 'todo', partial: morning.contestadas / morning.total, xp: 0 })
@@ -139,8 +141,8 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
     const flag = `bambu.manana.abierta.${today}`
     try {
       if (new Date().getHours() >= 13 || localStorage.getItem(flag)) return
-      const m = morningDone(data, today)
-      if (!m.total || m.contestadas) return
+      const preguntas = preguntasDe(data, today)
+      if (!preguntas.length || preguntas.some(h => contestada(data, today, h.id))) return
       localStorage.setItem(flag, '1')
       setSheet('manana')
     } catch { return }
@@ -242,6 +244,6 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
     </Sheet>}
     {sheet === 'walk' && <CardioSheet data={data} commit={commit} onClose={() => setSheet(null)} onMessage={onMessage} />}
     {sheet === 'manana' && <MorningSheet data={data} commit={commit} onClose={() => setSheet(null)} />}
-    {(sheet === 'read' || sheet === 'bible') && <ReadSheet data={data} commit={commit} biblia={sheet === 'bible'} onClose={() => setSheet(null)} onMessage={onMessage} />}
+    {(sheet === 'read' || sheet === 'bible') && <ReadSheet data={data} commit={commit} biblia={sheet === 'bible'} onVer={() => { setSheet(null); go('Lectura') }} onClose={() => setSheet(null)} onMessage={onMessage} />}
   </section>
 }

@@ -91,8 +91,8 @@ export function reminderNote(kind: ReminderKind, data: AppData, now: number): No
       body: `Te levantas a las ${r.wake}. Tu meta es dormir ${data.settings.sleepTarget} horas para descansar.` }
   }
   if (!massPlan(data, today).photosDue) return null
-  return { kind, key, url: '/?ir=entrenar', title: 'Toca foto de progreso',
-    body: 'Frente, lado y espalda, antes de desayunar. Se quedan en tu teléfono; en Bambú solo marcas que ya.' }
+  return { kind, key, url: '/?ir=entrenar', title: '¿Una foto de progreso?',
+    body: 'Es opcional. Una al mes basta para ver tu cambio y se queda solo en tu teléfono.' }
 }
 
 /** Todo lo que toca mandar ahora, ya filtrado por lo que hiciste. */

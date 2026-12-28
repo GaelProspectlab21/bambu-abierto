@@ -5,7 +5,8 @@
 import { cleanReminders, dateKey, modulesOf, type AppData } from './model'
 import { habitosDeLista } from './manana'
 import { realReading, streak } from './progress'
-import { bibleProgress, book } from './bible'
+import { book } from './bible'
+import { dondeVas, posGuardada } from './biblia'
 import { shift } from './coach'
 import { broteSays } from './brote'
 import { compareDay } from './measure'
@@ -59,7 +60,7 @@ export function suggestionsFor(section: SectionId, data: AppData, now = Date.now
     const read = data.reading.some(r => r.day === today && realReading(r))
     if (data.activeReading && !data.activeReading.endedAt) out.push({ id: 'live', text: 'Estás leyendo. Al terminar, marca lo que leíste y guarda UNA idea tuya.' })
     else if (!read) {
-      const next = mod.bible ? bibleProgress(data, data.settings.bibleOrder, today).next : null
+      const next = mod.bible ? dondeVas(data, posGuardada()) : null
       out.push({ id: 'start', text: next ? `Sigue ${book(next.book).name} ${next.chapter}. Cinco minutos cuentan como día leído${rs.current ? ` y cuidan tu racha de ${rs.current}` : ''}.` : `Cinco minutos cuentan como día leído${rs.current ? ` y cuidan tu racha de ${rs.current}` : ''}. Empieza ya, sin elegir el libro perfecto.` })
     } else out.push({ id: 'done', text: 'Ya leíste hoy. Todo lo extra es de más: úsalo si de verdad quieres, no para rendir.' })
     const week = Array.from({ length: 7 }, (_, i) => shift(today, -i))

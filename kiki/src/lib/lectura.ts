@@ -24,14 +24,27 @@ export function ensureBook(data: AppData, title: string): { data: AppData; id: s
   return { data: { ...data, works: [...data.works, work] }, id: work.id }
 }
 
-export function logReading(data: AppData, day: string, opts: { minutes: number; seconds?: number; book?: string; pageTo?: number; mode: 'manual' | 'timer' }): AppData {
+export function avanza(w: Work, page: number, day: string): Work {
+  const currentPage = Math.max(0, Math.min(20000, Math.round(page))), acabo = !!w.totalPages && currentPage >= w.totalPages
+  if (acabo) return { ...w, currentPage, status: 'done', finishedOn: w.finishedOn ?? day }
+  const { finishedOn: _f, ...resto } = w
+  return { ...resto, currentPage, status: w.status === 'done' ? 'reading' : w.status }
+}
+export function cierraLectura(data: AppData, id: string, day: string, page: number | undefined, idea: string): AppData {
+  const fila = data.reading.find(r => r.id === id)
+  if (!fila) return data
+  const takeaway = idea.trim().slice(0, 2000)
+  return { ...data, reading: data.reading.map(r => r.id === id ? { ...r, ...(takeaway ? { takeaway } : {}), ...(page ? { pageTo: page } : {}) } : r), works: page && fila.workId ? data.works.map(w => w.id === fila.workId ? avanza(w, Math.max(page, w.currentPage ?? 0), day) : w) : data.works }
+}
+
+export function logReading(data: AppData, day: string, opts: { id?: string; minutes: number; seconds?: number; book?: string; pageTo?: number; mode: 'manual' | 'timer' }): AppData {
   const { data: withBook, id } = ensureBook(data, opts.book ?? '')
   const minutes = Math.max(0, Math.round(opts.minutes))
   const row: Reading = {
-    id: `reading:${makeId()}`, day, minutes, note: '', captureMode: opts.mode, source: 'bambu',
+    id: opts.id && !data.reading.some(r => r.id === opts.id) ? opts.id : `reading:${makeId()}`, day, minutes, note: '', captureMode: opts.mode, source: 'bambu',
     ...(opts.seconds ? { seconds: Math.round(opts.seconds) } : {}), ...(id ? { workId: id } : {}), ...(opts.pageTo ? { pageTo: opts.pageTo } : {}),
   } as Reading
-  const works = id && opts.pageTo ? withBook.works.map(w => w.id === id ? { ...w, currentPage: Math.max(w.currentPage ?? 0, opts.pageTo!) } : w) : withBook.works
+  const works = id && opts.pageTo ? withBook.works.map(w => w.id === id ? avanza(w, Math.max(w.currentPage ?? 0, opts.pageTo!), day) : w) : withBook.works
   return { ...withBook, works, reading: [...withBook.reading, row] }
 }
 
@@ -51,7 +64,7 @@ export function stopReading(data: AppData, now = Date.now()): AppData {
   const seconds = readingSeconds(done, now)
   const next = { ...data, activeReading: null }
   if (seconds < 30) return next
-  return logReading(next, s.day, { minutes: Math.max(1, Math.round(seconds / 60)), seconds, book: s.title, mode: 'timer' })
+  return logReading(next, s.day, { id: s.id, minutes: Math.max(1, Math.round(seconds / 60)), seconds, book: s.title, mode: 'timer' })
 }
 
 export type ReadingStats = { weekMinutes: number; todayMinutes: number; streak: number; best: number; recent: { day: string; minutes: number; book: string }[]; perBook: { title: string; minutes: number; page?: number }[] }

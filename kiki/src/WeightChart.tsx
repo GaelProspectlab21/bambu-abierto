@@ -10,7 +10,8 @@ const kg = (n: number) => n.toFixed(1)
  * Promedio semanal de peso con la franja del volumen limpio (+0.5% a +2% al mes).
  * Un solo dato por semana: el día suelto engaña, el promedio no.
  */
-export function WeightChart({ weeks }: { weeks: WeightWeek[] }) {
+export function WeightChart({ weeks: todas, simple = false }: { weeks: WeightWeek[]; simple?: boolean }) {
+  const weeks = simple ? todas.map(w => ({ ...w, low: null, high: null })) : todas
   const withData = weeks.map((w, i) => ({ ...w, i })).filter(w => w.avg !== null)
   const [pick, setPick] = useState<number | null>(null)
   if (withData.length < 2) return <p className="hint">Con dos semanas de peso aparece tu gráfica y la franja de meta.</p>
@@ -46,7 +47,7 @@ export function WeightChart({ weeks }: { weeks: WeightWeek[] }) {
       {weeks.map((w, i) => <rect key={w.end} x={x(i) - (W - L - R) / (weeks.length - 1) / 2} y={0} width={(W - L - R) / (weeks.length - 1)} height={H} fill="transparent"
         onPointerEnter={() => setPick(i)} onClick={() => setPick(i)} />)}
     </svg>
-    <p className="hint"><span className="wc-key" aria-hidden="true" /> Franja verde: subir de 0.5 a 2% al mes, volumen limpio. Toca una semana para ver su promedio.</p>
+    {!simple && <p className="hint"><span className="wc-key" aria-hidden="true" /> Franja verde: subir de 0.5 a 2% al mes, volumen limpio. Toca una semana para ver su promedio.</p>}
     <details><summary>Ver como tabla</summary>
       <table className="wc-table"><thead><tr><th>Semana al</th><th>Promedio</th><th>Meta</th></tr></thead>
         <tbody>{[...weeks].reverse().map(w => <tr key={w.end}><td>{label(w.end)}</td><td>{w.avg !== null ? `${kg(w.avg)} kg` : '–'}</td><td>{w.low !== null ? `${kg(w.low)} a ${kg(w.high!)}` : '–'}</td></tr>)}</tbody></table>

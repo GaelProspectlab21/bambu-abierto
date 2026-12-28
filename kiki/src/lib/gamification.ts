@@ -64,7 +64,7 @@ function indexByDay(data: AppData): DayIndex {
   // Códice importado sin duración cuenta como los 5 minutos (igual que en la racha).
   data.reading.forEach(r => { if (!realReading(r)) return; const e = get(r.day); e.reading = true; e.readSec += r.seconds ?? (r.minutes > 0 ? r.minutes * 60 : 300) })
   // XP de capítulo solo por capítulos completos; un parcial deja el día como activo.
-  data.bible.forEach(b => { const e = get(b.day); if (!b.verses) e.bible++ })
+  data.bible.forEach(b => { if (b.source === 'antes') return; const e = get(b.day); if (!b.verses) e.bible++ })
   data.focus.forEach(f => { if (counts(f)) { const e = get(f.day); e.focusMin += f.minutes; e.focusAny = true } })
   data.sets.forEach(x => { get(x.day).sets.push(x) })
   data.activities.forEach(a => { const e = get(a.day); if (a.kind === 'football') e.football = true; if (a.kind === 'rest' || a.kind === 'walk') e.rest = true }) // caminar es el descanso activo que pide el coach
@@ -171,7 +171,7 @@ function ach(id: string, area: Achievement['area'], name: string, description: s
 export function achievements(data: AppData, today = dateKey(), perfectDays = 0): Achievement[] {
   const rs = streak(data.reading.filter(realReading).map(r => r.day), today)
   const bible = bibleProgress(data, data.settings.bibleOrder, today)
-  const fullBooks = [...bible.byBook.entries()].filter(([id, marks]) => [...marks.values()].filter(x => !x.verses).length >= BOOKS[id - 1].chapters).length
+  const fullBooks = [...bible.byBook.entries()].filter(([id, marks]) => [...marks.values()].filter(x => !x.verses && x.source !== 'antes').length >= BOOKS[id - 1].chapters).length
   const byDay = new Map<string, AppData['sets']>()
   data.sets.forEach(x => byDay.set(x.day, [...(byDay.get(x.day) ?? []), x]))
   const sessions = [...byDay.values()].filter(list => list.length >= 6 && sessionKind(list)).length
