@@ -88,7 +88,7 @@ export function PhotoLab({ data, commit, onMessage, bascula = false }: { data: A
       <h2>Tus fotos</h2>
       <p className="d-ft-que">{prox ? <>Ya tienes las de este mes. Las siguientes, <b>{fmtDay(prox)}</b>.</> : faltan === 3 ? 'Una foto por ángulo, una vez al mes. Toca un cuadro para tomarla.' : <>Te {faltan === 1 ? 'falta 1 ángulo' : `faltan ${faltan} ángulos`} de este mes.</>}</p>
       <div className="d-ft-poses">{lugares.map(({ pose: p, ultima, toca }) => <button key={p} type="button" className={toca ? 'toca' : 'lista'} disabled={busy !== null || photos === null} onClick={() => toca ? toma(p) : setOpen(ultima!.id)} aria-label={toca ? `Tomar foto de ${nombrePose(p).toLowerCase()}` : `Ver tu foto de ${nombrePose(p).toLowerCase()}`}>
-        <span className="d-ft-cuadro">{ultima && <img src={url(ultima)} alt="" />}{!ultima && <Silueta pose={p} />}<i aria-hidden="true">{busy === p ? '…' : toca ? '+' : '✓'}</i></span>
+        <span className="d-ft-cuadro">{ultima && <img src={url(ultima)} alt="" />}{!ultima && <Silueta pose={p} />}<i aria-hidden="true">{busy === p ? '·' : toca ? '+' : '✓'}</i></span>
         <b>{nombrePose(p)}</b><small>{ultima ? fmtDay(ultima.day) : 'Sin foto'}</small>
       </button>)}</div>
       <details className="d-ft-tips"><summary>Cómo salen bien</summary><ul><li>El mismo lugar y la misma luz.</li><li>El teléfono a la altura del pecho, recargado en algo fijo.</li><li>Con ropa deportiva, de cuerpo completo.</li></ul></details>

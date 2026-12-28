@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { dateKey, type AppData } from './lib/model'
 import { comparteSueno, rachaSueno } from './lib/sueno'
 import { ordenarSueno, publicarMiSemana, tablaSueno, type FilaSueno } from './lib/tablaAmigos'
@@ -11,14 +11,17 @@ type Commit = (update: (d: AppData) => AppData) => void
 export default function TablaSueno({ data, commit, uid, yo, vuelta, onOpen, onMessage }: { data: AppData; commit: Commit; uid: string; yo: { apodo: string; avatar: number }; vuelta: number; onOpen: (uid: string) => void; onMessage: (t: string) => void }) {
   const [otros, setOtros] = useState<FilaSueno[] | null>(null), [falla, setFalla] = useState(false)
   const comparte = comparteSueno(data), today = dateKey()
-  const cargar = useCallback(() => {
-    setFalla(false)
-    publicarMiSemana(data, uid).catch(() => undefined).then(() => tablaSueno(data, uid, yo)).then(l => setOtros(l.filter(f => !f.yo))).catch(() => setFalla(true))
-  }, [uid, comparte]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { cargar() }, [cargar, vuelta])
+  const ahora = useRef({ data, yo })
+  useEffect(() => { ahora.current = { data, yo } })
+  useEffect(() => {
+    let vivo = true
+    const { data: d, yo: mio } = ahora.current
+    publicarMiSemana(d, uid).catch(() => undefined).then(() => tablaSueno(d, uid, mio)).then(l => { if (vivo) { setFalla(false); setOtros(l.filter(f => !f.yo)) } }).catch(() => { if (vivo) setFalla(true) })
+    return () => { vivo = false }
+  }, [uid, comparte, vuelta])
   const filas = useMemo(() => otros ? ordenarSueno([...otros, ...(comparte ? [{ uid, ...yo, yo: true, s: rachaSueno(data, today) }] : [])]) : null, [otros, comparte, data, uid, yo, today])
   if (falla) return <p className="d-hint">No se pudo cargar. Revisa tu señal.</p>
-  if (!filas) return <p className="d-hint">Cargando…</p>
+  if (!filas) return <p className="d-hint">Cargando</p>
   return <>
     {!comparte && <div className="d-sn-entra"><b>¿Quién duerme mejor a su hora?</b><p>Tus amigos solo verían tu racha y cuántas noches lograste.</p><button type="button" className="d-btn green wide" onClick={() => { compartirSueno(data, commit, true, today).then(() => onMessage('Ya estás en la tabla de sueño.')).catch(() => onMessage('Quedó guardado. Se manda cuando vuelva la señal.')) }}>Entrar a la tabla</button></div>}
     {filas.length > 0 ? <ol className="d-tb-list">{filas.map(f => <li key={f.uid}>

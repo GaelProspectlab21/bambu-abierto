@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { dateKey, modulesOf, type AppData } from './lib/model'
 import { BIBLIA, markBible } from './lib/lectura'
 import { TOTAL_CHAPTERS, bibleProgress, book as bookOf, nextChapters } from './lib/bible'
-import { ChapterPicker } from './ReadingPage'
-import { books, logReading, readingStats, readOn, startReading, stopReading, timerOf } from './lib/lectura'
+import { ChapterPicker } from './Capitulos'
+import { books, cierraLectura, logReading, readOn, startReading, stopReading, timerOf } from './lib/lectura'
 import { pauseReading, readingSeconds } from './lib/readingSession'
 import { XP } from './lib/xp'
 import { chime, fmtDay, mmss, useNow, useWakeLock } from './ui'
@@ -32,7 +32,7 @@ function BiblePick({ data, picked, setPicked, verses, setVerses }: { data: AppDa
   </div>
 }
 
-function BibleProgressLine({ data }: { data: AppData }) {
+export function BibleProgressLine({ data }: { data: AppData }) {
   const p = bibleProgress(data, data.settings.bibleOrder)
   if (!p.read && !p.partial && !modulesOf(data.settings).bible) return null
   const libro = p.next ? bookOf(p.next.book) : null
@@ -54,35 +54,15 @@ function BookPick({ data, value, onChange }: { data: AppData; value: string; onC
   </div>
 }
 
-function Stats({ data }: { data: AppData }) {
-  const today = dateKey()
-  const s = readingStats(data, today)
-  return <div className="d-read-stats">
-    <h3>Tus tiempos</h3>
-    <div className="d-tiles">
-      <div className="d-tile blue"><span>Hoy</span><b>{s.todayMinutes} min</b></div>
-      <div className="d-tile green"><span>Semana</span><b>{s.weekMinutes} min</b></div>
-      <div className="d-tile gold"><span>Racha</span><b><DuoIcon name="fuego" size={22} />{s.streak}</b></div>
-    </div>
-    {s.recent.length > 0 && <ul className="d-read-list">{s.recent.map((r, i) => <li key={i}><span>{fmtDay(r.day)}</span><b>{r.book}</b><em>{r.minutes} min</em></li>)}</ul>}
-    {s.perBook.length > 0 && <>
-      <h3>Por libro</h3>
-      <ul className="d-read-list">{s.perBook.map(b => <li key={b.title}><DuoIcon name="libro" size={24} /><b>{b.title}{b.page ? <small> · pág. {b.page}</small> : null}</b><em>{b.minutes} min</em></li>)}</ul>
-    </>}
-    <BibleProgressLine data={data} />
-    {!s.recent.length && <p className="d-hint left">Aquí verás tus minutos, tu racha y cuánto llevas de cada libro.</p>}
-  </div>
-}
-
-export function ReadSheet({ data, commit, onClose, onMessage, biblia = false }: { data: AppData; commit: Commit; onClose: () => void; onMessage: (t: string) => void; biblia?: boolean }) {
-  const today = dateKey()
+export function ReadSheet({ data, commit, onClose, onMessage, biblia = false, inicio, dia, onVer }: { data: AppData; commit: Commit; onClose: () => void; onMessage: (t: string) => void; biblia?: boolean; inicio?: 'yes' | 'no'; dia?: string; onVer?: () => void }) {
+  const hoy = dateKey(), today = dia ?? hoy, otroDia = today !== hoy
   const active = data.activeReading
   const [picked, setPicked] = useState<Ch[]>([])
   const [verses, setVerses] = useState('')
-  const [step, setStep] = useState<'ask' | 'yes' | 'no' | 'marcar' | 'done'>(biblia ? (data.bible.some(m => m.day === today) ? 'done' : 'yes') : readOn(data, today) ? 'done' : 'ask')
+  const [step, setStep] = useState<'ask' | 'yes' | 'no' | 'marcar' | 'cierre' | 'done'>(inicio ? inicio : biblia ? (data.bible.some(m => m.day === today) ? 'done' : 'yes') : readOn(data, today) ? 'done' : 'ask')
   const [book, setBook] = useState(biblia ? BIBLIA : books(data)[0]?.title ?? '')
   const [minutes, setMinutes] = useState(20)
-  const [page, setPage] = useState('')
+  const [page, setPage] = useState(''), [idea, setIdea] = useState(''), [cerrada, setCerrada] = useState('')
   const [mode, setMode] = useState<'crono' | 'timer'>('crono')
   const [timerMin, setTimerMin] = useState(20)
   const running = !!active && !active.pausedAt
@@ -105,7 +85,7 @@ export function ReadSheet({ data, commit, onClose, onMessage, biblia = false }: 
     setPicked([]); setVerses('')
     reward(el, `+${XP.read} XP`)
     onMessage(`Lectura guardada: ${minutes} min${book.trim() ? ` de ${book.trim()}` : ''}.`)
-    setStep('done')
+    if (inicio) onClose(); else setStep('done')
   }
   function start() {
     haptic([12, 30, 12])
@@ -116,13 +96,16 @@ export function ReadSheet({ data, commit, onClose, onMessage, biblia = false }: 
     const min = Math.max(1, Math.round(secs / 60))
     if (secs < 30) { commit(d => ({ ...d, activeReading: null })); onMessage('Fue muy corto, no se guardó.'); return }
     const bible = active?.title === BIBLIA
+    setCerrada(active?.id ?? ''); setPage(''); setIdea('')
     commit(d => stopReading(d))
     reward(el, `+${XP.read} XP`)
     onMessage(`Lectura guardada: ${min} min.`)
-    setStep(bible ? 'marcar' : 'done')
+    setStep(bible ? 'marcar' : 'cierre')
   }
 
-  if (active) return <Sheet title={active.title || 'Leyendo'} tall onClose={onClose}>
+  const cierra = (conDatos: boolean) => { const p = Number(page); if (conDatos) { commit(d => cierraLectura(d, cerrada, today, Number.isInteger(p) && p > 0 && p <= 20000 ? p : undefined, idea)); onMessage('Guardado.') } if (inicio) onClose(); else setStep('done') }
+
+  if (active && !otroDia) return <Sheet title={active.title || 'Leyendo'} tall onClose={onClose}>
     <div className="d-run-body in-sheet">
       <p className="d-eyebrow blue">{timer ? `Timer de ${timer} min` : 'Cronómetro'}{active.pausedAt ? ' · en pausa' : ''}</p>
       <div className={`d-dial blue ${running ? 'live' : ''}`}>
@@ -138,7 +121,7 @@ export function ReadSheet({ data, commit, onClose, onMessage, biblia = false }: 
     <button type="button" className="d-link" onClick={() => { if (window.confirm('¿Cancelar esta lectura sin guardarla?')) commit(d => ({ ...d, activeReading: null })) }}>Cancelar sin guardar</button>
   </Sheet>
 
-  return <Sheet title={biblia ? 'Tu Biblia hoy' : '¿Leíste hoy?'} tall onClose={onClose}>
+  return <Sheet title={otroDia ? `Lectura del ${fmtDay(today)}` : biblia ? 'Tu Biblia hoy' : step === 'cierre' || step === 'marcar' ? 'Lectura guardada' : inicio === 'yes' ? 'Anotar lectura' : inicio === 'no' ? 'A leer' : '¿Leíste hoy?'} tall onClose={onClose}>
     {step === 'ask' && <div className="d-ask">
       <button type="button" className="d-big-choice green" onClick={() => setStep('yes')}><DuoIcon name="check" size={44} /><b>Sí, ya leí</b><small>Anota cuánto y qué libro</small></button>
       <button type="button" className="d-big-choice blue" onClick={() => setStep('no')}><DuoIcon name="reloj" size={44} /><b>No, a leer</b><small>Cronómetro o timer</small></button>
@@ -150,7 +133,7 @@ export function ReadSheet({ data, commit, onClose, onMessage, biblia = false }: 
         <div className="d-seg wrap6">{MINUTES.map(m => <button key={m} type="button" className={minutes === m ? 'on' : ''} onClick={() => setMinutes(m)}>{m}</button>)}</div>
       </div>
       {!isBible && <label className="d-field">Página a la que llegaste (opcional)<input className="d-input num" type="number" inputMode="numeric" min={1} max={20000} value={page} onChange={e => setPage(e.target.value)} /></label>}
-      <div className={biblia ? 'd-row1' : 'd-row2'}>{!biblia && <button type="button" className="d-btn white" onClick={() => setStep('ask')}>Atrás</button>}<button type="button" className="d-btn green wide" disabled={isBible && !picked.length} onClick={e => saveYes(e.currentTarget)}>{biblia ? `Guardar ${picked.length > 1 ? `${picked.length} capítulos` : 'capítulo'}` : 'Guardar'}</button></div>
+      <div className={biblia || inicio ? 'd-row1' : 'd-row2'}>{!biblia && !inicio && <button type="button" className="d-btn white" onClick={() => setStep('ask')}>Atrás</button>}<button type="button" className="d-btn green wide" disabled={isBible && !picked.length} onClick={e => saveYes(e.currentTarget)}>{biblia ? `Guardar ${picked.length > 1 ? `${picked.length} capítulos` : 'capítulo'}` : 'Guardar'}</button></div>
       {isBible && !picked.length && <p className="d-hint left">Toca al menos un capítulo.</p>}
     </div>}
     {step === 'no' && <div className="d-form">
@@ -160,14 +143,20 @@ export function ReadSheet({ data, commit, onClose, onMessage, biblia = false }: 
         <button type="button" className={mode === 'timer' ? 'on' : ''} onClick={() => setMode('timer')}><b>Timer</b><small>Suena al terminar</small></button>
       </div>
       {mode === 'timer' && <div className="d-seg">{TIMERS.map(m => <button key={m} type="button" className={timerMin === m ? 'on' : ''} onClick={() => setTimerMin(m)}>{m} min</button>)}</div>}
-      <div className="d-row2"><button type="button" className="d-btn white" onClick={() => setStep('ask')}>Atrás</button><button type="button" className="d-btn blue wide" onClick={start}>Empezar a leer</button></div>
+      <div className={inicio ? 'd-row1' : 'd-row2'}>{!inicio && <button type="button" className="d-btn white" onClick={() => setStep('ask')}>Atrás</button>}<button type="button" className="d-btn blue wide" onClick={start}>Empezar a leer</button></div>
     </div>}
     {step === 'marcar' && <div className="d-form">
       <BiblePick data={data} picked={picked} setPicked={setPicked} verses={verses} setVerses={setVerses} />
       <div className="d-row2"><button type="button" className="d-btn white" onClick={() => setStep('done')}>Luego</button><button type="button" className="d-btn green wide" disabled={!picked.length} onClick={() => { commit(d => markBible(d, today, picked, verses)); onMessage('Capítulos marcados.'); setPicked([]); setVerses(''); setStep('done') }}>Marcar capítulos</button></div>
     </div>}
+    {step === 'cierre' && <div className="d-form">
+      <label className="d-field">¿En qué página quedaste? <small>opcional</small><input className="d-input num" type="number" inputMode="numeric" min={1} max={20000} value={page} onChange={e => setPage(e.target.value)} /></label>
+      <label className="d-field">¿Algo que quieras recordar? <small>opcional</small><textarea className="d-input" rows={2} maxLength={2000} value={idea} onChange={e => setIdea(e.target.value)} /></label>
+      <div className="d-row2"><button type="button" className="d-btn white" onClick={() => cierra(false)}>Omitir</button><button type="button" className="d-btn green wide" disabled={!page && !idea.trim()} onClick={() => cierra(true)}>Guardar</button></div>
+    </div>}
     {step === 'done' && <div className="d-done-line"><DuoIcon name="check" size={26} />{biblia ? '¡Ya leíste tu Biblia hoy!' : '¡Ya leíste hoy! Si leíste más, agrégalo.'}</div>}
     {step === 'done' && <button type="button" className="d-btn white wide" onClick={() => setStep(biblia ? 'yes' : 'ask')}>{biblia ? 'Agregar otro capítulo' : 'Agregar otra lectura'}</button>}
-    {biblia ? <BibleProgressLine data={data} /> : <Stats data={data} />}
+    {biblia && <BibleProgressLine data={data} />}
+    {onVer && !biblia && step !== 'cierre' && step !== 'marcar' && <button type="button" className="d-link" onClick={onVer}>Ver mis libros y mi historial</button>}
   </Sheet>
 }

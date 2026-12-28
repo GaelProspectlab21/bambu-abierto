@@ -1860,6 +1860,18 @@ ok('dónde entrenas: casa, gym o mixto, con pesas, máquinas, remo y calentamien
   ok('sueño: dos preguntas o el Garmin, 20 min de tolerancia, tu corrección manda, consejo del día y rutina corta; amigos de la otra versión enseñan sus puntos')
 }
 {
+  const L = moduleOf('lectura'), dia = '2026-12-27', w = { id: 'w1', title: 'Hábitos', status: 'reading', currentPage: 40, totalPages: 100 }
+  assert.deepEqual([L.avanza(w, 60, dia).status, L.avanza(w, 100, dia).status, L.avanza(w, 100, dia).finishedOn], ['reading', 'done', dia])
+  const vuelve = L.avanza({ ...w, status: 'done', finishedOn: '2026-01-01' }, 20, dia); assert.deepEqual([vuelve.status, vuelve.finishedOn, vuelve.currentPage], ['reading', undefined, 20], 'corregir la página lo regresa a leyendo')
+  const base = normalizeData({ ...EMPTY_DATA, works: [w] }), t0 = new Date(`${dia}T12:00:00`).getTime(), leyendo = L.startReading(base, dia, 'Hábitos', null, t0), fin = L.stopReading(leyendo, t0 + 600000)
+  assert.equal(fin.reading[0].id, leyendo.activeReading.id); assert.equal(L.stopReading({ ...fin, activeReading: leyendo.activeReading }, t0 + 600000).reading.length, 2, 'nunca se pierde una lectura')
+  const c = L.cierraLectura(fin, fin.reading[0].id, dia, 55, ' Una idea '); assert.deepEqual([c.works[0].currentPage, c.reading[0].pageTo, c.reading[0].takeaway], [55, 55, 'Una idea']); assert.equal(L.cierraLectura(fin, 'nada', dia, 5, ''), fin)
+  assert.equal(L.cierraLectura(fin, fin.reading[0].id, dia, 10, '').works[0].currentPage, 40, 'no regresa tu página')
+  const app = fs.readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8'), pg = fs.readFileSync(path.join(__dirname, '../src/ReadingPage.tsx'), 'utf8')
+  assert.match(app, /NAV\.filter\(n => allowed\(n\.id\)\)/, 'Lectura sale en la barra'); assert.doesNotMatch(pg, /rincón|Crónica/); assert.match(fs.readFileSync(path.join(__dirname, '../src/HoyLista.tsx'), 'utf8'), /onVer=\{\(\) => \{ setSheet\(null\); go\('Lectura'\) \}\}/)
+  ok('lectura: en la barra, una sola página, sin preguntas obligatorias y con tu página al día')
+}
+{
   const F = moduleOf('fotos'), f = (id, day, pose, at = 1) => ({ id, day, pose, at }), hoy = '2026-12-27'
   const l = [f('a', '2026-10-05', 'frente'), f('b', '2026-12-20', 'frente'), f('c', '2026-12-20', 'lado', 2), f('d', '2026-11-27', 'espalda')]
   assert.deepEqual(F.porMes(l).map(m => [m.titulo, m.fotos.map(x => x.id).join('')]), [['Diciembre 2026', 'cb'], ['Noviembre 2026', 'd'], ['Octubre 2026', 'a']])
@@ -3868,7 +3880,7 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
   const vuelta = applyRecords(normalizeData({ ...EMPTY_DATA }), rows.map(r => ({ ...r, payload: JSON.parse(JSON.stringify(r.payload)) })))
   assert.deepEqual(vuelta.ahorros, d.ahorros)
   const app = fs.readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8')
-  assert.ok(app.includes('const MAX_BARRA = 5') && app.includes('tabs.slice(0, MAX_BARRA - 1)') && app.includes('tabs.slice(MAX_BARRA - 1)') && app.includes('Más secciones'))
+  assert.ok(app.includes('const MAX_BARRA = 6') && app.includes('tabs.slice(0, MAX_BARRA - 1)') && app.includes('tabs.slice(MAX_BARRA - 1)') && app.includes('Más secciones'))
   ok('finanzas: últimos 6 meses (sin contar mover) y metas de ahorro por saldo o a mano con cuánto al mes; barra de abajo con 4 secciones + Más')
 }
 {

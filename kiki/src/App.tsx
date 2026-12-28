@@ -61,7 +61,7 @@ import { votesOn } from './lib/identity'
 import { cobrarFijos } from './lib/finanzas'
 import { Sheet } from './Sheet'
 
-const MAX_BARRA = 5
+const MAX_BARRA = 6
 const NAV: { id: Section; icon: DuoIconName; label: string }[] = [
   { id: 'Hoy', icon: 'casa', label: 'Hoy' }, { id: 'Entrenar', icon: 'pesa', label: 'Entrenar' }, { id: 'Tareas', icon: 'lista', label: 'Tareas' }, { id: 'Lectura', icon: 'libro', label: 'Lectura' },
   { id: 'Comida', icon: 'plato', label: 'Comida' },
@@ -569,7 +569,7 @@ export default function App() {
   const mods = modulesOf(data.settings)
   const competir = esCompetir(data.settings)
   const allowed = (id: Section) => competir && (OCULTAS_EN_COMPETIR as readonly string[]).includes(id) ? false : id === 'Amigos' && !competir && data.settings.sinAmigos ? false : id === 'Lectura' ? mods.reading : id === 'Entrenar' ? mods.training : id === 'Tareas' ? mods.focus : id === 'Comida' ? mods.food : id === 'Finanzas' ? mods.money : id !== 'Noche' && id !== 'Hábitos' && id !== 'Enfoque'
-  const nav = NAV.filter(n => allowed(n.id) && (n.id !== 'Lectura' || competir))
+  const nav = NAV.filter(n => allowed(n.id))
   const tabs = nav.filter(n => n.id !== 'Ajustes')
   const enBarra = !compu && tabs.length > MAX_BARRA ? tabs.slice(0, MAX_BARRA - 1) : tabs
   const enMas = !compu && tabs.length > MAX_BARRA ? tabs.slice(MAX_BARRA - 1) : []
