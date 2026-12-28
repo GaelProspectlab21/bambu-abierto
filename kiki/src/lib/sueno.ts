@@ -11,7 +11,7 @@ export const DESDE_SUENO = '2026-12-29'
 
 export type Fases = { profundo: number; ligero: number; rem: number; despierto: number }
 export type Detalle = {
-  pulso?: [number, number]
+  pulso?: [number, number] | [number]
   hrv?: [number, number, number, number, number]
   aire?: [number, number, number]
   oxigeno?: [number, number]
@@ -95,7 +95,7 @@ export function leeDetalle(t: string): Detalle | undefined {
   }
   for (const x of t.split('.')) {
     const k = x[0], v = x.slice(1)
-    if (k === 'h') d.pulso = varios(v, 2, 25, 200) as Detalle['pulso']
+    if (k === 'h') d.pulso = varios(v, v.includes(',') ? 2 : 1, 25, 200) as Detalle['pulso']
     else if (k === 'v') d.hrv = varios(v, 5, 0, 250) as Detalle['hrv']
     else if (k === 'r') d.aire = varios(v, 3, 4, 40) as Detalle['aire']
     else if (k === 'o') d.oxigeno = varios(v, 2, 50, 100) as Detalle['oxigeno']

@@ -1860,6 +1860,12 @@ ok('dónde entrenas: casa, gym o mixto, con pesas, máquinas, remo y calentamien
   ok('sueño: dos preguntas o el Garmin, 20 min de tolerancia, tu corrección manda, consejo del día y rutina corta; amigos de la otra versión enseñan sus puntos')
 }
 {
+  const S = moduleOf('sueno'), n = S.nocheReloj({ id: '1798369350264', tipo: 'deporte', cantidad: 27000, nota: 'sueno~h52.v62,60,4,52,74.r15,11,19.o95,89.s18.w2.y24,91.m495.i20.b1.k1310.q432310.j4', extra: '84~21:22~05:02~90~260~100~10~480', dia: '2026-12-27', hora: '05:02' })
+  assert.deepEqual([n.puntos, n.minutos, n.necesita, n.detalle.pulso, n.detalle.partes, n.detalle.consejo], [84, 450, 480, [52], [4, 3, 2, 3, 1, 0], 4], 'lo que manda el lector del servidor entra completo')
+  assert.equal(S.leeDetalle('h52,48').pulso.length, 2); assert.equal(S.leeDetalle('h52,'), undefined); assert.equal(S.leeDetalle('h9'), undefined)
+  ok('sueño desde el servidor: entra con pulso promedio y sin mínimo')
+}
+{
   const L = moduleOf('lectura'), dia = '2026-12-27', w = { id: 'w1', title: 'Hábitos', status: 'reading', currentPage: 40, totalPages: 100 }
   assert.deepEqual([L.avanza(w, 60, dia).status, L.avanza(w, 100, dia).status, L.avanza(w, 100, dia).finishedOn], ['reading', 'done', dia])
   const vuelve = L.avanza({ ...w, status: 'done', finishedOn: '2026-01-01' }, 20, dia); assert.deepEqual([vuelve.status, vuelve.finishedOn, vuelve.currentPage], ['reading', undefined, 20], 'corregir la página lo regresa a leyendo')
