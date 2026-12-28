@@ -1912,7 +1912,11 @@ ok('dónde entrenas: casa, gym o mixto, con pesas, máquinas, remo y calentamien
   const pg = fs.readFileSync(path.join(__dirname, '../src/Progreso.tsx'), 'utf8'), pe = fs.readFileSync(path.join(__dirname, '../src/Peso.tsx'), 'utf8')
   assert.ok(pg.indexOf('<PhotoLab') < pg.indexOf('<Peso')); assert.match(pe, /useState\(conBascula\)/); assert.match(pe, /\{prendido && <>/)
   assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../src/PhotoLab.tsx'), 'utf8'), /fetch\(|supabase|nube/, 'las fotos no salen del aparato')
-  const pl = fs.readFileSync(path.join(__dirname, '../src/PhotoLab.tsx'), 'utf8'); assert.match(pl, />Abrir fotos</); assert.match(pl, /Cómo tomarlas/); assert.match(pl, /Consejos/)
+  const pl = fs.readFileSync(path.join(__dirname, '../src/PhotoLab.tsx'), 'utf8'); assert.match(pl, />Abrir fotos</); assert.match(pl, />Consejos</); assert.doesNotMatch(pl, /Cómo tomarlas|temporizador/)
+  const cf = fs.readFileSync(path.join(__dirname, '../src/CamaraFoto.tsx'), 'utf8'), C = moduleOf('camaraFoto')
+  assert.doesNotMatch(cf, /fetch\(|supabase|download|\.share\(|indexedDB/, 'la cámara no guarda ni manda nada por su cuenta'); assert.match(cf, /getTracks\(\)\.forEach\(t => t\.stop\(\)\)/); assert.match(cf, /return apaga \}/, 'al cerrar se apaga la cámara'); assert.match(cf, /onSubir/)
+  assert.deepEqual(C.cortar(1920, 1440), { x: 420, y: 0, w: 1080, h: 1440 }); assert.deepEqual(C.cortar(720, 1280), { x: 0, y: 160, w: 720, h: 960 }); assert.deepEqual(C.cortar(900, 1200), { x: 0, y: 0, w: 900, h: 1200 }, 'lo que se ve es lo que se guarda')
+  { const antes = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'), m = new Map(); Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) } }); try { assert.equal(C.tiempoGuardado(), 10); C.ponTiempo(0); assert.equal(C.tiempoGuardado(), 0); C.ponTiempo(3); assert.equal(C.tiempoGuardado(), 3); C.ponTiempo(7); assert.equal(C.tiempoGuardado(), 10) } finally { if (antes) Object.defineProperty(globalThis, 'localStorage', antes); else delete globalThis.localStorage } }
   ok('progreso: tres ángulos al mes, archivo por mes, peso solo si lo prendes y fotos que no salen del aparato')
 }
 {

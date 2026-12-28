@@ -2302,7 +2302,7 @@ button.d-sn-dia { cursor: pointer; } .d-sn-dia small { color: var(--d-dim); font
 .d-lec-historia p { margin: 0; font-size: 17px; font-weight: 700; } .d-lec-historia blockquote { margin: 4px 0 0; padding: 10px 14px; border-radius: 14px; background: var(--d-soft); font-size: 16px; font-weight: 700; line-height: 1.4; }
 .d-cap-otro { display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 8px; } .d-cap-otro button { grid-column: 1 / -1; } .d-form textarea.d-input { padding: 12px 16px; }
 .d-lec-biblia .d-bible-progress { margin: 0; padding: 0; border: 0; background: none; }
-.d-lec, .d-ft, .d-sheet.verde { --gold: var(--d-green); --d-blue: var(--d-green-ink); --d-blue-light: var(--d-green-light); --d-blue-edge: var(--d-green-lip); --d-blue-lip: var(--d-green-lip); }
+.d-lec, .d-ft, .d-cf, .d-sheet.verde { --gold: var(--d-green); --d-blue: var(--d-green-ink); --d-blue-light: var(--d-green-light); --d-blue-edge: var(--d-green-lip); --d-blue-lip: var(--d-green-lip); }
 .d-big-choice.suave { background: var(--d-soft); box-shadow: 0 6px 0 var(--d-line); }
 .d-bi { display: grid; gap: 14px; } .d-bi h2 { margin: 0; font-size: 24px; font-weight: 900; line-height: 1.2; } .d-bi p.d-field { margin: 0; } .d-bi-voy { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 10px; margin-top: 8px; } .d-bi-libros { max-height: 260px; overflow-y: auto; margin-top: 10px; }
 .d-ft-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .d-ft-cabeza h2 { margin: 0; } .d-ft-como { min-height: 44px; padding: 0 16px; border: 2px solid var(--d-green-lip); border-radius: 99px; background: var(--d-green-light); color: var(--d-green-ink); font: inherit; font-size: 16px; font-weight: 900; cursor: pointer; }
@@ -2315,3 +2315,17 @@ button.d-sn-dia { cursor: pointer; } .d-sn-dia small { color: var(--d-dim); font
 .d-lec-hoy .d-btn.wide { letter-spacing: .02em; } @media (max-width: 400px) { .d-lec-hoy .d-btn.wide { padding-inline: 10px; font-size: 15px; } }
 .d-lec .trazo { background: linear-gradient(90deg, var(--d-green) var(--pct, 0%), var(--d-line) var(--pct, 0%)); }
 .d-ft-nav .d-sn-ir, .d-ft-una nav .d-sn-ir { flex: none; width: 48px; min-width: 48px; height: 48px; padding: 0; }
+.d-ft-burbuja ul { display: grid; gap: 6px; }
+.d-cf { position: fixed; inset: 0; z-index: 110; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; gap: 12px; padding: max(10px, env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom)); background: #05090c; color: #fff; outline: none; }
+.d-cf header { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; width: 100%; max-width: 560px; } .d-cf header h2 { margin: 0; font-size: 24px; font-weight: 900; text-align: center; } .d-cf .d-x { color: #fff; } .d-cf .d-x:hover { background: rgba(255, 255, 255, .14); }
+.d-cf-marco { position: relative; align-self: center; display: grid; place-items: center; height: 100%; max-width: 100%; aspect-ratio: 3 / 4; border-radius: 26px; background: #10191f; overflow: hidden; container-type: size; }
+@media (max-aspect-ratio: 3 / 5) { .d-cf-marco { width: 100%; height: auto; max-height: 100%; } }
+.d-cf-marco :is(video, img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .d-cf-marco .espejo { transform: scaleX(-1); } .d-cf-marco [hidden] { display: none; }
+.d-cf-marco p { position: relative; margin: 0; padding: 0 26px; font-size: 20px; font-weight: 800; line-height: 1.4; text-align: center; }
+.d-cf-guia { position: relative; height: 88%; color: rgba(255, 255, 255, .5); pointer-events: none; } .d-cf-guia svg { height: 100%; } .d-cf-guia g { stroke-width: 1.6; }
+.d-cf-marco strong { position: relative; font-size: 46cqh; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 6px 24px rgba(0, 0, 0, .55); }
+.d-cf footer { display: grid; justify-items: center; gap: 14px; width: 100%; max-width: 420px; } .d-cf-fin small { font-size: 16px; font-weight: 700; color: #c8d3d8; text-align: center; }
+.d-cf-tiempo { display: flex; gap: 4px; padding: 4px; border-radius: 99px; background: #1c272d; } .d-cf-tiempo button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 99px; background: none; color: #dfe7ea; font: inherit; font-size: 16px; font-weight: 900; cursor: pointer; } .d-cf-tiempo .on { background: #fff; color: #10191f; }
+.d-cf-mando { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; width: 100%; } .d-cf-mando > button:not(.d-cf-disparo) { min-height: 48px; border: 0; background: none; color: #fff; font: inherit; font-size: 17px; font-weight: 900; cursor: pointer; }
+.d-cf-disparo { display: grid; place-items: center; width: 82px; height: 82px; padding: 0; border: 5px solid #fff; border-radius: 50%; background: none; cursor: pointer; } .d-cf-disparo i { width: 60px; height: 60px; border-radius: 50%; background: #fff; transition: scale .15s, border-radius .15s, background .15s; } .d-cf-disparo:active i { scale: .88; } .contando .d-cf-disparo i { scale: .56; border-radius: 10px; background: var(--d-red); }
+.d-cf button:disabled { opacity: .35; cursor: default; } .d-cf button:focus-visible { outline: 3px solid var(--d-green); outline-offset: 3px; }

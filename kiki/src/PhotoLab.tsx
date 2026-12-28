@@ -5,19 +5,13 @@ import { photoSummary } from './lib/photoSummary'
 import { dateKey, makeId, type AppData } from './lib/model'
 import { haptic } from './lib/haptic'
 import { DuoIcon } from './DuoIcons'
+import { CamaraFoto } from './CamaraFoto'
 import { Sheet } from './Sheet'
+import { Silueta } from './Silueta'
 import { fmtDay } from './ui'
 
 type Commit = (update: (d: AppData) => AppData) => void
 const fecha = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })
-
-function Silueta({ pose }: { pose: Pose }) {
-  return <svg viewBox="0 0 80 150" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
-    {pose === 'lado'
-      ? <><circle cx="40" cy="20" r="12" /><path d="M52 20l5 3-5 2M34 36c-6 8-7 22-5 36l1 20 2 48M46 36c7 8 7 22 4 36l-2 20 1 48M32 140h14M40 44c4 12 5 24 4 38" /></>
-      : <><circle cx="40" cy="20" r="12" /><path d="M31 36c-9 1-14 5-15 12l-4 36M49 36c9 1 14 5 15 12l4 36M25 50l4 30-3 60M55 50l-4 30 3 60M40 92l-4 48M40 92l4 48" />{pose === 'espalda' ? <path d="M40 42v36M32 52l-3 10M48 52l3 10" strokeWidth="3" /> : <path d="M36 19h.1M44 19h.1M36 24q4 3 8 0" strokeWidth="3" />}</>}
-  </g></svg>
-}
 
 function AntesDespues({ antes, despues }: { antes: string; despues: string }) {
   const [pct, setPct] = useState(50)
@@ -32,7 +26,7 @@ function AntesDespues({ antes, despues }: { antes: string; despues: string }) {
 
 export function PhotoLab({ data, commit, onMessage, bascula = false }: { data: AppData; commit: Commit; bascula?: boolean; onMessage: (t: string, undo?: () => void) => void }) {
   const [photos, setPhotos] = useState<Photo[] | null>(null), [busy, setBusy] = useState<Pose | null>(null), [error, setError] = useState('')
-  const [open, setOpen] = useState<string | null>(null), [archivo, setArchivo] = useState(false), [mes, setMes] = useState<string | null>(null), [como, setComo] = useState(false)
+  const [open, setOpen] = useState<string | null>(null), [archivo, setArchivo] = useState(false), [mes, setMes] = useState<string | null>(null), [consejos, setConsejos] = useState(false), [camara, setCamara] = useState<Pose | null>(null)
   const [pose, setPose] = useState<Pose>('frente'), [desdeId, setDesde] = useState<string | null>(null)
   const urls = useRef(new Map<string, string>()), input = useRef<HTMLInputElement>(null), para = useRef<Pose>('frente')
   const today = dateKey()
@@ -47,18 +41,18 @@ export function PhotoLab({ data, commit, onMessage, bascula = false }: { data: A
     if (!u) { u = URL.createObjectURL(p.blob); urls.current.set(p.id, u) }
     return u
   }
-  const toma = (p: Pose) => { haptic(10); para.current = p; input.current?.click() }
+  const toma = (p: Pose) => { haptic(10); para.current = p; setCamara(p) }
 
-  async function add(file: File | undefined) {
+  async function add(file: Blob | undefined) {
     if (!file) return
     const cual = para.current
-    setBusy(cual); setError('')
+    setCamara(null); setBusy(cual); setError('')
     try {
       const { blob, w, h } = await compress(file)
       await savePhoto({ id: makeId(), day: today, pose: cual, blob, w, h, at: Date.now() })
       commit(d => ({ ...d, body: d.body.some(b => b.day === today) ? d.body.map(b => b.day === today ? { ...b, photos: true } : b) : [...d.body, { id: today, day: today, photos: true }] }))
       haptic([12, 30, 12]); setPose(cual)
-      onMessage('Foto guardada en este aparato.')
+      onMessage('Foto guardada solo en Bambú.')
       await refresh()
     } catch { setError('No se pudo guardar la foto. Prueba con otra.') } finally { setBusy(null); if (input.current) input.current.value = '' }
   }
@@ -85,13 +79,10 @@ export function PhotoLab({ data, commit, onMessage, bascula = false }: { data: A
   const ir = (p: Photo | undefined, t: string, s: string) => <button type="button" className="d-sn-ir" disabled={!p} aria-label={t} onClick={() => { if (p) { haptic(8); setOpen(p.id) } }}>{s}</button>
 
   return <>
-    <input ref={input} className="visually-hidden" type="file" accept="image/*" aria-label="Elegir o tomar foto" tabIndex={-1} onChange={e => void add(e.target.files?.[0])} />
+    <input ref={input} className="visually-hidden" type="file" accept="image/*" aria-label="Subir foto" tabIndex={-1} onChange={e => void add(e.target.files?.[0])} />
     <div className="d-card d-ft">
-      <div className="d-ft-cabeza"><h2>Tus fotos</h2><button type="button" className="d-ft-como" aria-expanded={como} onClick={() => { haptic(8); setComo(!como) }}>¿Cómo tomarlas?</button></div>
-      {como && <div className="d-ft-burbuja">
-        <b>Cómo tomarlas</b><ol><li>Recarga el teléfono a la altura del pecho.</li><li>Pon el temporizador y da 3 pasos atrás.</li><li>Cuerpo completo, parado normal.</li></ol>
-        <b>Consejos</b><ul><li>Siempre el mismo lugar y la misma luz.</li><li>En la mañana, antes de desayunar.</li><li>La misma ropa deportiva.</li></ul>
-      </div>}
+      <div className="d-ft-cabeza"><h2>Tus fotos</h2><button type="button" className="d-ft-como" aria-expanded={consejos} onClick={() => { haptic(8); setConsejos(!consejos) }}>Consejos</button></div>
+      {consejos && <div className="d-ft-burbuja"><ul><li>Siempre el mismo lugar y la misma luz.</li><li>En la mañana, antes de desayunar.</li><li>La misma ropa deportiva.</li></ul></div>}
       <p className="d-ft-que">{prox ? <>Ya tienes las de este mes. Las siguientes, <b>{fmtDay(prox)}</b>.</> : faltan === 3 ? 'Una foto por ángulo, una vez al mes. Toca un cuadro para tomarla.' : <>Te {faltan === 1 ? 'falta 1 ángulo' : `faltan ${faltan} ángulos`} de este mes.</>}</p>
       <div className="d-ft-poses">{lugares.map(({ pose: p, ultima, toca }) => <button key={p} type="button" className={toca ? 'toca' : 'lista'} disabled={busy !== null || photos === null} onClick={() => toca ? toma(p) : setOpen(ultima!.id)} aria-label={toca ? `Tomar foto de ${nombrePose(p).toLowerCase()}` : `Ver tu foto de ${nombrePose(p).toLowerCase()}`}>
         <span className="d-ft-cuadro">{ultima && <img src={url(ultima)} alt="" />}{!ultima && <Silueta pose={p} />}<i aria-hidden="true">{busy === p ? '·' : toca ? '+' : '✓'}</i></span>
@@ -99,8 +90,10 @@ export function PhotoLab({ data, commit, onMessage, bascula = false }: { data: A
       </button>)}</div>
       {error && <p role="alert" className="d-hint red">{error}</p>}
       {todas.length > 0 && <button type="button" className="d-btn green wide" onClick={() => { setMes(null); setArchivo(true) }}>Abrir fotos</button>}
-      <p className="d-ft-privado"><DuoIcon name="candado" size={26} />Solo se guardan en este aparato. No se suben a internet ni las ven tus amigos.</p>
+      <p className="d-ft-privado"><DuoIcon name="candado" size={26} />Se quedan solo en Bambú, en este aparato. Las que tomas aquí no van a tu galería, a internet ni a tus amigos.</p>
     </div>
+
+    {camara && <CamaraFoto pose={camara} onFoto={f => void add(f)} onSubir={() => input.current?.click()} onCerrar={() => setCamara(null)} />}
 
     {comparables.length > 0 && ahora && antes && antes.id !== ahora.id && <div className="d-card d-ft">
       <h2>Antes y después</h2>
