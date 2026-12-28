@@ -70,7 +70,7 @@
       [H * .8, W * (c ? .95 : .56), H * (c ? .13 : .21), c ? 64 : 104, 0], [T.dentro - H * .5, W * (c ? .95 : .56), H * (c ? .13 : .21), c ? 64 : 104, 0], [T.dentro, W * (c ? .95 : .955), H * .2, c ? 64 : 84, 0],
       [T.amigos - H * .75, W * (c ? .95 : .955), H * .3, c ? 64 : 110, 0], [T.amigos - H * (c ? .3 : .1), W * (c ? .95 : .5), H * 1.02, c ? 64 : 230, 0], [T.amigos + H * .1, W * .5, H * 1.6, 230, 0],
       [Math.max(T.amigos + H * .2, fin - H * .55), W * .5, H * 1.6, c ? 280 : 400, 1], [fin, W * .5, lugar(final, null)[1] + final.offsetHeight * .52 - fin, c ? 260 : 286, 1]]
-    noche = [[T.extras - H * .7, H * 1.1], [T.extras - H * .15, H * (c ? .1 : .14)], [T.extras + H * .15, H * (c ? .1 : .14)], [T.extras + H * .7, H * -.1]]
+    noche = [[T.extras - H * .7, H * 1.1], [T.extras - H * .15, H * (c ? .1 : .14)], [T.mas + H * .15, H * (c ? .1 : .14)], [T.mas + H * .7, H * -.1]]
     siembra()
   }
   const sitio = (k, v) => { let i = 0; while (i < k.length - 2 && v >= k[i + 1][0]) i++; const t = suave(tramo(v, k[i][0], k[i + 1][0])); return k[i].map((n, j) => mez(n, k[i + 1][j], t)) }
@@ -102,6 +102,23 @@
   const rueda = () => { if (scrollY > 40) amanece(); viste(); if (scrollY < H * .5) reinicia(); if (calmado) { y = scrollY; pinta() } else anda() }
   function amanece () { if (despierto) return; despierto = true; t0 = performance.now(); viste(); anda() }
   const remide = () => { mide(); viste(); pinta() }
+  let libreEn = 0, ultimaRueda = 0, fuerza = 0, junto = 0
+  if (!calmado) addEventListener('wheel', e => {
+    if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.deltaY) return
+    const ahora = performance.now(), va1 = Math.sign(e.deltaY), d = Math.abs(e.deltaY) * (e.deltaMode ? 40 : 1), pausa = ahora - ultimaRueda > 160
+    let i = 0; tope.forEach((a, k) => { if (a <= scrollY + H * .5) i = k })
+    const s = secciones[i], sobra = i && s.offsetHeight > H + 4 && (va1 > 0 ? scrollY + H < tope[i] + s.offsetHeight - 2 : scrollY > tope[i] + 2)
+    if (sobra && ahora > libreEn) { ultimaRueda = ahora; return }
+    e.preventDefault()
+    const empuja = pausa || d > fuerza * 1.35 + 4
+    if (pausa) junto = 0
+    ultimaRueda = ahora; fuerza = d
+    if (ahora < libreEn || !empuja && !junto) return
+    junto += d; if (junto < 24) return
+    const n = Math.min(tope.length - 1, Math.max(0, i + va1)); junto = 0
+    if (n === i && Math.abs(scrollY - tope[i]) < 2) return
+    libreEn = ahora + 820; scrollTo({ top: Math.min(tope[n], fin), behavior: 'smooth' })
+  }, { passive: false })
   addEventListener('scroll', rueda, { passive: true }); addEventListener('resize', remide, { passive: true })
 
   // Doce apps que se vuelven una: cada una vuela al centro, queda Bambú y se abre
@@ -143,7 +160,7 @@
     const lista = secciones.slice(1).map(s => $$('h2, .baja, .marcas, .fichas, .liga, .tabs, .junta, .objeto > *, .cual, .pasos, .extras li, .faq, .accion', s).map((e, i) => [e, i, e.getBoundingClientRect().top < 0]))
     lista.flat().forEach(([e, i, pasada]) => {
       if (pasada) return
-      e.style.setProperty('--r', `${Math.min(.32, (e.matches('.extras li') ? (i - 5) * .08 : e.matches('.objeto > *') ? .05 : i * .08)).toFixed(2)}s`); e.classList.add('sube'); entra.observe(e)
+      e.style.setProperty('--r', `${Math.min(.32, (e.matches('.objeto > *') ? .05 : i * .08)).toFixed(2)}s`); e.classList.add('sube'); entra.observe(e)
     })
   }
 
