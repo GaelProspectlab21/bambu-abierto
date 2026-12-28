@@ -1,6 +1,7 @@
 import type { AppData } from './model'
 import type { OnboardingResult } from '../Onboarding'
 import { semanaVacia } from './armar'
+import { contestaSueno, ponSeccion } from './adaptar'
 import { localStorage } from './almacen'
 
 const CLAVE = 'bambu.inicio.pendiente'
@@ -10,10 +11,11 @@ const conFoto = (body: AppData['body'], day: string): AppData['body'] => body.so
 
 export function aplicarInicio(d: AppData, r: OnboardingResult, hoy: string): AppData {
   const train = r.competir ? { ...(d.settings.train ?? semanaVacia()), lock: false } : { ...(d.settings.train ?? semanaVacia()), ...(r.entreno ?? {}), ...(r.rutina?.week.some(Boolean) ? { week: r.rutina.week } : {}) }
-  return { ...d, profile: { name: r.name || 'Tú', onboardingComplete: true },
-    settings: { ...d.settings, modules: r.modules, ...(r.rutina?.equipo?.length ? { equipment: r.rutina.equipo } : {}), ...(r.rutina?.armado ? { armado: r.rutina.armado } : {}), habits: r.habits, ...(r.age ? { age: r.age } : {}), sinEdad: r.age ? undefined : true, ...(r.wake ? { reminders: { ...d.settings.reminders, wake: r.wake } } : {}), ...(r.deporteFijo ? { deporteFijo: r.deporteFijo } : {}), ...(r.garmin ? { garmin: true } : {}), ...(r.garminModo ? { garminModo: r.garminModo } : {}), ...(r.actividadPrivada ? { actividadPrivada: true } : {}), ...(r.minLibres !== undefined ? { minLibres: r.minLibres } : {}), ...(r.sinAmigos ? { sinAmigos: true } : {}), ...(r.finanzas ? { finanzasAviso: true, ...(r.finanzas.clave ? { finanzasClave: r.finanzas.clave } : {}), ...(r.finanzas.proteger === 'google' ? { finanzasPideGoogle: true } : {}) } : {}), train, walkDaily: true, cardioSetup: true, modo: r.competir ? 'competir' : undefined },
+  const listo: AppData = { ...d, profile: { name: r.name || 'Tú', onboardingComplete: true },
+    settings: { ...d.settings, modules: r.modules, ...(r.rutina?.equipo?.length ? { equipment: r.rutina.equipo } : {}), ...(r.rutina?.armado ? { armado: r.rutina.armado } : {}), habits: r.habits, ...(r.age ? { age: r.age } : {}), sinEdad: r.age ? undefined : true, ...(r.deporteFijo ? { deporteFijo: r.deporteFijo } : {}), ...(r.garmin ? { garmin: true } : {}), ...(r.garminModo ? { garminModo: r.garminModo } : {}), ...(r.actividadPrivada ? { actividadPrivada: true } : {}), ...(r.minLibres !== undefined ? { minLibres: r.minLibres } : {}), ...(r.sinAmigos ? { sinAmigos: true } : {}), ...(r.finanzas ? { finanzasAviso: true, ...(r.finanzas.clave ? { finanzasClave: r.finanzas.clave } : {}), ...(r.finanzas.proteger === 'google' ? { finanzasPideGoogle: true } : {}) } : {}), train, walkDaily: true, cardioSetup: true, modo: r.competir ? 'competir' : undefined },
     habits: r.firstVotes.length ? { ...d.habits, [hoy]: [...new Set([...(d.habits[hoy] ?? []), ...r.firstVotes])] } : d.habits,
     ...(r.foto ? { body: conFoto(d.body, r.foto.day) } : {}) }
+  return r.sueno ? contestaSueno(listo, r.sueno, hoy) : r.sinSueno ? ponSeccion(listo, 'apagada', hoy) : listo
 }
 
 export function guardarInicio(r: OnboardingResult): void { try { localStorage.setItem(CLAVE, JSON.stringify(r)) } catch { void 0 } }

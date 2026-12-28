@@ -1,7 +1,7 @@
 import type { Modules, Routine } from './model'
 import { CATALOG, newItem } from './rutina'
 
-export type Meta = 'fuerte' | 'cel' | 'leer' | 'dios' | 'tareas' | 'comer' | 'dinero'
+export type Meta = 'fuerte' | 'cel' | 'leer' | 'dios' | 'tareas' | 'comer' | 'dinero' | 'dormir'
 export const METAS: { id: Meta; label: string; text: string }[] = [
   { id: 'fuerte', label: 'Ejercicio', text: 'La cámara cuenta tus repeticiones' },
   { id: 'comer', label: 'Comida', text: 'Calorías y proteína' },
@@ -9,6 +9,7 @@ export const METAS: { id: Meta; label: string; text: string }[] = [
   { id: 'dinero', label: 'Dinero', text: 'Gastos y cuentas' },
   { id: 'leer', label: 'Lectura', text: 'Cuánto lees al día' },
   { id: 'tareas', label: 'Pendientes', text: 'Tu lista del día' },
+  { id: 'dormir', label: 'Sueño', text: 'Tu hora de dormir y despertar' },
   { id: 'dios', label: 'Biblia', text: 'Tu avance capítulo por capítulo' },
 ]
 
@@ -16,12 +17,13 @@ export function modulosDe(metas: Meta[]): Modules {
   const m = new Set(metas)
   const mods = { training: m.has('fuerte') || m.has('cel'), reading: m.has('leer') || m.has('dios'), bible: m.has('dios'), focus: m.has('tareas'), food: m.has('comer') }
   const money = m.has('dinero')
-  return Object.values(mods).some(Boolean) || money ? { ...mods, money } : { reading: true, bible: false, training: true, focus: true, food: false, money: false }
+  return Object.values(mods).some(Boolean) || money || m.has('dormir') ? { ...mods, money } : { reading: true, bible: false, training: true, focus: true, food: false, money: false }
 }
 
 export function habitosDe(metas: Meta[]): string[] {
   const out = new Set<string>(['cama'])
   if (metas.includes('dios')) out.add('oracion')
+  if (metas.includes('dormir')) { out.add('dormir'); out.add('pantallas') }
   if (metas.includes('cel')) out.add('pantallas')
   if (metas.includes('comer')) { out.add('comida'); out.add('agua') }
   if (metas.includes('fuerte')) out.add('estirar')
@@ -37,7 +39,7 @@ export function diasTexto(dias: number[]): string {
 }
 
 export type Arma = 'bambu' | 'yo'
-export type Paso = 'wake' | 'metas' | 'rutina' | 'armar' | 'deporte' | 'reloj' | 'foto' | 'edad' | 'redes' | 'finanzas' | 'habitos' | 'amigos' | 'final'
+export type Paso = 'wake' | 'metas' | 'rutina' | 'armar' | 'deporte' | 'reloj' | 'foto' | 'edad' | 'redes' | 'finanzas' | 'sueno' | 'horario' | 'habitos' | 'amigos' | 'final'
 export function pasosDe(metas: Meta[], competir: boolean, arma: Arma | null = null): Paso[] {
   const m = new Set(metas), mods = modulosDe(metas), rutina = !competir && m.has('fuerte')
   return ['wake', 'metas',
@@ -48,6 +50,7 @@ export function pasosDe(metas: Meta[], competir: boolean, arma: Arma | null = nu
     ...(mods.food ? ['edad' as Paso] : []),
     ...(!competir && m.has('cel') ? ['redes' as Paso] : []),
     ...(mods.money ? ['finanzas' as Paso] : []),
+    ...(!competir && m.has('dormir') ? ['sueno' as Paso, 'horario' as Paso] : []),
     ...(!competir ? ['habitos' as Paso, 'amigos' as Paso] : []),
     'final']
 }

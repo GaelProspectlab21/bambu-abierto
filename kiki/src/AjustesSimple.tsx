@@ -12,7 +12,9 @@ import { supabase } from './lib/supabase'
 import { correoVerificado, cuenta, errorDeCuenta, mandarVerificacion, revisarVerificacion, setLocalOnly } from './lib/nube'
 import { readScope } from './lib/storage'
 import { faltantes, fusionar, resumenLocal } from './lib/fusion'
-import { activeHabits, modulesOf, type AppData, type Modules } from './lib/model'
+import { metaDespertar, pasoDe, ponSeccion, suenoApagado } from './lib/adaptar'
+import { MetaSueno } from './SuenoHorario'
+import { activeHabits, dateKey, modulesOf, type AppData, type Modules } from './lib/model'
 import { habitosDeLista } from './lib/manana'
 import { anotarEtiqueta } from './lib/etiquetas'
 import { nfcUrl, type NfcAction } from './lib/nfc'
@@ -118,6 +120,7 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
   const diasDep = fijo ? DIAS.filter(([d]) => fijo.dias.includes(d)).map(([, l]) => l).join(' y ') : ''
   const usa = MODS.filter(([k]) => mods[k]).map(([, l]) => l)
   const competir = st.modo === 'competir'
+  const plan2 = pasoDe(data)
   const secciones: Seccion[] = [
     { id: 'perfil', grupo: 'Tú', icon: 'casa', titulo: 'Tu perfil', valor: `${data.profile.name || 'Sin nombre'}, ${competir ? 'solo competir' : 'hábitos y racha'}`, explica: 'Tu nombre sale en tu jardín y con tus amigos. También eliges si llevas tu racha de cada día o solo quieres competir.' },
     { id: 'registras', grupo: 'Tú', icon: 'lista', titulo: 'Qué registras', valor: usa.length ? usa.join(', ') : 'Nada todavía', explica: 'Prende lo que quieres llevar en Bambú. Lo que apagas se esconde del menú, pero no se borra: si lo vuelves a prender, ahí sigue todo.' },
@@ -131,7 +134,7 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
     ...(mods.food ? [{ id: 'comida', grupo: 'Tu día', icon: 'plato', titulo: 'Comida', valor: st.sinEdad || !st.age ? 'Sin edad' : `${st.age} años`, explica: 'Tu edad ayuda a calcular cuánto te conviene comer al día. Es opcional y solo se usa para eso.' }] as Seccion[] : []),
     ...(mods.money ? [{ id: 'finanzas', grupo: 'Tu día', icon: 'dinero', titulo: 'Finanzas', valor: st.finanzasClave ? 'Se abre con tu contraseña' : st.finanzasGoogle ? 'Se abre con Google' : 'Sin proteger', explica: 'Anota tus gastos, tus pagos fijos y tus metas. Puedes protegerla con contraseña o con Google para que nadie más la abra en tu teléfono.' }] as Seccion[] : []),
     ...(!competir ? [{ id: 'lista', grupo: 'Tu día', icon: 'estrella', titulo: 'Tu lista de cada día', valor: habitos.length ? `${habitos.slice(0, 2).join(', ')}${habitos.length > 2 ? ` y ${habitos.length - 2} más` : ''}` : 'Vacía', explica: 'Son los hábitos que palomeas en Hoy. Cada uno suma a tu racha y a tu jardín. Se agregan, cambian o quitan desde Hoy.' }] as Seccion[] : []),
-    { id: 'despertar', grupo: 'Tu día', icon: 'sol', titulo: 'Despertar', valor: `Meta a las ${st.reminders.wake}`, explica: 'Tu hora meta para levantarte. Con ella se calcula a qué hora te conviene dormir.' },
+    ...(!suenoApagado(data) ? [{ id: 'despertar', grupo: 'Tu día', icon: 'sol', titulo: 'Sueño', valor: plan2 ? `Vas a las ${plan2.despertar}, meta ${metaDespertar(data)}` : `Despertar a las ${metaDespertar(data)}, ${st.sleepTarget} h`, explica: 'Tu hora para despertar y cuántas horas quieres dormir. Con eso sale tu hora de dormir. Si te queda lejos, Bambú te lleva de media hora en media hora.' }] as Seccion[] : []),
     { id: 'amigos', grupo: 'Tu día', icon: 'amigos', titulo: 'Amigos', valor: st.sinAmigos ? 'Para después' : 'Prendido', explica: 'Retos, la liga de la semana y ver cómo van tus amigos. Si por ahora no lo quieres, apágalo y se esconde la pestaña.' },
     { id: 'avisos', grupo: 'Extras', icon: 'rayo', titulo: 'Avisos', valor: st.avisos ? `A las ${st.avisos.hora}` : 'Apagados', explica: 'Recordatorios en tu teléfono: tu hora de entrenar, tu racha en riesgo y cuando un amigo te reta. Nada de noche.' },
     { id: 'widget', grupo: 'Extras', icon: 'cofre', titulo: 'Widget', valor: st.widget?.llave ? 'Conectado' : 'Sin conectar', explica: 'Ve tu día en la pantalla de inicio del teléfono y en tu reloj sin abrir Bambú.' },
@@ -153,7 +156,7 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
       <p className="d-hint left">{st.modo === 'competir' ? 'Sin racha obligatoria ni camino del día: solo tus zonas y Amigos.' : 'Camino del día, objetivos y racha.'}</p>
     </div>
     if (id === 'registras') return <div className="d-card">
-      <div className="d-mods">{MODS.map(([k, l, icon]) => <button key={k} type="button" className={`d-mod ${mods[k] ? 'on' : ''}`} aria-pressed={mods[k]} onClick={() => set({ modules: { ...mods, [k]: !mods[k], ...(k === 'reading' && mods.reading ? { bible: false } : {}) } })}><DuoIcon name={icon} size={36} off={!mods[k]} /><span>{l}</span></button>)}<button type="button" className={`d-mod ${st.sinAmigos ? '' : 'on'}`} aria-pressed={!st.sinAmigos} onClick={() => set({ sinAmigos: data.settings.sinAmigos ? undefined : true })}><DuoIcon name="amigos" size={36} off={!!st.sinAmigos} /><span>Amigos</span></button></div>
+      <div className="d-mods">{MODS.map(([k, l, icon]) => <button key={k} type="button" className={`d-mod ${mods[k] ? 'on' : ''}`} aria-pressed={mods[k]} onClick={() => set({ modules: { ...mods, [k]: !mods[k], ...(k === 'reading' && mods.reading ? { bible: false } : {}) } })}><DuoIcon name={icon} size={36} off={!mods[k]} /><span>{l}</span></button>)}<button type="button" className={`d-mod ${st.sinAmigos ? '' : 'on'}`} aria-pressed={!st.sinAmigos} onClick={() => set({ sinAmigos: data.settings.sinAmigos ? undefined : true })}><DuoIcon name="amigos" size={36} off={!!st.sinAmigos} /><span>Amigos</span></button><button type="button" className={`d-mod ${suenoApagado(data) ? '' : 'on'}`} aria-pressed={!suenoApagado(data)} onClick={() => { const prende = suenoApagado(data); commit(d => ponSeccion(d, prende ? 'preguntar' : 'apagada', dateKey())); if (prende) onIr?.('Sueño') }}><DuoIcon name="luna" size={36} off={suenoApagado(data)} /><span>Sueño</span></button></div>
     </div>
     if (id === 'version') return <TarjetaVersion conCuenta={cloud} />
     if (id === 'rutina') return <>
@@ -212,9 +215,7 @@ export function AjustesSimple({ data, commit, onMessage, cloud, onExport, onImpo
       {habitos.length ? <ul className="d-aj-lista">{habitos.map(h => <li key={h}><DuoIcon name="check" size={22} />{h}</li>)}</ul> : <p className="d-aj-dato">Todavía no tienes hábitos.</p>}
       {onIr && <button type="button" className="d-btn green wide" onClick={() => onIr('Hoy')}>Cambiarla en Hoy</button>}
     </div>
-    if (id === 'despertar') return <div className="d-card">
-      <label className="d-field">Tu meta para despertar<input className="d-input" type="time" value={st.reminders.wake} onChange={e => e.target.value && set({ reminders: { ...st.reminders, wake: e.target.value } })} /></label>
-    </div>
+    if (id === 'despertar') return <MetaSueno data={data} commit={commit} today={dateKey()} />
     if (id === 'amigos') return <div className="d-card">
       <Toggle on={!st.sinAmigos} onClick={() => set({ sinAmigos: data.settings.sinAmigos ? undefined : true })} title="Amigos" text={st.sinAmigos ? 'Apagado: la pestaña Amigos está escondida.' : 'Prendido: ves la pestaña Amigos, retos y la liga.'} />
     </div>

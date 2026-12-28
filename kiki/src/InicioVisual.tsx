@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { caminoDe, nochesPara, type Horas } from './lib/adaptar'
+import { hhmm, minutesOf } from './lib/reminders'
+import { accionesDe, HorarioCara } from './SuenoHorario'
 import { DuoIcon, type DuoIconName } from './DuoIcons'
 import type { Paso } from './lib/bienvenida'
 import { EMERGENCIA_MIN } from './lib/minutos'
@@ -18,6 +21,8 @@ export const AYUDA: Partial<Record<Paso, string>> = {
   edad: 'Con tu edad calculo cuántas calorías y cuánta proteína te tocan al día. No se comparte con nadie.',
   redes: `Funciona en iPhone con la app Atajos. Cuando abres Instagram, TikTok o la que elijas, tu iPhone le pregunta a Bambú si te queda tiempo. Si no, se cierra y te manda a Bambú a ganar minutos con ejercicio que cuente la cámara. Tienes ${EMERGENCIA_MIN} min para algo importante, como contestar un mensaje. Se arma una sola vez desde Ajustes y necesita tu cuenta.`,
   finanzas: 'Anotas gastos e ingresos en segundos, ves tu mes, pones un tope y una meta de ahorro. Bambú no se conecta a tu banco ni pide tarjetas. La contraseña es solo para abrir Finanzas.',
+  sueno: 'Con tu hora de ahora sé desde dónde empezar. No tiene que ser exacta y nadie más la ve.',
+  horario: 'Si tu meta queda lejos, te adelanto media hora por noche. Cada día ves tu hora de dormir, tu hora de despertar y tres cosas que ayudan. Si una noche no te sale, repites la misma hora. Con un Garmin conectado tus noches llegan solas; si no, pones la hora en Sueño.',
   habitos: `Un hábito es algo pequeño que haces todos los días, como tender la cama o tomar agua. Salen en Hoy, dentro de Tu lista. Los palomeas con un toque y cada uno te da ${XP.habit} XP. Al día siguiente se vuelven a poner: así se hacen costumbre. Algunos se marcan solos cuando haces la actividad. Los cambias cuando quieras.`,
   amigos: 'Tus amigos ven tu apodo, tu nivel, tu racha, tus XP de la semana y tus récords de ejercicio. Nunca ven tus finanzas ni tu comida. Si eliges Para después, la pestaña Amigos no aparece hasta que la prendas en Ajustes.',
   final: 'Plantas una semilla de bambú. El bambú pasa mucho tiempo haciendo raíces bajo tierra y por fuera casi no se nota. Cuando por fin sale, crece rápido y firme. Contigo pasa igual: lo que repites cada día hace raíces antes de que se vea el cambio.',
@@ -46,7 +51,7 @@ function useCompu() {
   return si
 }
 
-type Datos = { paso: Paso; libres: number; habitos: string[]; raices: Raiz[]; firme: number }
+type Datos = { paso: Paso; libres: number; habitos: string[]; raices: Raiz[]; firme: number; sueno: { ahora: Horas; meta?: string; horas: number; bien: boolean } }
 type Dice = { dice: string; paso: number; pasos: number }
 type Motor = { elige: (h: string) => void; quita: () => void }
 
@@ -80,9 +85,22 @@ export function VisualInicio(d: Datos) {
       <ol className="ob-escena-pasos">{dice && Array.from({ length: dice.n }, (_, i) => <li key={i} className={i === dice.i ? 'on' : i < dice.i ? 'ya' : ''} />)}</ol>
     </figure>
     {d.paso === 'foto' && <FotosMes />}
+    {(d.paso === 'sueno' || d.paso === 'horario') && <HorarioPasa {...d.sueno} />}
     {d.paso === 'habitos' && <HabitosHoy habitos={d.habitos} />}
     {d.paso === 'final' && <Plantar raices={d.raices} firme={d.firme} />}
   </>
+}
+
+function HorarioPasa({ ahora, meta, horas, bien }: Datos['sueno']) {
+  const h = bien ? ahora : { cama: '23:30', despertar: '07:30' }, propia = !!meta && nochesPara(h, meta, horas) > 0, fin = propia ? meta! : hhmm(minutesOf(h.despertar) - 90)
+  const camino = caminoDe(h, fin, horas), [t, setT] = useState(0), k = t % (camino.length + 2), i = Math.min(k, camino.length - 1), p = camino[i], ya = k >= camino.length
+  useEffect(() => { const id = window.setInterval(() => setT(x => x + 1), 1500); return () => window.clearInterval(id) }, [])
+  return <figure className="ob-visual pl-figura hn-figura" aria-hidden="true">
+    <div className="hb-tel d-hn"><header className="hb-top"><b>{ya ? 'Ya llegaste' : `Día ${i + 1} de ${camino.length}`}</b></header>
+      <HorarioCara cama={p.cama} despertar={p.despertar} dia={ya ? camino.length + 1 : i + 1} total={camino.length} inicio={h.despertar} meta={fin} />
+      <ul className="d-hn-haz">{accionesDe(p).map(([n, a]) => <li key={n}><DuoIcon name={n} size={30} /><span><b>{a}</b></span></li>)}</ul></div>
+    <figcaption>{ya ? 'Y ahí te quedas' : 'Cada noche, media hora más temprano'}</figcaption>
+  </figure>
 }
 
 function FotosMes() {

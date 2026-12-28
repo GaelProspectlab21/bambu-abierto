@@ -12,12 +12,14 @@ import { Anillo, FASES, GraficaBateria, GraficaHoras, GraficaHorario, GraficaLin
 import { Cumplio, DetalleNoche } from './SuenoDetalle'
 import { AnioSuenoCard, MesSuenoHoja, nombreMes } from './SuenoAnio'
 import { EsencialesCard } from './SuenoEsencial'
+import { HorarioCard, MetaSueno, ArmaHorario } from './SuenoHorario'
+import { faltaPreguntar, leePlan } from './lib/adaptar'
 import { RachaSuenoCard } from './SuenoRacha'
 
 type Commit = (update: (d: AppData) => AppData) => void
 
 function Corregir({ n, data, commit, onClose }: { n: Noche; data: AppData; commit: Commit; onClose: () => void }) {
-  const [a, setA] = useState(n.inicio ?? ''), [b, setB] = useState(n.fin ?? ''), metas = metasSueno(data)
+  const [a, setA] = useState(n.inicio ?? ''), [b, setB] = useState(n.fin ?? ''), metas = metasSueno(data, n.day)
   const guarda = () => { haptic(12); commit(x => guardaNoche(x, ponHoras(nocheDe(x, n.day) ?? n, a, b, metas))); onClose() }
   return <Sheet title={`Noche del ${nombreDia(n.day)}`} onClose={onClose}>
     <div className="d-form">
@@ -65,7 +67,7 @@ function Tendencia({ data, today, abrir, abrirMes }: { data: AppData; today: str
 }
 
 export function SuenoPage({ data, commit, onMessage, go }: { data: AppData; commit: Commit; onMessage: (t: string) => void; go: (s: Section) => void }) {
-  const today = dateKey(), metas = metasSueno(data)
+  const today = dateKey(), metas = metasSueno(data, today), plan = leePlan(data)
   const [mes, setMes] = useState<string | null>(null), [color, setColor] = useState<'puntos' | 'hora'>('puntos'), [vista, setVista] = useState<string | null>(null), [corrigiendo, setCorrigiendo] = useState<string | null>(null)
   const lista = [...noches(data).values()].sort((a, b) => a.day.localeCompare(b.day)), hoy = nocheDe(data, today)
   const consejo = consejoSueno(data, today), mas = masConsejos(data, today)
@@ -73,6 +75,11 @@ export function SuenoPage({ data, commit, onMessage, go }: { data: AppData; comm
   const abierta = vista ? nocheDe(data, vista) : null, porCorregir = corrigiendo ? nocheDe(data, corrigiendo) ?? { day: corrigiendo } : null
   const horas = (x: Noche) => x.inicio && x.fin ? `${x.inicio} a ${x.fin}` : ''
   const abrir = (n: Noche) => { haptic(8); setVista(n.day) }
+
+  if (faltaPreguntar(data)) return <section className="d-page d-sueno">
+    <h1 className="d-title">Sueño</h1>
+    <div className="d-card d-hn-gate"><BroteArt mood="sueno" size={110} /><ArmaHorario data={data} commit={commit} today={today} onListo={() => undefined} /></div>
+  </section>
 
   return <section className="d-page d-sueno">
     <h1 className="d-title">Sueño</h1>
@@ -93,10 +100,12 @@ export function SuenoPage({ data, commit, onMessage, go }: { data: AppData; comm
       <button type="button" className={`d-btn wide ${mideGarmin(data, today) ? 'white' : 'green'}`} onClick={() => setCorrigiendo(today)}>Poner la hora</button>
     </div>}
 
+    <HorarioCard data={data} commit={commit} today={today} onMessage={onMessage} />
+
     {consejo && <div className="d-card d-sn-consejo">
       <BroteArt mood="animo" size={72} />
       <div><p className="d-eyebrow blue">Consejo de hoy</p><h2>{consejo.titulo}</h2><p>{consejo.texto}</p></div>
-      <p className="d-sn-hora"><DuoIcon name="luna" size={34} /><span>Hora sugerida para dormir hoy</span><b>{horaSugerida(data, today)}</b></p>
+      {!plan && <p className="d-sn-hora"><DuoIcon name="luna" size={34} /><span>Hora sugerida para dormir hoy</span><b>{horaSugerida(data, today)}</b></p>}
       {consejo.corta && st.modules?.training !== false && <button type="button" className="d-btn blue wide" onClick={() => go('Entrenar')}>Ver rutina corta</button>}
       {mas.length > 0 && <ul className="d-sn-mas">{mas.map(x => <li key={x.id}><b>{x.titulo}</b><span>{x.texto}</span></li>)}</ul>}
     </div>}
@@ -109,12 +118,7 @@ export function SuenoPage({ data, commit, onMessage, go }: { data: AppData; comm
 
     <Tendencia data={data} today={today} abrir={abrir} abrirMes={setMes} />
 
-    <div className="d-card">
-      <h2>Tu meta</h2>
-      <label className="d-field row">Despertar<input className="d-input" type="time" value={st.reminders.wake} onChange={e => { const v = e.target.value; if (v) commit(d => ({ ...d, settings: { ...d.settings, reminders: { ...d.settings.reminders, wake: v } } })) }} /></label>
-      <label className="d-field row">Horas de sueño<select className="d-input" value={st.sleepTarget} onChange={e => { const v = Number(e.target.value); commit(d => ({ ...d, settings: { ...d.settings, sleepTarget: v } })) }}>{[...new Set([st.sleepTarget, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10, 10.5, 11, 11.5, 12])].sort((a, b) => a - b).map(h => <option key={h} value={h}>{h} h</option>)}</select></label>
-      <p className="d-sn-dato">Entonces te toca dormirte a las <b>{metas.cama}</b>.</p>
-    </div>
+    <MetaSueno data={data} commit={commit} today={today} />
 
     {mes && !abierta && !porCorregir && <MesSuenoHoja data={data} today={today} mes={mes} color={anioSueno(data, today).puntos === null ? 'hora' : color} abrir={abrir} cambiar={setMes} onClose={() => setMes(null)} />}
     {abierta && !porCorregir && <DetalleNoche data={data} today={today} noche={abierta} lista={lista} ver={n => setVista(n.day)} editar={editar(abierta)} corregir={() => setCorrigiendo(abierta.day)} onClose={() => setVista(null)} />}
