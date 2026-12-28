@@ -133,7 +133,6 @@ export function suggestionsFor(section: SectionId, data: AppData, now = Date.now
   if (section === 'Ajustes') {
     if (!data.profile.north?.trim()) out.push({ id: 'north', text: 'Escribe tu norte (en quién te quieres convertir). La reflexión de la noche te lo pregunta cada día.' })
     if (opts.cloud && !cleanReminders(data.settings.reminders).on) out.push({ id: 'remind', text: 'Activa los recordatorios: es lo que más baja la fricción de la reflexión de la noche.' })
-    if (opts.cloud) out.push({ id: 'nfc', text: 'Si tienes una etiqueta NFC, puedes grabar el enlace de «Noche»: un toque abre tu reflexión.' })
     if (!opts.cloud) out.push({ id: 'backup', text: 'Estás sin cuenta: descarga tu respaldo de vez en cuando, tus datos solo viven en este teléfono.' })
   }
   return out.slice(0, 3)

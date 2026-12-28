@@ -9,6 +9,7 @@ import { adventureXpOn } from './aventura'
 import { dungeonXpOn } from './mazmorra'
 import { seasonXpOn } from './temporada'
 import { bossXpOn } from './jefe'
+import { usaEtiquetas } from './etiquetas'
 import { contestada, habitosDe } from './manana'
 import type { Mood } from './brote'
 
@@ -56,7 +57,7 @@ export function broteLine(data: AppData, now = Date.now()): BroteLine {
   if (score.total > 0 && score.pct >= 1) return { mood: 'orgulloso', text: `¡Día completo${name ? `, ${name}` : ''}! Tu bambú está en flor.` }
   if (lockActive(data, today, clockOf(now))) return { mood: 'susto', text: '¡Ya pasó tu hora! Entrena y tus redes se desbloquean.' }
   if (streak > 0 && score.pct < GOOD && hour >= 18) return { mood: 'susto', text: `¡Cuida tu racha de ${streak} ${streak === 1 ? 'día' : 'días'}! Te falta poco.` }
-  if (hour < 12 && bed && !contestada(data, today, bed.id)) return { mood: 'animo', text: '¡Buenos días! Tiende tu cama y toca la etiqueta.' }
+  if (hour < 12 && bed && !contestada(data, today, bed.id)) return { mood: 'animo', text: usaEtiquetas(data, today) ? '¡Buenos días! Tiende tu cama y toca la etiqueta.' : '¡Buenos días! Empieza por tender tu cama.' }
   if (rt && !trained && plan.lock) return { mood: 'animo', text: `Hoy toca ${rt.title.toLowerCase()}. Antes de las ${plan.deadline}.` }
   if (score.done === 0) return { mood: 'calma', text: 'Empieza por uno. El primero es el que más cuesta.' }
   return { mood: 'feliz', text: `¡Vas ${Math.floor(score.done)} de ${score.total}! Sigue así.` }

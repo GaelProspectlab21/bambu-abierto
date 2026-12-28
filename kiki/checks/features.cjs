@@ -1040,7 +1040,7 @@ ok('comida: totales, nube, modo crecimiento sin calorías, fase por cintura, gas
   const set = R.logSet(one, wed, R.routineFor(one, wed).items[1], 5)
   assert.equal(X.xpOn(set, wed), 12)
   assert.equal(X.totalXp(set, wed), 12)
-  assert.equal(X.broteLine(base, at(wed, 8)).text, '¡Buenos días! Tiende tu cama y toca la etiqueta.')
+  assert.equal(X.broteLine(base, at(wed, 8)).text, '¡Buenos días! Empieza por tender tu cama.')
   assert.equal(X.broteLine(base, at(wed, 20)).mood, 'susto')
   assert.equal(X.broteLine(base, at(wed, 14)).text, 'Hoy toca espalda, bíceps y antebrazo. Antes de las 19:00.')
   ok('kiki: XP por objetivo y serie, niveles que crecen y Brote según cómo vas')
@@ -1142,6 +1142,19 @@ ok('comida: totales, nube, modo crecimiento sin calorías, fase por cintura, gas
   assert.equal(M.lograda(et.next, dia, 'cama'), false); assert.equal(J.wakeOn(et.next, dia), '07:10', 'la etiqueta sí guarda la hora')
   assert.equal(N.nfcServerAction(no, { tag: 'habit', habit: 'dormir' }, 1, dia).next, no)
   ok('kiki: las preguntas de la mañana se contestan una vez, el No se guarda y no cuentan como hábitos')
+}
+
+{
+  const E = moduleOf('etiquetas'), X = moduleOf('xp'), N = moduleOf('nfcActions')
+  const day = '2026-12-30', d = normalizeData({ ...EMPTY_DATA, profile: { name: '', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, habits: [{ id: 'cama', label: 'Tender la cama', mark: 'C', when: 'manana' }] } })
+  assert.equal(E.usaEtiquetas(d, day), false, 'sin etiquetas no se mencionan')
+  assert.doesNotMatch(X.broteLine(d, new Date('2026-12-30T08:00:00').getTime()).text, /etiqueta/i)
+  const con = N.bedAction(d, '2026-12-20', '07:00').next
+  assert.equal(E.usaEtiquetas(con, day), true, 'quien tocó la de su cama sí las usa')
+  assert.equal(E.usaEtiquetas(con, '2027-03-01'), false, 'si dejó de usarlas ya no salen')
+  assert.match(X.broteLine(con, new Date('2026-12-30T08:00:00').getTime()).text, /etiqueta/i)
+  for (const f of ['reminders.ts', 'companion.ts']) assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../src/lib', f), 'utf8'), /etiqueta|NFC/)
+  ok('kiki: las etiquetas NFC solo se mencionan a quien ya usó una')
 }
 
 {

@@ -14,6 +14,7 @@ import { AventuraCard, AventuraPage } from './Aventura'
 import { ArmarSheet, CambiarSheet, ElegirRutina } from './ArmarRutina'
 import { cambiarEnSemana, conArmado, minutosDe, quitarDeSemana, recortable, recortar, type Tiempo } from './lib/armar'
 import { Progreso } from './Progreso'
+import { usaEtiquetas } from './lib/etiquetas'
 import { RedesPage } from './Candado'
 import { DuelosPage, useDuelosToca } from './Duelos'
 import { Sello } from '../../src/Sello'
@@ -185,7 +186,7 @@ function Runner({ data, commit, rt, today, start, rest, onClose, corta = 0, falt
         <div className="d-tile green"><span>Series</span><b><DuoIcon name="pesa" size={24} />{prog.done}</b></div>
         <div className="d-tile blue"><span>Tiempo</span><b><DuoIcon name="reloj" size={24} />{min} min</b></div>
       </div>
-      <p className="d-run-next">Toca la etiqueta del piso para cerrarla.</p>
+      {data.activeWorkout && !data.activeWorkout.endedAt && usaEtiquetas(data, today) && <p className="d-run-next">Toca la etiqueta del piso para cerrarla.</p>}
     </div>
     footer = corta && faltan > 0 && onFalta ? <div className="d-row2">
       <button type="button" className="d-btn white" onClick={onFalta}>Hacer lo que falta</button>
