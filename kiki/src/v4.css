@@ -184,7 +184,7 @@ button.promise-check { cursor: pointer; }
 .inline-form .secondary-button { width: auto; flex: none; }
 
 /* ── Bienvenida estilo Clucky: una pregunta por pantalla ───────── */
-.ob { min-height: 100dvh; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; padding: 14px 18px calc(18px + env(safe-area-inset-bottom)); background: var(--canvas); color: var(--ink); }
+.ob { min-height: 100dvh; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; padding: max(14px, env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom)); background: var(--canvas); color: var(--ink); }
 .ob-wake { justify-content: center; align-items: center; text-align: center; gap: 10px; cursor: pointer; }
 .ob-mascot { border: 0; background: none; padding: 0; cursor: pointer; animation: breathe 3.2s ease-in-out infinite; }
 .ob-title { font-family: var(--display); font-variation-settings: 'SOFT' 100; font-size: 30px; margin: 6px 0 0; }

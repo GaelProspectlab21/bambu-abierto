@@ -1,9 +1,9 @@
 import { localStorage } from './lib/almacen'
 import { abrirAjuste } from './lib/ajusteAbrir'
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { dateKey, type AppData, type Routine, type RoutineItem, type RoutineKind, type TrainPlan } from './lib/model'
+import { dateKey, type AppData, type Routine, type TrainPlan } from './lib/model'
 import { recorrer, recorridoDe, semanaDe, sinRecorrer } from './lib/recorrer'
-import { puedeRecorrer, recorridoEmpezado, applyBump, avanceRutina, bloqueEmpezado, bloquesDe, bumps, conKg, kgDe, ponerKg, CATALOG, clockOf, conCorta, conHoyNo, conHoyNoVarios, cortaDe, doneCount, hoyNoDe, label, lockActive, logSet, minutosRutina, newItem, nextStep, planOf, quietBump, roundsOf, routineFor, routineProgress, setsNeeded, setsOn, stepsOf, undoLast, weekIndex, WEEK_DAYS, WEEK_SHORT, type Step } from './lib/rutina'
+import { puedeRecorrer, recorridoEmpezado, applyBump, avanceRutina, bloqueEmpezado, bloquesDe, bumps, conKg, kgDe, ponerKg, clockOf, conCorta, conHoyNo, conHoyNoVarios, cortaDe, doneCount, hoyNoDe, label, lockActive, logSet, minutosRutina, nextStep, planOf, quietBump, roundsOf, routineFor, routineProgress, setsNeeded, setsOn, stepsOf, undoLast, weekIndex, WEEK_DAYS, WEEK_SHORT, type Step } from './lib/rutina'
 import { XP } from './lib/xp'
 import { chime, useNow, useWakeLock } from './ui'
 import { haptic } from './lib/haptic'
@@ -28,6 +28,7 @@ import { Sheet } from './Sheet'
 import { DeporteSheet } from './DeporteSheet'
 import { RelojPendientes } from './RelojPendientes'
 import { EditarDeporte } from './EditarDeporte'
+import { EditorRutina } from './EditorRutina'
 import { ajusteDe, decision, deportePorId, deportesOn, detalleDeporte, distanciaTexto, lista, nombreDeporte, recomendacion, tituloDeporte } from './lib/deportes'
 
 type Commit = (update: (d: AppData) => AppData) => void
@@ -278,64 +279,6 @@ function Runner({ data, commit, rt, today, start, rest, onClose, corta = 0, falt
   </div>
 }
 
-function Editor({ plan, day, onSave, onCancel }: { plan: TrainPlan; day: number; onSave: (p: TrainPlan) => void; onCancel: () => void }) {
-  const [rt, setRt] = useState<Routine | null>(plan.week[day] ? structuredClone(plan.week[day]) : null)
-  const [pick, setPick] = useState('')
-  const [own, setOwn] = useState('')
-  const groups = [...new Set(CATALOG.map(c => c[3]))]
-  const setItem = (i: number, patch: Partial<RoutineItem>) => setRt(r => r && { ...r, items: r.items.map((it, j) => j === i ? { ...it, ...patch } : it) })
-  const move = (i: number, by: number) => setRt(r => { if (!r) return r; const items = [...r.items]; const j = i + by; if (j < 0 || j >= items.length) return r; [items[i], items[j]] = [items[j], items[i]]; return { ...r, items } })
-  const add = (it: RoutineItem) => setRt(r => r && { ...r, items: [...r.items.filter(x => x.when !== 'after'), it, ...r.items.filter(x => x.when === 'after')] })
-
-  return <div className="d-card d-editor">
-    <div className="d-card-head"><h2>{WEEK_DAYS[day]}</h2><button type="button" className="d-link" onClick={() => setRt(rt ? null : { title: 'Rutina', rounds: 3, items: [] })}>{rt ? 'Hacerlo descanso' : 'Poner rutina'}</button></div>
-    {!rt ? <p className="d-hint left">Día de descanso.</p> : <>
-      <label className="d-field">Nombre<input className="d-input" value={rt.title} maxLength={80} onChange={e => setRt({ ...rt, title: e.target.value })} /></label>
-      <label className="d-field">Rondas</label>
-      <div className="d-seg">{[1, 2, 3, 4, 5].map(n => <button key={n} type="button" className={rt.rounds === n ? 'on' : ''} onClick={() => setRt({ ...rt, rounds: n })}>{n}</button>)}</div>
-      <ul className="d-ed-list">{rt.items.map((it, i) => <li key={it.id}>
-        <input className="d-input" value={it.name} maxLength={80} onChange={e => setItem(i, { name: e.target.value })} aria-label="Ejercicio" />
-        <div className="d-ed-row">
-          <select className="d-input" value={it.kind} onChange={e => setItem(i, { kind: e.target.value as RoutineKind })} aria-label="Tipo">
-            <option value="reps">Reps</option><option value="seconds">Segundos</option><option value="free">Solo marcar</option>
-          </select>
-          {it.kind !== 'free' && <input className="d-input num" type="number" inputMode="numeric" min={0} max={3600} value={it.target} onChange={e => setItem(i, { target: Math.max(0, Math.min(3600, Number(e.target.value) || 0)) })} aria-label="Objetivo" />}
-          <select className="d-input" value={it.when ?? ''} onChange={e => setItem(i, { when: (e.target.value || undefined) as RoutineItem['when'] })} aria-label="Cuándo">
-            <option value="">En las rondas</option><option value="before">Antes</option><option value="after">Al final</option>
-          </select>
-          <select className="d-input" value={it.rounds ?? ''} onChange={e => setItem(i, { rounds: e.target.value ? Number(e.target.value) : undefined })} aria-label="Veces">
-            <option value="">{it.when ? '1 vez' : `${rt.rounds} rondas`}</option>{[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>{n} {n === 1 ? 'vez' : 'veces'}</option>)}
-          </select>
-        </div>
-        <div className="d-ed-tools">
-          <button type="button" onClick={() => move(i, -1)} aria-label="Subir">↑</button>
-          <button type="button" onClick={() => move(i, 1)} aria-label="Bajar">↓</button>
-          <button type="button" className={`side ${it.sides ? 'on' : ''}`} onClick={() => setItem(i, { sides: it.sides ? undefined : true })} aria-pressed={!!it.sides}>Por lado</button>
-          <button type="button" className="del" onClick={() => setRt({ ...rt, items: rt.items.filter((_, j) => j !== i) })} aria-label="Quitar">×</button>
-        </div>
-      </li>)}</ul>
-      <div className="d-inline">
-        <select className="d-input" value={pick} onChange={e => setPick(e.target.value)} aria-label="Del catálogo">
-          <option value="">Agregar del catálogo</option>
-          {groups.map(g => <optgroup key={g} label={g}>{CATALOG.filter(c => c[3] === g).map(c => <option key={c[0]} value={c[0]}>{c[0]}</option>)}</optgroup>)}
-        </select>
-        <button type="button" className="d-btn blue" disabled={!pick} onClick={() => { const c = CATALOG.find(x => x[0] === pick); if (c) add({ ...newItem(c[0], c[1], c[2]), ...(c[4] ? { sides: true } : {}), ...(c[3] === 'Obligatorio' || c[3] === 'Cardio intenso' ? { when: 'after' as const } : {}) }); setPick('') }}>+</button>
-      </div>
-      <div className="d-inline">
-        <input className="d-input" value={own} maxLength={80} onChange={e => setOwn(e.target.value)} placeholder="O escribe uno tuyo" />
-        <button type="button" className="d-btn blue" disabled={!own.trim()} onClick={() => { add(newItem(own.trim(), 'reps', 10)); setOwn('') }}>+</button>
-      </div>
-      <label className="d-field">Copiar de otro día<select className="d-input" value="" onChange={e => { const src = plan.week[Number(e.target.value)]; if (src) setRt(structuredClone({ ...src, items: src.items.map(it => ({ ...it, id: newItem(it.name, it.kind, it.target).id })) })) }}>
-        <option value="">Elegir día</option>{WEEK_DAYS.map((d, i) => i !== day && plan.week[i] ? <option key={i} value={i}>{d}: {plan.week[i]!.title}</option> : null)}
-      </select></label>
-    </>}
-    <div className="d-row2">
-      <button type="button" className="d-btn white" onClick={onCancel}>Cancelar</button>
-      <button type="button" className="d-btn green wide" onClick={() => onSave({ ...plan, week: plan.week.map((x, i) => i === day ? (rt && rt.items.length ? { ...rt, title: rt.title.trim() || 'Rutina' } : null) : x) })}>Guardar</button>
-    </div>
-  </div>
-}
-
 type Modo = 'rutina' | 'libre' | 'redes' | 'duelos'
 const MODOS: Modo[] = ['rutina', 'libre', 'redes', 'duelos']
 const PESTANAS: Modo[] = ['rutina', 'libre', 'redes']
@@ -473,7 +416,7 @@ export function MiRutina({ data, commit, onMessage, onIr }: { data: AppData; com
       <button type="button" className="d-btn white wide" onClick={() => { haptic(8); setDeporte(true) }}><DuoIcon name="trofeo" size={24} />{fijoHoy ? `${fijoHoy.name}: ya lo hice` : 'Hice otro deporte'}</button>
     </div>}
 
-    {editing ? <Editor plan={plan} day={origen} onCancel={() => setEditing(false)} onSave={p => { savePlan(p); setEditing(false); onMessage(`Rutina del ${WEEK_DAYS[origen].toLowerCase()} guardada.`) }} /> : <>
+    {editing ? <EditorRutina key={origen} plan={plan} day={origen} onCancel={() => setEditing(false)} onSave={p => { savePlan(p); setEditing(false); onMessage(`Rutina del ${WEEK_DAYS[origen].toLowerCase()} guardada.`) }} /> : <>
       {isToday && rt && prog && progSesion && <div className="d-card d-now">
         {cortaLista ? <div className="d-now-top"><b>Sesión de {avance!.corta} min completa</b><DuoIcon name="check" size={26} /></div>
           : <div className="d-now-top"><b>{progSesion.done} de {progSesion.total} series{tiempo ? ` · sesión de ${tiempo} min` : ''}</b><span>+{XP.routine} XP al terminar</span></div>}
