@@ -15,9 +15,10 @@ import type { SemanaAmigo } from './lib/tablaAmigos'
 export { AMIGO_KEY }
 
 const TablaPuntos = lazy(() => import('./TablaPuntos'))
+const TablaSueno = lazy(() => import('./TablaSueno'))
 const RetosCard = lazy(() => import('./Duelos').then(m => ({ default: m.RetosCard })))
-const LIGA = ['puntos', 'xpSemana', 'reps', 'racha', 'xp'] as const
-const LIGA_LABEL: Record<(typeof LIGA)[number], string> = { puntos: 'Puntos', xpSemana: 'XP semana', reps: 'Reps semana', racha: 'Racha', xp: 'Nivel' }
+const LIGA = ['puntos', 'xpSemana', 'reps', 'racha', 'sueno', 'xp'] as const
+const LIGA_LABEL: Record<(typeof LIGA)[number], string> = { puntos: 'Puntos', xpSemana: 'XP semana', reps: 'Reps semana', racha: 'Racha', sueno: 'Sueño', xp: 'Nivel' }
 
 function activo(ts?: string): string {
   if (!ts) return ''
@@ -120,7 +121,7 @@ export function AmigosPage({ data, commit, onMessage }: { data: AppData; commit:
   const visibles = friends.filter(d => visible(d.uid))
   const invited = invite && !q.trim() ? hallados?.[0] : undefined
   const yaEs = (h: Hallado) => others.some(d => d.apodo === h.apodo && d.avatar === h.avatar && amigos.includes(d.uid))
-  const board = boards(today).find(b => b.id === (liga === 'puntos' ? 'xpSemana' : liga))!
+  const board = boards(today).find(b => b.id === (liga === 'puntos' || liga === 'sueno' ? 'xpSemana' : liga))!
   const comparten = (social?.perfiles ?? []).filter(p => visibles.some(v => v.uid === p.uid) && (liga === 'racha' || !soloPuntos(p)))
   const callados = liga === 'puntos' || liga === 'racha' ? [] : visibles.filter(v => !comparten.some(p => p.uid === v.uid))
   const rows = ranking([...comparten, { ...me, racha: social?.miRacha ?? me.racha }], board)
@@ -177,7 +178,7 @@ export function AmigosPage({ data, commit, onMessage }: { data: AppData; commit:
       <div className="d-chips scroll">{LIGA.map(id => <button key={id} type="button" className={liga === id ? 'on' : ''} onClick={() => setLiga(id)}>{LIGA_LABEL[id]}</button>)}</div>
       {failed && <p className="d-hint">No se pudo cargar. Revisa tu señal.</p>}
       {!failed && !social && <p className="d-hint">Cargando…</p>}
-      {social && (visibles.length && liga === 'puntos' ? <Suspense fallback={<p className="d-hint">Cargando…</p>}><TablaPuntos data={data} commit={commit} uid={uid} yo={yoTabla} vuelta={vuelta} onOpen={setOpen} /></Suspense> : visibles.length
+      {social && (visibles.length && liga === 'puntos' ? <Suspense fallback={<p className="d-hint">Cargando…</p>}><TablaPuntos data={data} commit={commit} uid={uid} yo={yoTabla} vuelta={vuelta} onOpen={setOpen} /></Suspense> : visibles.length && liga === 'sueno' ? <Suspense fallback={<p className="d-hint">Cargando…</p>}><TablaSueno data={data} commit={commit} uid={uid} yo={yoTabla} vuelta={vuelta} onOpen={setOpen} onMessage={onMessage} /></Suspense> : visibles.length
         ? <><RankList rows={rows} uid={uid} unit={board.unit} onOpen={p => setOpen(p.uid)} />{callados.length > 0 && <p className="d-hint left">{callados.map(d => d.apodo).join(', ')} {callados.length === 1 ? 'usa' : 'usan'} la otra versión y aquí no {callados.length === 1 ? 'comparte' : 'comparten'} número. Compitan en Puntos.</p>}</>
         : <p className="d-hint left">Todavía no tienes amigos. Invita a alguien con tu código o búscalo aquí abajo.</p>)}
     </div>

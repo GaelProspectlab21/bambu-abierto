@@ -3,6 +3,7 @@ import { realReading } from './progress'
 import { avanceRutina, routineFor } from './rutina'
 import { walkDone } from './cardio'
 import { habitosDe } from './manana'
+import { puntoSueno } from './sueno'
 
 export const GOOD = 0.8
 export const WAKE_PREFIX = 'Despertar:'
@@ -49,6 +50,9 @@ export function dayScore(data: AppData, day: string): DayScore {
     total += 1
     if (data.reading.some(r => r.day === day && realReading(r))) done += 1
   }
+  const sueno = puntoSueno(data, day)
+  total += sueno.total
+  done += sueno.done
   return { day, done, total, pct: total ? Math.min(1, done / total) : 0, trained }
 }
 
@@ -63,7 +67,7 @@ export function stage(pct: number): 0 | 1 | 2 | 3 | 4 {
 export function firstDay(data: AppData, today: string): string {
   const days = [
     ...Object.keys(data.habits), ...data.sets.map(s => s.day), ...data.tasks.flatMap(t => t.completedOn ? [t.completedOn] : []),
-    ...data.reading.map(r => r.day), ...data.activities.map(a => a.day),
+    ...data.reading.map(r => r.day), ...data.activities.flatMap(a => a.id.startsWith('sueno:') ? [] : [a.day]),
   ].filter(d => d <= today).sort()
   return days[0] ?? today
 }

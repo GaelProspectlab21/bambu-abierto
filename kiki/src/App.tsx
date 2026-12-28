@@ -52,6 +52,7 @@ const MiRutina = lazy(() => import('./MiRutina').then(m => ({ default: m.MiRutin
 const TareasSimple = lazy(() => import('./TareasSimple').then(m => ({ default: m.TareasSimple })).catch(e => siFaltaArchivo(e)))
 const JardinPage = lazy(() => import('./Jardin').then(m => ({ default: m.JardinPage })).catch(e => siFaltaArchivo(e)))
 const AjustesSimple = lazy(() => import('./AjustesSimple').then(m => ({ default: m.AjustesSimple })).catch(e => siFaltaArchivo(e)))
+const SuenoPage = lazy(() => import('./Sueno').then(m => ({ default: m.SuenoPage })).catch(e => siFaltaArchivo(e)))
 const AmigosPage = lazy(() => import('./Amigos').then(m => ({ default: m.AmigosPage })).catch(e => siFaltaArchivo(e)))
 const CandadoPage = lazy(() => import('./Candado').then(m => ({ default: m.CandadoPage })).catch(e => siFaltaArchivo(e)))
 const Cargando = () => <p className="d-hint">Cargando…</p>
@@ -65,7 +66,7 @@ const NAV: { id: Section; icon: DuoIconName; label: string }[] = [
   { id: 'Hoy', icon: 'casa', label: 'Hoy' }, { id: 'Entrenar', icon: 'pesa', label: 'Entrenar' }, { id: 'Tareas', icon: 'lista', label: 'Tareas' }, { id: 'Lectura', icon: 'libro', label: 'Lectura' },
   { id: 'Comida', icon: 'plato', label: 'Comida' },
   { id: 'Finanzas', icon: 'dinero', label: 'Finanzas' },
-  { id: 'Historial', icon: 'planta', label: 'Jardín' }, { id: 'Amigos', icon: 'amigos', label: 'Amigos' }, { id: 'Ajustes', icon: 'engrane', label: 'Ajustes' },
+  { id: 'Historial', icon: 'planta', label: 'Jardín' }, { id: 'Amigos', icon: 'amigos', label: 'Amigos' }, { id: 'Sueño', icon: 'luna', label: 'Sueño' }, { id: 'Ajustes', icon: 'engrane', label: 'Ajustes' },
 ]
 // ?estirar=noche (o =manana, o solo ?estirar para la que toque por la hora): una etiqueta NFC junto a la cama abre el estiramiento.
 const BOOT_STRETCH: StretchWhen | null = (() => {
@@ -85,7 +86,7 @@ const BOOT_CANDADO: string | null = (() => {
   return app
 })()
 /** ?ir=lectura abre esa sección (lo usan los avisos push). */
-const IR: Record<string, Section> = { comida: 'Comida', finanzas: 'Finanzas', noche: 'Noche', hoy: 'Hoy', lectura: 'Lectura', entrenar: 'Entrenar', enfoque: 'Enfoque', tareas: 'Tareas', ajustes: 'Ajustes', jardin: 'Historial', amigos: 'Amigos', duelos: 'Entrenar', retos: 'Entrenar', redes: 'Entrenar' }
+const IR: Record<string, Section> = { comida: 'Comida', finanzas: 'Finanzas', noche: 'Noche', hoy: 'Hoy', lectura: 'Lectura', entrenar: 'Entrenar', enfoque: 'Enfoque', tareas: 'Tareas', ajustes: 'Ajustes', jardin: 'Historial', amigos: 'Amigos', sueno: 'Sueño', duelos: 'Entrenar', retos: 'Entrenar', redes: 'Entrenar' }
 function sectionFromUrl(): Section {
   const url = new URL(window.location.href)
   const pedida = url.searchParams.get('ir') ?? ''
@@ -593,6 +594,7 @@ export default function App() {
           {page === 'Comida' && <FoodPage data={data} commit={commit} onMessage={message} />}
           {page === 'Finanzas' && <FinanzasPage data={data} commit={commit} onMessage={message} />}
           {page === 'Historial' && <JardinPage data={data} />}
+          {page === 'Sueño' && <SuenoPage data={data} commit={commit} onMessage={message} go={go} />}
           {page === 'Amigos' && <AmigosPage data={data} commit={commit} onMessage={message} />}
           {page === 'Ajustes' && <AjustesSimple data={data} commit={commit} onMessage={message} cloud={cloudConfigured} onExport={exportBackup} onImport={f => void importBackup(f)} onSignOut={() => void signOut()} onDelete={deleteEverything} onIr={go} />}
           </Suspense>
