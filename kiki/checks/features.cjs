@@ -1860,6 +1860,17 @@ ok('dónde entrenas: casa, gym o mixto, con pesas, máquinas, remo y calentamien
   ok('sueño: dos preguntas o el Garmin, 20 min de tolerancia, tu corrección manda, consejo del día y rutina corta; amigos de la otra versión enseñan sus puntos')
 }
 {
+  const F = moduleOf('fotos'), f = (id, day, pose, at = 1) => ({ id, day, pose, at }), hoy = '2026-12-27'
+  const l = [f('a', '2026-10-05', 'frente'), f('b', '2026-12-20', 'frente'), f('c', '2026-12-20', 'lado', 2), f('d', '2026-11-27', 'espalda')]
+  assert.deepEqual(F.porMes(l).map(m => [m.titulo, m.fotos.map(x => x.id).join('')]), [['Diciembre 2026', 'cb'], ['Noviembre 2026', 'd'], ['Octubre 2026', 'a']])
+  assert.deepEqual(F.turno(l, hoy).map(t => [t.pose, t.ultima?.id, t.toca]), [['frente', 'b', false], ['lado', 'c', false], ['espalda', 'd', true]], 'a los 30 días vuelve a tocar')
+  assert.equal(F.siguiente(l, hoy), null); assert.equal(F.siguiente([...l, f('e', '2026-12-25', 'espalda')], hoy), '2027-01-19'); assert.deepEqual(F.turno([], hoy).map(t => t.toca), [true, true, true])
+  const pg = fs.readFileSync(path.join(__dirname, '../src/Progreso.tsx'), 'utf8'), pe = fs.readFileSync(path.join(__dirname, '../src/Peso.tsx'), 'utf8')
+  assert.ok(pg.indexOf('<PhotoLab') < pg.indexOf('<Peso')); assert.match(pe, /useState\(conBascula\)/); assert.match(pe, /\{prendido && <>/)
+  assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../src/PhotoLab.tsx'), 'utf8'), /fetch\(|supabase|nube/, 'las fotos no salen del aparato')
+  ok('progreso: tres ángulos al mes, archivo por mes, peso solo si lo prendes y fotos que no salen del aparato')
+}
+{
   const S = moduleOf('sueno'), J = moduleOf('jardin'), M = moduleOf('manana'), T = moduleOf('tablaAmigos'), Rl = moduleOf('reloj')
   const hoy = '2027-01-12'
   const casa = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, sleepTarget: 8, reminders: { on: false, checkin: '07:00', read: '20:00', train: '17:30', wake: '05:00', photos: false }, habits: [{ id: 'd1', label: 'Dormir a mi hora', mark: 'D', when: 'manana' }, { id: 'cama', label: 'Tender la cama', mark: 'T', when: 'manana' }, { id: 'agua', label: 'Tomar agua', mark: 'A' }] } })

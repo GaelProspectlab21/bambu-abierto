@@ -1,35 +1,41 @@
-import { TalloArt } from './TalloArt'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { compress, deletePhoto, listPhotos, savePhoto, type Photo, type Pose } from './lib/photos'
+import { nombrePose, porMes, POSES, siguiente, turno } from './lib/fotos'
 import { photoSummary } from './lib/photoSummary'
 import { dateKey, makeId, type AppData } from './lib/model'
 import { haptic } from './lib/haptic'
-import { Card, Chips, Empty, fmtDay } from './ui'
+import { DuoIcon } from './DuoIcons'
+import { Sheet } from './Sheet'
+import { fmtDay } from './ui'
 
 type Commit = (update: (d: AppData) => AppData) => void
-const POSES: [Pose, string][] = [['frente', 'Frente'], ['lado', 'Lado'], ['espalda', 'Espalda']]
+const fecha = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })
 
-/** Antes y después en una sola imagen: arrastra el control para destapar la foto de arriba. */
-function Reveal({ before, after }: { before: string; after: string }) {
+function Silueta({ pose }: { pose: Pose }) {
+  return <svg viewBox="0 0 80 150" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+    {pose === 'lado'
+      ? <><circle cx="40" cy="20" r="12" /><path d="M52 20l5 3-5 2M34 36c-6 8-7 22-5 36l1 20 2 48M46 36c7 8 7 22 4 36l-2 20 1 48M32 140h14M40 44c4 12 5 24 4 38" /></>
+      : <><circle cx="40" cy="20" r="12" /><path d="M31 36c-9 1-14 5-15 12l-4 36M49 36c9 1 14 5 15 12l4 36M25 50l4 30-3 60M55 50l-4 30 3 60M40 92l-4 48M40 92l4 48" />{pose === 'espalda' ? <path d="M40 42v36M32 52l-3 10M48 52l3 10" strokeWidth="3" /> : <path d="M36 19h.1M44 19h.1M36 24q4 3 8 0" strokeWidth="3" />}</>}
+  </g></svg>
+}
+
+function AntesDespues({ antes, despues }: { antes: string; despues: string }) {
   const [pct, setPct] = useState(50)
-  return <div className="reveal">
-    <div className="reveal-stage">
-      <img src={after} alt="Foto más reciente" />
-      <img src={before} alt="Foto más antigua" style={{ clipPath: `inset(0 ${100 - pct}% 0 0)` }} />
-      <i className="reveal-line" style={{ left: `${pct}%` }} aria-hidden="true" />
+  return <div className="d-ft-compara">
+    <div className="d-ft-marco">
+      <img src={despues} alt="La más nueva" /><img src={antes} alt="La de antes" style={{ clipPath: `inset(0 ${100 - pct}% 0 0)` }} />
+      <i style={{ left: `${pct}%` }} aria-hidden="true" /><span>Antes</span><span>Ahora</span>
     </div>
-    <input type="range" min="0" max="100" value={pct} aria-label="Deslizar entre la foto antigua y la reciente" onChange={e => setPct(Number(e.target.value))} />
+    <input type="range" min="0" max="100" value={pct} aria-label="Deslizar entre la foto de antes y la de ahora" onChange={e => setPct(Number(e.target.value))} />
   </div>
 }
 
-export function PhotoLab({ data, commit, onMessage }: { data: AppData; commit: Commit; onMessage: (t: string, undo?: () => void) => void }) {
-  const [photos, setPhotos] = useState<Photo[] | null>(null)
-  const [pose, setPose] = useState<Pose>('frente')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [open, setOpen] = useState<string | null>(null)
-  const urls = useRef(new Map<string, string>())
-  const input = useRef<HTMLInputElement>(null)
+export function PhotoLab({ data, commit, onMessage, bascula = false }: { data: AppData; commit: Commit; bascula?: boolean; onMessage: (t: string, undo?: () => void) => void }) {
+  const [photos, setPhotos] = useState<Photo[] | null>(null), [busy, setBusy] = useState<Pose | null>(null), [error, setError] = useState('')
+  const [open, setOpen] = useState<string | null>(null), [archivo, setArchivo] = useState(false), [filtro, setFiltro] = useState<Pose | 'todas'>('todas')
+  const [pose, setPose] = useState<Pose>('frente'), [desdeId, setDesde] = useState<string | null>(null)
+  const urls = useRef(new Map<string, string>()), input = useRef<HTMLInputElement>(null), para = useRef<Pose>('frente')
+  const today = dateKey()
 
   const refresh = useCallback(async () => {
     try { setPhotos(await listPhotos()) } catch { setPhotos([]); setError('Este navegador no deja guardar fotos aquí.') }
@@ -41,67 +47,80 @@ export function PhotoLab({ data, commit, onMessage }: { data: AppData; commit: C
     if (!u) { u = URL.createObjectURL(p.blob); urls.current.set(p.id, u) }
     return u
   }
+  const toma = (p: Pose) => { haptic(10); para.current = p; input.current?.click() }
 
   async function add(file: File | undefined) {
     if (!file) return
-    setBusy(true); setError('')
+    const cual = para.current
+    setBusy(cual); setError('')
     try {
       const { blob, w, h } = await compress(file)
-      const day = dateKey()
-      await savePhoto({ id: makeId(), day, pose, blob, w, h, at: Date.now() })
-      commit(d => ({ ...d, body: d.body.some(b => b.day === day) ? d.body.map(b => b.day === day ? { ...b, photos: true } : b) : [...d.body, { id: day, day, photos: true }] }))
-      haptic()
-      onMessage('Foto guardada en este teléfono.')
+      await savePhoto({ id: makeId(), day: today, pose: cual, blob, w, h, at: Date.now() })
+      commit(d => ({ ...d, body: d.body.some(b => b.day === today) ? d.body.map(b => b.day === today ? { ...b, photos: true } : b) : [...d.body, { id: today, day: today, photos: true }] }))
+      haptic([12, 30, 12]); setPose(cual)
+      onMessage('Foto guardada en este aparato.')
       await refresh()
-    } catch { setError('No se pudo guardar la foto. Prueba con otra.') } finally { setBusy(false); if (input.current) input.current.value = '' }
+    } catch { setError('No se pudo guardar la foto. Prueba con otra.') } finally { setBusy(null); if (input.current) input.current.value = '' }
   }
-
-  const ofPose = useMemo(() => (photos ?? []).filter(p => p.pose === pose), [photos, pose])
-  const [fromId, setFromId] = useState<string | null>(null)
-  const oldest = ofPose[ofPose.length - 1], newest = ofPose[0]
-  const before = ofPose.find(p => p.id === fromId) ?? oldest
-  const after = newest
-  const sel = (photos ?? []).find(p => p.id === open) ?? null
-
-  async function share(list: Photo[]) {
-    const files = list.map(p => new File([p.blob], `bambu-${p.day}-${p.pose}.jpg`, { type: 'image/jpeg' }))
-    const text = 'Claudio, revisa mis fotos de progreso. Dime de postura, constancia y qué ajustar en mi entreno. Sin opinar de mi cuerpo.'
+  const cambia = async (p: Photo) => { try { await savePhoto(p); await refresh() } catch { setError('No se pudo guardar el cambio.') } }
+  async function borra(p: Photo) {
+    try { await deletePhoto(p.id); setOpen(null); await refresh(); onMessage('Foto borrada.', () => { void savePhoto(p).then(refresh) }) } catch { setError('No se pudo borrar la foto.') }
+  }
+  async function comparte(p: Photo) {
+    const file = new File([p.blob], `bambu-${p.day}-${p.pose}.jpg`, { type: 'image/jpeg' })
     try {
-      if (navigator.canShare?.({ files })) await navigator.share({ files, text })
-      else onMessage('Este navegador no comparte archivos. Guarda las fotos y mándalas por el chat.')
-    } catch { /* cancelado por ti */ }
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return }
+    } catch { return }
+    const a = document.createElement('a')
+    a.href = url(p); a.download = file.name; a.click()
   }
 
-  return <Card className="photo-lab">
-    <span className="eyebrow">FOTOS DE PROGRESO</span>
-    <h2>Tu antes y después</h2>
-    <p className="hint">Una vez al mes, mañana al levantarte y con la misma luz. Con ropa deportiva ajustada basta. Se quedan en este teléfono: no suben a ninguna nube.</p>
-    <Chips label="Pose" value={pose} onChange={setPose} options={POSES} />
-    <input ref={input} className="visually-hidden" type="file" accept="image/*" aria-label="Elegir o tomar foto" onChange={e => void add(e.target.files?.[0])} />
-    <button className="primary-button" disabled={busy} onClick={() => input.current?.click()}>{busy ? 'Guardando' : `Tomar foto de ${POSES.find(p => p[0] === pose)![1].toLowerCase()}`} <span>＋</span></button>
-    {error && <p role="alert" className="hint">{error}</p>}
-    {photos === null ? <p className="hint">Cargando fotos.</p>
-      : ofPose.length === 0 ? <Empty>Aún no hay fotos de {pose}. Tu primera foto es el punto de partida.</Empty>
-        : <>
-          <div className="photo-grid">{ofPose.map(p => <button key={p.id} className={`photo-thumb ${p.id === open ? 'on' : ''}`} onClick={() => setOpen(p.id === open ? null : p.id)} aria-label={`Foto de ${p.pose} del ${fmtDay(p.day)}`}><img src={url(p)} alt="" loading="lazy" /><small>{fmtDay(p.day)}</small></button>)}</div>
-          {sel && <div className="photo-open">
-            <img src={url(sel)} alt={`Foto de ${sel.pose} del ${fmtDay(sel.day)}`} />
-            <label>Notas o feedback de esta foto<textarea className="text-input" rows={3} maxLength={500} defaultValue={sel.note ?? ''} onBlur={async e => { if ((e.target.value || undefined) !== sel.note) { await savePhoto({ ...sel, note: e.target.value || undefined }); await refresh() } }} /></label>
-            <div className="row-actions">
-              <button className="secondary-button" onClick={() => void share([sel])}>Pedir feedback a Claudio</button>
-              <button className="quiet-button" onClick={async () => { await deletePhoto(sel.id); setOpen(null); await refresh(); onMessage('Foto borrada.') }}>Borrar</button>
-            </div>
-          </div>}
-          {ofPose.length >= 2 && before && after && before.id !== after.id && <div className="photo-compare">
-            <h3>Antes y después</h3>
-            <label className="photo-from">Desde<select className="text-input" value={before.id} onChange={e => setFromId(e.target.value)}>{ofPose.slice(1).map(p => <option key={p.id} value={p.id}>{fmtDay(p.day)}</option>)}</select></label>
-            <Reveal before={url(before)} after={url(after)} />
-            <div className="tallo-note"><TalloArt pose="ok" size={56} salta={false} /><div>
-              <strong>Lo que dicen tus datos</strong>
-              {photoSummary(data, before.day, after.day).lines.map(l => <p key={l}>{l}</p>)}
-            </div></div>
-            <button className="secondary-button" onClick={() => void share([before, after])}>Mandar las dos a Claudio</button>
-          </div>}
-        </>}
-  </Card>
+  const todas = useMemo(() => photos ?? [], [photos]), lugares = turno(todas, today), prox = siguiente(todas, today), faltan = lugares.filter(l => l.toca).length
+  const dePose = todas.filter(p => p.pose === pose), ahora = dePose[0], antes = dePose.find(p => p.id === desdeId && p.id !== ahora?.id) ?? dePose[dePose.length - 1]
+  const comparables = POSES.filter(([p]) => todas.filter(f => f.pose === p).length > 1), filtradas = filtro === 'todas' ? todas : todas.filter(p => p.pose === filtro)
+  const sel = todas.find(p => p.id === open) ?? null, fila = archivo ? filtradas : todas, i = sel ? fila.findIndex(p => p.id === sel.id) : -1
+  useEffect(() => { if (comparables.length && !comparables.some(([p]) => p === pose)) setPose(comparables[0][0]) }, [comparables, pose])
+  const ir = (p: Photo | undefined, t: string, s: string) => <button type="button" className="d-sn-ir" disabled={!p} aria-label={t} onClick={() => { if (p) { haptic(8); setOpen(p.id) } }}>{s}</button>
+
+  return <>
+    <input ref={input} className="visually-hidden" type="file" accept="image/*" aria-label="Elegir o tomar foto" tabIndex={-1} onChange={e => void add(e.target.files?.[0])} />
+    <div className="d-card d-ft">
+      <h2>Tus fotos</h2>
+      <p className="d-ft-que">{prox ? <>Ya tienes las de este mes. Las siguientes, <b>{fmtDay(prox)}</b>.</> : faltan === 3 ? 'Una foto por ángulo, una vez al mes. Toca un cuadro para tomarla.' : <>Te {faltan === 1 ? 'falta 1 ángulo' : `faltan ${faltan} ángulos`} de este mes.</>}</p>
+      <div className="d-ft-poses">{lugares.map(({ pose: p, ultima, toca }) => <button key={p} type="button" className={toca ? 'toca' : 'lista'} disabled={busy !== null || photos === null} onClick={() => toca ? toma(p) : setOpen(ultima!.id)} aria-label={toca ? `Tomar foto de ${nombrePose(p).toLowerCase()}` : `Ver tu foto de ${nombrePose(p).toLowerCase()}`}>
+        <span className="d-ft-cuadro">{ultima && <img src={url(ultima)} alt="" />}{!ultima && <Silueta pose={p} />}<i aria-hidden="true">{busy === p ? '…' : toca ? '+' : '✓'}</i></span>
+        <b>{nombrePose(p)}</b><small>{ultima ? fmtDay(ultima.day) : 'Sin foto'}</small>
+      </button>)}</div>
+      <details className="d-ft-tips"><summary>Cómo salen bien</summary><ul><li>El mismo lugar y la misma luz.</li><li>El teléfono a la altura del pecho, recargado en algo fijo.</li><li>Con ropa deportiva, de cuerpo completo.</li></ul></details>
+      {error && <p role="alert" className="d-hint red">{error}</p>}
+      {todas.length > 0 && <button type="button" className="d-btn blue wide" onClick={() => { setFiltro('todas'); setArchivo(true) }}>Ver mi archivo, {todas.length} {todas.length === 1 ? 'foto' : 'fotos'}</button>}
+      <p className="d-ft-privado"><DuoIcon name="candado" size={26} />Solo se guardan en este aparato. No se suben a internet ni las ven tus amigos.</p>
+    </div>
+
+    {comparables.length > 0 && ahora && antes && antes.id !== ahora.id && <div className="d-card d-ft">
+      <h2>Antes y después</h2>
+      {comparables.length > 1 && <div className="d-chips" role="group" aria-label="Ángulo">{comparables.map(([p, t]) => <button key={p} type="button" className={p === pose ? 'on' : ''} aria-pressed={p === pose} onClick={() => { haptic(8); setPose(p); setDesde(null) }}>{t}</button>)}</div>}
+      <AntesDespues antes={url(antes)} despues={url(ahora)} />
+      <p className="d-hint">Desliza para comparar</p>
+      {dePose.length > 2 && <label className="d-field row">Comparar desde<select className="d-input" value={antes.id} onChange={e => setDesde(e.target.value)}>{dePose.slice(1).map(p => <option key={p.id} value={p.id}>{fecha(p.day)}</option>)}</select></label>}
+      <div className="d-ft-datos">{photoSummary(data, antes.day, ahora.day).lines.filter(l => bascula || !/peso/i.test(l)).map(l => <p key={l}>{l}</p>)}</div>
+    </div>}
+
+    {archivo && !sel && <Sheet title="Tu archivo" tall onClose={() => setArchivo(false)}><div className="d-ft-archivo">
+      <div className="d-chips scroll" role="group" aria-label="Qué fotos ver">{([['todas', 'Todas'], ...POSES] as const).map(([p, t]) => <button key={p} type="button" className={p === filtro ? 'on' : ''} aria-pressed={p === filtro} onClick={() => { haptic(8); setFiltro(p) }}>{t}</button>)}</div>
+      {!filtradas.length && <p className="d-hint">Todavía no hay fotos aquí.</p>}
+      {porMes(filtradas).map(m => <section key={m.mes}><h3>{m.titulo}</h3><div className="d-ft-reja">{m.fotos.map(p => <button key={p.id} type="button" onClick={() => setOpen(p.id)} aria-label={`${nombrePose(p.pose)}, ${fecha(p.day)}`}><img src={url(p)} alt="" loading="lazy" /><small>{nombrePose(p.pose)}, {Number(p.day.slice(8))}</small></button>)}</div></section>)}
+    </div></Sheet>}
+
+    {sel && <Sheet title={nombrePose(sel.pose)} tall onClose={() => setOpen(null)}><div className="d-ft-una" key={sel.id}>
+      <nav>{ir(fila[i + 1], 'Foto anterior', '‹')}<b>{fecha(sel.day)}</b>{ir(i > 0 ? fila[i - 1] : undefined, 'Foto siguiente', '›')}</nav>
+      <img src={url(sel)} alt={`Foto de ${nombrePose(sel.pose).toLowerCase()} del ${fecha(sel.day)}`} />
+      <label className="d-field">Nota<textarea className="d-input" rows={2} maxLength={500} placeholder="Cómo te sentías, qué estabas entrenando" defaultValue={sel.note ?? ''} onBlur={e => { const n = e.target.value.trim() || undefined; if (n !== sel.note) void cambia({ ...sel, note: n }) }} /></label>
+      <label className="d-field row">Día<input className="d-input" type="date" max={today} value={sel.day} onChange={e => { const day = e.target.value; if (/^20\d{2}-\d{2}-\d{2}$/.test(day) && day <= today) void cambia({ ...sel, day }) }} /></label>
+      <div className="d-field"><span>Ángulo</span><div className="d-chips">{POSES.map(([p, t]) => <button key={p} type="button" className={p === sel.pose ? 'on' : ''} aria-pressed={p === sel.pose} onClick={() => void cambia({ ...sel, pose: p })}>{t}</button>)}</div></div>
+      <button type="button" className="d-btn blue wide" onClick={() => void comparte(sel)}>Guardar una copia</button>
+      <button type="button" className="d-btn white wide" onClick={() => { const p = sel.pose; setOpen(null); setArchivo(false); toma(p) }}>Tomar otra</button>
+      <button type="button" className="d-link rojo" onClick={() => void borra(sel)}>Borrar esta foto</button>
+    </div></Sheet>}
+  </>
 }

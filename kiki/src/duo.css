@@ -609,9 +609,9 @@ select.d-input { appearance: none; cursor: pointer; }
 .d-kg .d-btn { width: 52px; height: 52px; padding: 0; font-size: 28px; border-radius: 50%; }
 .d-kg-val { display: grid; justify-items: center; gap: 2px; min-width: 130px; }
 .d-kg-val span { display: flex; align-items: baseline; gap: 4px; font-size: 20px; font-weight: 900; color: var(--d-dim); }
-.d-runner .d-kg .d-kg-val input { width: 4.2ch; padding: 0 0 2px; border: 0; border-bottom: 3px solid var(--d-line); background: transparent; color: var(--d-ink); font: inherit; font-size: 36px; font-weight: 900; text-align: center; -moz-appearance: textfield; appearance: none; }
+:is(.d-runner, .d-peso) .d-kg .d-kg-val input { width: 4.2ch; padding: 0 0 2px; border: 0; border-bottom: 3px solid var(--d-line); background: transparent; color: var(--d-ink); font: inherit; font-size: 36px; font-weight: 900; text-align: center; -moz-appearance: textfield; appearance: none; }
 .d-kg-val input::-webkit-outer-spin-button, .d-kg-val input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.d-runner .d-kg .d-kg-val input:focus { outline: none; border-bottom-color: var(--d-green); }
+:is(.d-runner, .d-peso) .d-kg .d-kg-val input:focus { outline: none; border-bottom-color: var(--d-green); }
 .d-kg-val small { font-size: 14px; font-weight: 800; color: var(--d-faint); }
 .d-dial.small { width: min(44vw, 170px); }
 .d-dial.small strong { font-size: clamp(60px, 16vw, 80px); }
@@ -2270,3 +2270,21 @@ button.d-sn-dia { cursor: pointer; } .d-sn-dia small { color: var(--d-dim); font
 .d-sn-entra { display: grid; gap: 8px; padding: 16px; border-radius: 18px; background: var(--d-soft); } .d-sn-entra b { font-size: 19px; font-weight: 900; } .d-sn-entra p { margin: 0 0 6px; color: var(--d-dim); font-size: 16px; font-weight: 700; line-height: 1.4; }
 @media (min-width: 1000px) { .d-sn-meses { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 26px; } .d-sn-mini i { border-radius: 4px; } }
 .d-sn-datos > :only-child { grid-column: 1 / -1; }
+.d-ft-que { margin: 0; color: var(--d-dim); font-size: 17px; font-weight: 700; line-height: 1.4; }
+.d-ft-poses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .d-ft-poses button { display: grid; justify-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--d-ink); font: inherit; cursor: pointer; } .d-ft-poses button:disabled { opacity: .6; }
+.d-ft-poses b { margin-top: 6px; font-size: 18px; font-weight: 900; } .d-ft-poses small { color: var(--d-dim); font-size: 14px; font-weight: 700; text-align: center; }
+.d-ft-cuadro { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; border: 3px solid var(--d-line); border-radius: 20px; background: var(--d-soft); overflow: hidden; color: var(--d-faint); } .toca .d-ft-cuadro { border-style: dashed; border-color: var(--d-green); } .lista .d-ft-cuadro { border-color: var(--d-green); }
+.d-ft-cuadro img { width: 100%; height: 100%; object-fit: cover; } .toca .d-ft-cuadro img { opacity: .35; } .d-ft-cuadro svg { height: 76%; max-width: 70%; }
+.d-ft-cuadro i { position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--d-green); color: var(--d-white); font-style: normal; font-size: 23px; font-weight: 900; line-height: 1; }
+.d-ft-tips { font-size: 16px; font-weight: 700; } .d-ft-tips summary { min-height: 44px; display: flex; align-items: center; color: var(--d-blue); font-weight: 900; cursor: pointer; } .d-ft-tips ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--d-dim); line-height: 1.4; }
+.d-ft-privado { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--d-dim); font-size: 15px; font-weight: 700; line-height: 1.35; } .d-ft-privado svg { flex: none; }
+.d-ft-compara { display: grid; gap: 12px; } .d-ft-marco { position: relative; aspect-ratio: 3 / 4; max-height: 70dvh; width: 100%; margin: 0 auto; border-radius: 20px; overflow: hidden; background: var(--d-soft); } .d-ft-marco img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.d-ft-marco i { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--d-white); } .d-ft-marco span { position: absolute; top: 12px; left: 12px; padding: 4px 12px; border-radius: 99px; background: rgba(0, 0, 0, .62); color: var(--d-white); font-size: 15px; font-weight: 900; } .d-ft-marco span:last-child { left: auto; right: 12px; }
+.d-ft-compara input { width: 100%; min-height: 44px; accent-color: var(--d-green); }
+.d-ft-datos { display: grid; gap: 6px; padding: 14px 16px; border-radius: 18px; background: var(--d-soft); } .d-ft-datos p { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.4; } .d-ft .d-field.row .d-input { width: min(230px, 60%); }
+.d-ft-archivo { display: grid; gap: 18px; } .d-ft-archivo h3 { margin: 0 0 10px; font-size: 20px; font-weight: 900; } .d-ft-reja { display: grid; grid-template-columns: repeat(auto-fill, minmax(102px, 1fr)); gap: 10px; }
+.d-ft-reja button { display: grid; gap: 4px; padding: 0; border: 0; background: none; color: var(--d-dim); font: inherit; text-align: left; cursor: pointer; } .d-ft-reja img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 14px; background: var(--d-soft); } .d-ft-reja small { font-size: 14px; font-weight: 800; }
+.d-ft-una { display: grid; gap: 14px; } .d-ft-una nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .d-ft-una nav b { font-size: 18px; font-weight: 900; text-align: center; } .d-ft-una > img { width: 100%; max-height: 58dvh; object-fit: contain; border-radius: 18px; background: var(--d-soft); } .d-ft-una textarea.d-input { padding: 12px 16px; resize: vertical; } .d-ft-una .d-field.row .d-input { width: 190px; } .d-link.rojo { color: var(--d-red); }
+.d-peso .d-toggle { border: 0; padding: 0; background: none; } .d-peso .weight-chart { margin: 0; }
+.d-ft-poses button:focus-visible, .d-ft-reja button:focus-visible { outline: 3px solid var(--d-blue); outline-offset: 3px; border-radius: 16px; }
+.toast { z-index: 95; }
