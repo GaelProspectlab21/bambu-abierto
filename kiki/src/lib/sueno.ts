@@ -2,6 +2,7 @@ import type { Activity, AppData, HabitDef } from './model'
 import type { RegReloj } from './nube'
 import { shiftDay } from './jardin'
 import { bedtime, minutesOf } from './reminders'
+import { alDia, leePlan, metaDespertar, pasoDe, suenoApagado } from './adaptar'
 import { morningDone, morningHabits, lograda, contestada as respondida } from './manana'
 
 export const SUENO_PREFIX = 'Sueño:'
@@ -46,9 +47,10 @@ export type Metas = { cama: string; despertar: string; horas: number }
 export const idNoche = (day: string) => `sueno:${day}`
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/
 
-export function metasSueno(data: AppData): Metas {
-  const { reminders, sleepTarget } = data.settings
-  return { cama: bedtime(reminders, sleepTarget), despertar: reminders.wake, horas: sleepTarget }
+export function metasSueno(data: AppData, day?: string): Metas {
+  const { reminders, sleepTarget } = data.settings, plan = leePlan(data), wake = metaDespertar(data)
+  const p = plan && (!day || day > plan.inicio) ? pasoDe(data, day) : null
+  return { cama: p?.cama ?? bedtime({ ...reminders, wake }, sleepTarget), despertar: p?.despertar ?? wake, horas: sleepTarget }
 }
 
 export function desfase(hora: string, meta: string): number {
@@ -192,7 +194,7 @@ export function guardaNoche(data: AppData, n: Noche): AppData {
   const igual = dia.length === antes.length && dia.every((x, i) => x === antes[i])
   const idNo = (id: string) => `manana:${n.day}:${id}`, tocadas = new Set([fila.id, ...[...marca.keys()].map(idNo)])
   const falladas: Activity[] = data.settings.habits.filter(h => h.when === 'manana' && marca.get(h.id) === false).map(h => ({ id: idNo(h.id), day: n.day, kind: 'other', note: `No lo logré: ${h.label}` }))
-  return { ...data, activities: [...data.activities.filter(a => !tocadas.has(a.id)), ...falladas, fila], habits: igual ? data.habits : { ...data.habits, [n.day]: dia } }
+  return alDia({ ...data, activities: [...data.activities.filter(a => !tocadas.has(a.id)), ...falladas, fila], habits: igual ? data.habits : { ...data.habits, [n.day]: dia } })
 }
 
 export function conHoras(n: Noche, inicio: string | undefined, fin: string | undefined): Noche {
@@ -219,7 +221,7 @@ export function nocheReloj(r: RegReloj): Noche | null {
 }
 
 export function ponGarmin(data: AppData, g: Noche): AppData {
-  const ya = nocheDe(data, g.day), m = metasSueno(data)
+  const ya = nocheDe(data, g.day), m = metasSueno(data, g.day)
   const nueva: Noche = { ...g, garmin: true, ...(ya?.corregida
     ? { inicio: ya.inicio, fin: ya.fin, minutos: ya.minutos, durmio: ya.durmio, desperto: ya.desperto, corregida: true }
     : { durmio: aTiempo(g.inicio!, m.cama), desperto: aTiempo(g.fin!, m.despertar) }) }
@@ -292,7 +294,7 @@ export function mananaDe(data: AppData, day: string): { logradas: number; contes
 }
 
 export function puntoSueno(data: AppData, day: string): { total: number; done: number } {
-  const n = day < DESDE_SUENO ? null : nocheDe(data, day)
+  const n = day < DESDE_SUENO || suenoApagado(data) ? null : nocheDe(data, day)
   return contestada(n) ? { total: 1, done: +cumplio(n) } : { total: 0, done: 0 }
 }
 

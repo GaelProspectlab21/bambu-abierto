@@ -1,6 +1,7 @@
 import type { AppData } from './model'
 import { shiftDay } from './jardin'
 import { hhmm, minutesOf } from './reminders'
+import { leePlan, PASO_HORARIO } from './adaptar'
 import { desfase, IDEAL, media, metasSueno, nocheDe, noches, porcentaje, resumenSueno, seguidas, textoMinutos, TOLERANCIA, type Noche } from './sueno'
 
 export const PASO = 15
@@ -13,25 +14,26 @@ export type Parte = 'duracion' | 'profundo' | 'ligero' | 'rem' | 'estres' | 'inq
 const ORDEN: Parte[] = ['duracion', 'profundo', 'ligero', 'rem', 'estres', 'inquietud']
 
 export function horaSugerida(data: AppData, today: string): string {
+  if (leePlan(data)) return metasSueno(data).cama
   const m = metasSueno(data), meta = m.horas * 60, todas = noches(data), pide = nocheDe(data, today)?.detalle?.manana
   const extra = pide ? a5(Math.min(MAX_GARMIN, pide) - meta) : 0
   const camas = [0, 1, 2].flatMap(i => { const n = todas.get(shiftDay(today, -i)); return n?.inicio ? [desfase(n.inicio, m.cama)] : [] })
   const vas = camas.length ? Math.min(camas[0], media(camas)!) : 0
-  return hhmm(minutesOf(m.cama) + (vas > TOLERANCIA ? Math.max(0, a5(vas - PASO)) : extra >= PASO ? -Math.min(ADELANTO, extra) : 0))
+  return hhmm(minutesOf(m.cama) + (vas > TOLERANCIA ? Math.max(0, a5(vas - PASO_HORARIO)) : extra >= PASO ? -Math.min(ADELANTO, extra) : 0))
 }
 
 export type Consejo = { titulo: string; texto: string; corta?: boolean }
 
 export function consejoSueno(data: AppData, today: string): Consejo | null {
-  const m = metasSueno(data), hoy = nocheDe(data, today), r = resumenSueno(data, today, 7)
+  const m = metasSueno(data), hoy = nocheDe(data, today), r = resumenSueno(data, today, 7), sigue = leePlan(data) ? 'Repite la hora de hoy.' : 'Ve adelantando media hora.'
   if (!r.con.length) return null
   const meta = m.horas * 60
   if (hoy?.minutos && (hoy.minutos <= Math.max(300, meta - 150) || (hoy.puntos !== undefined && hoy.puntos < 60)))
     return { titulo: 'Hoy, rutina corta', texto: `Dormiste ${textoMinutos(hoy.minutos)} y tu cuerpo lo siente.`, corta: true }
   const tarde = seguidas(data, today, n => n.durmio === false)
-  if (tarde >= 2) return { titulo: `${tarde} noches tarde`, texto: 'Ve adelantando 15 minutos.' }
+  if (tarde >= 2) return { titulo: `${tarde} noches tarde`, texto: sigue }
   if (r.varia !== null && r.varia > 45) return { titulo: 'Escoge una sola hora', texto: `La tuya cambia ${textoMinutos(r.varia)} cada noche.` }
-  if (r.promedio !== null && r.con.length >= 3 && r.promedio < meta - 45) return { titulo: `Te faltan ${textoMinutos(meta - r.promedio)} por noche`, texto: 'Ve adelantando 15 minutos.' }
+  if (r.promedio !== null && r.con.length >= 3 && r.promedio < meta - 45) return { titulo: `Te faltan ${textoMinutos(meta - r.promedio)} por noche`, texto: sigue }
   const bien = seguidas(data, today, n => !!n.durmio && !!n.desperto)
   if (bien >= 2) return { titulo: `${bien} noches a tu hora`, texto: 'Sigue así.' }
   return { titulo: `Tu meta son ${m.horas} h`, texto: 'Repite tu hora hoy.' }

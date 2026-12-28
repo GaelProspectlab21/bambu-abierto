@@ -29,7 +29,7 @@ function Dato({ nombre, valor, nota, antes, unidad = '' }: { nombre: string; val
 }
 
 export function DetalleNoche({ data, today, noche, lista, ver, editar, corregir, onClose }: { data: AppData; today: string; noche: Noche; lista: Noche[]; ver: (n: Noche) => void; editar: string; corregir: () => void; onClose: () => void }) {
-  const metas = metasSueno(data), [fases, setFases] = useState(false)
+  const metas = metasSueno(data, noche.day), [fases, setFases] = useState(false)
   const n = noche, d = n.detalle ?? {}, i = lista.findIndex(x => x.day === n.day), antes = lista[i - 1], luego = lista[i + 1]
   const mes = resumenSueno(data, today, 30).con.filter(x => x.day !== n.day)
   const prom = (f: (x: Noche) => number | undefined) => { const v = mes.flatMap(x => { const y = f(x); return y === undefined ? [] : [y] }); return v.length >= 3 ? media(v) : null }
