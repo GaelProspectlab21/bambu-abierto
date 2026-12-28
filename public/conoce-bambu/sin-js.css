@@ -3,7 +3,7 @@
 .tarima { position: relative; top: 0; }
 .escena-viva, .cual { display: none; }
 .visor { grid-template-columns: minmax(0, 1fr); }
-.objeto:not(.volteado) { grid-template-columns: minmax(0, 1fr); }
+#garmin { grid-template-rows: auto; align-content: end; }
 .tabs { grid-template-columns: minmax(0, 1fr); }
 .tabs button { flex-direction: row; align-items: flex-start; gap: 16px; padding: 12px 0; pointer-events: none; background: none !important; color: inherit !important; }
 .tabs button > span { flex: 1; min-width: 0; }

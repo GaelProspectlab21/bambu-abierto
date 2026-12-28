@@ -45,7 +45,7 @@
   const barra = $('.barra'), sol = $('.sol'), rayos = $('.sol i'), luna = $('.luna'), secciones = $$('main > section'), color = $('meta[name=theme-color]')
   const brote = $('#brote'), tarima = $('.tarima'), final = $('#brote-final'), nombre = $('.nombre'), una = $('#una')
   const COLOR = { noche: '#0a1128', alba: '#1d2459', manana: '#a9dcfa', dia: '#9bd8f8', ocaso: '#221a4d' }
-  let W = 0, H = 0, tope = [], fin = 1, ruta = [], noche = [], y = scrollY, previo = 0, corre = 0, cielo = '', despierto = calmado || scrollY > 40, alba = despierto ? 1 : 0, t0 = 0, va = 0, meta = 0, sembrado = ''
+  let W = 0, H = 0, tope = [], fin = 1, ruta = [], noche = [], y = scrollY, previo = 0, corre = 0, cielo = '', despierto = calmado || scrollY > 40, alba = despierto ? 1 : 0, t0 = 0, va = 0, espera = 0, juntan = false, sembrado = ''
   const lugar = (el, raiz) => { let x = 0, yy = 0; for (let e = el; e && e !== raiz; e = e.offsetParent) { x += e.offsetLeft; yy += e.offsetTop } return [x, yy] }
   // El pasto se siembra al tamaño de la pantalla, con el nombre como medida
   const siembra = () => {
@@ -92,9 +92,9 @@
   }
   const paso = t => {
     const dt = Math.min(.05, (t - previo) / 1000 || .016); previo = t; y += (scrollY - y) * (1 - Math.exp(-dt * 9))
-    meta = tramo(scrollY, una.offsetTop - H * .12, una.offsetTop + una.offsetHeight - H * 1.12); va += Math.max(-dt / 1.9, Math.min(dt / 2.9, meta - va))
+    if (juntan && va < 1) { if (espera > 0) espera -= dt; else va = Math.min(1, va + dt / 3.8) }
     if (t0) { const k = lim((t - t0) / 1700); alba = 1 - (1 - k) ** 3; if (k === 1) t0 = 0 }
-    const sigue = t0 || Math.abs(scrollY - y) > .3 || Math.abs(meta - va) > .001; if (!sigue) y = scrollY
+    const sigue = t0 || Math.abs(scrollY - y) > .3 || (juntan && va < 1); if (!sigue) y = scrollY
     pinta(); corre = sigue ? requestAnimationFrame(paso) : 0
   }
   const anda = () => { if (!corre) { previo = performance.now(); corre = requestAnimationFrame(paso) } }
@@ -126,7 +126,13 @@
   }
   if (!calmado) { R.classList.add('js'); junta.classList.remove('junto') }
   const acomodaTodo = () => { if (!calmado) apunta(); remide() }
-  acomodaTodo(); va = tramo(scrollY, una.offsetTop - H * .12, una.offsetTop + una.offsetHeight - H * 1.12); pinta()
+  acomodaTodo()
+  // La animación corre sola al llegar y vuelve a empezar cuando la sección sale de la pantalla
+  if (!calmado) new IntersectionObserver(l => {
+    const x = l.at(-1), ve = x.intersectionRatio >= .6 || x.intersectionRect.height >= innerHeight * .6
+    if (ve && !juntan) { juntan = true; espera = .8; anda() }
+    if (!x.isIntersecting && juntan) { juntan = false; va = 0; juntando(0) }
+  }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) }).observe(junta)
   if ('ResizeObserver' in window) new ResizeObserver(acomodaTodo).observe($('main'))
   if (!calmado) setTimeout(amanece, 1500)
 
@@ -176,10 +182,10 @@
       const otra = d.paso === 0 && ultimo === d.pasos && !calmado
       if (otra) return pon(botones[(botones.indexOf(abierta()) + 1) % botones.length])
       ultimo = d.paso + 1; letrero(viva, d)
-    }), dos = m.montar($('.motor', muneca), d => letrero(muneca, d))
-    motores = [uno, dos]; uno.para(true); dos.para(true); uno.elige(abierta().dataset.e); dos.elige('garmin')
+    }), dos = m.montar($('.motor', muneca))
+    motores = [uno, dos]; uno.para(true); dos.para(true); uno.elige(abierta().dataset.e); dos.elige('reloj')
     let usado = false
-    reinicia = () => { if (!usado) return; usado = false; pon(botones[0]); dos.elige('pausa'); dos.elige('garmin') }
+    reinicia = () => { if (!usado) return; usado = false; pon(botones[0]); dos.elige('pausa'); dos.elige('reloj') }
     ;[[viva, uno], [muneca, dos]].forEach(([caja, motor]) => new IntersectionObserver(l => {
       const x = l.at(-1), ve = x.intersectionRatio >= .35 || x.intersectionRect.height >= innerHeight * .5
       motor.para(!ve); if (ve) usado = true

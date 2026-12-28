@@ -257,6 +257,10 @@ export function montar(host, avisa) {
       { f: enReloj('gasto', true, ['$120', 'Gasto anotado']), de: 0, a: 1, dura: 2.8, pausa: 1, dice: 'Anotas un gasto en segundos' },
       { f: enReloj('resumen'), de: 0, a: 1, dura: 2.6, pausa: 1, dice: 'Ves cómo va tu día completo' },
       { f: corre, de: 0, a: 1, dura: 4.8, pausa: 3, dice: 'Sales a correr y llega solo con tiempo, distancia y ritmo' }] },
+    reloj: { v: 'garmin', tono: 'brasa', s: [
+      { f: enReloj('ejercicio', true, ['Lagartijas', '12 repeticiones']), de: 0, a: 1, dura: 2.6, pausa: .8, dice: 'Marcas tu serie' },
+      { f: enReloj('gasto', true, ['$120', 'Gasto anotado']), de: 0, a: 1, dura: 2.6, pausa: .8, dice: 'Anotas un gasto' },
+      { f: corre, de: 0, a: 1, dura: 3.6, pausa: 1.4, dice: 'Sales a correr' }] },
     amigos: { tono: 'cielo', s: tramos(amigos, [[.5, 2.4], [1, 2.6]], ['Cumplir tu día te da puntos', 'Cada lunes empiezan de cero']) },
     redes: { tono: 'azul', s: [
       { f: pantallas, de: 0, a: .275, dura: 2.8, pausa: 1.2, dice: 'Empiezas el día con tu tiempo libre' },
@@ -275,7 +279,7 @@ export function montar(host, avisa) {
     if (actual === ESC[e] && LIBRES === antesL) return
     antesL = LIBRES
     if (cam.parentElement !== camCasa) camCasa.append(cam)
-    actual = ESC[e]; i = 0; t = 0; R.dataset.tono = actual.tono; vistas.forEach(v => v.classList.toggle('on', v.dataset.e === (actual.v ?? e))); R.classList.remove('fuera')
+    actual = ESC[e]; i = 0; t = 0; R.dataset.tono = actual.tono; R.dataset.escena = e; vistas.forEach(v => v.classList.toggle('on', v.dataset.e === (actual.v ?? e))); R.classList.remove('fuera')
     entrena(0); pinta(); cuenta()
   }
   const late = ms => {

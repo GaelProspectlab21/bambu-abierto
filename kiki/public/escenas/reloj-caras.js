@@ -97,7 +97,7 @@ export function caras(aqui) {
 export function acomodaBotones(raiz) {
   raiz.querySelectorAll('.rj-bt:not([data-ok])').forEach(g => {
     const k = g.querySelector('.k'), v = g.querySelector('.v'), y = +g.dataset.y
-    const wt = k.getComputedTextLength(), wx = v.getComputedTextLength()
+    const largo = x => Math.max(x.getComputedTextLength(), x.getBBox().width), wt = largo(k), wx = largo(v)
     if (!wt || !wx) return
     const w = wt + wx + 52, x = C - w / 2 + 20
     const r = g.querySelector('rect'); r.setAttribute('x', (C - w / 2).toFixed(1)); r.setAttribute('width', w.toFixed(1))

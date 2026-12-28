@@ -978,3 +978,4 @@ h2 em, .frase-texto em { font-style: normal; color: var(--acento-texto); transit
 .rj-abre small { font-weight: 800; font-size: 18px; color: #5fe786; opacity: 0; transition: opacity .4s .3s; }
 .rj-abre.lista img { transform: none; opacity: 1; }
 .rj-abre.lista b, .rj-abre.lista small { opacity: 1; }
+[data-escena=reloj] #muneca .llego { display: none; }
