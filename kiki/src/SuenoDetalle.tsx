@@ -78,7 +78,7 @@ export function DetalleNoche({ data, today, noche, lista, ver, editar, corregir,
 
     {d.acuesta !== undefined && <p className="d-sn-siguiente">Tu Garmin {n.day === today ? 'recomienda' : 'recomendaba'} acostarte a las <b>{hhmm(d.acuesta)}</b>.</p>}
     {d.manana && <p className="d-sn-siguiente">{n.day === today ? 'Para hoy en la noche tu Garmin te pide' : 'Para la noche siguiente tu Garmin te pedía'} <b>{textoMinutos(d.manana)}</b>.</p>}
-    <p className="d-sn-pie">{n.garmin ? n.corregida ? 'La corregiste tú, así que no cuenta como medida.' : 'Medido por tu Garmin. Es una guía, no un diagnóstico.' : 'Lo contestaste tú.'}</p>
+    <p className="d-sn-pie">{n.garmin ? n.corregida ? 'La corregiste tú, así que no cuenta como medida.' : 'Medido por tu Garmin. Es una guía, no un diagnóstico.' : 'La hora la pusiste tú.'}</p>
     <button type="button" className="d-btn blue wide" onClick={corregir}>{editar}</button>
   </div></Sheet>
 }

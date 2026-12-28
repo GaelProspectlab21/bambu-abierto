@@ -5,6 +5,7 @@ import { dateKey, makeId, type AppData, type Reading } from './lib/model'
 import { addVerseMark, lectioOf, parseVerses, verseLabel } from './lib/verses'
 import { reward } from './juice'
 import { addChapterMarks, book, nextAfter } from './lib/bible'
+import { ANTES, guardaPos, posGuardada } from './lib/biblia'
 import { Card, celebrate, fmtDay } from './ui'
 import { BroteArt } from './Brote'
 import { plural } from './lib/text'
@@ -20,7 +21,6 @@ type BookText = { id: number; capitulos: Verse[][] }
  */
 export const BIBLE_CACHE = 'biblia-bll-v1'
 const url = (id: number) => `biblia/bll/${id}.json`
-const POS_KEY = 'bambu.biblia.pos'
 const SIZE_KEY = 'bambu.biblia.letra'
 const memo = new Map<number, BookText>()
 
@@ -36,14 +36,9 @@ async function loadBook(id: number): Promise<BookText> {
   return text
 }
 
-function readPos(): { book: number; chapter: number } | null {
-  try { const v = JSON.parse(localStorage.getItem(POS_KEY) ?? 'null') as { book: number; chapter: number } | null; return v && book(v.book) ? v : null } catch { return null }
-}
-function savePos(pos: { book: number; chapter: number }) { try { localStorage.setItem(POS_KEY, JSON.stringify(pos)) } catch { /* se olvida dónde ibas, no pasa nada */ } }
-
 export function BibleReader({ data, commit, onMessage, start, onClose }: { data: AppData; commit: Commit; onMessage: (t: string, undo?: () => void) => void; start: { book: number; chapter: number }; onClose: () => void }) {
   // Abre donde pediste: el siguiente sin leer de tu ruta ya es "donde te quedaste".
-  const [pos, setPos] = useState(() => book(start.book) ? start : readPos() ?? { book: 43, chapter: 1 })
+  const [pos, setPos] = useState(() => book(start.book) ? start : posGuardada() ?? { book: 43, chapter: 1 })
   const [text, setText] = useState<BookText | null>(null)
   const [failed, setFailed] = useState(false)
   const [size, setSize] = useState(() => { try { return Number(localStorage.getItem(SIZE_KEY)) || 19 } catch { return 19 } })
@@ -52,7 +47,7 @@ export function BibleReader({ data, commit, onMessage, start, onClose }: { data:
     let alive = true
     setFailed(false)
     loadBook(pos.book).then(t => { if (alive) setText(t) }).catch(() => { if (alive) setFailed(true) })
-    savePos(pos)
+    guardaPos(pos)
     window.scrollTo({ top: 0 })
     return () => { alive = false }
   }, [pos])
@@ -118,7 +113,7 @@ export function BibleReader({ data, commit, onMessage, start, onClose }: { data:
       <button type="button" className="primary-button wide" onClick={saveVerses}>Guardar lectura <span>✓</span></button>
     </section></div>, document.body)}
     <footer className="reader-foot">
-      {mark ? <p className="reader-done">Ya lo leíste {fmtDay(mark.day)}.</p>
+      {mark && mark.source !== ANTES ? <p className="reader-done">Ya lo leíste {fmtDay(mark.day)}.</p>
         : <button type="button" className="primary-button wide" onClick={finish} disabled={!verses.length}>Terminé el capítulo <span>✓</span></button>}
       <div className="reader-nav">
         <button type="button" className="secondary-button" disabled={!prev} onClick={() => prev && setPos(prev)}>Anterior</button>

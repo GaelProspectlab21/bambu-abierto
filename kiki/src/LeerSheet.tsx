@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { dateKey, modulesOf, type AppData } from './lib/model'
 import { BIBLIA, markBible } from './lib/lectura'
-import { TOTAL_CHAPTERS, bibleProgress, book as bookOf, nextChapters } from './lib/bible'
+import { TOTAL_CHAPTERS, bibleProgress, book as bookOf } from './lib/bible'
+import { dondeVas, empezada, guardaPos, posGuardada, siguen } from './lib/biblia'
+import { BibliaInicio } from './BibliaInicio'
 import { ChapterPicker } from './Capitulos'
 import { books, cierraLectura, logReading, readOn, startReading, stopReading, timerOf } from './lib/lectura'
 import { pauseReading, readingSeconds } from './lib/readingSession'
@@ -20,8 +22,9 @@ type Ch = { book: number; chapter: number }
 const chId = (c: Ch) => `${c.book}:${c.chapter}`
 
 /** Capítulos de la Biblia: los que siguen en tu ruta a un toque, cualquier otro con el selector, y versículos si fue solo un pedazo. */
-function BiblePick({ data, picked, setPicked, verses, setVerses }: { data: AppData; picked: Ch[]; setPicked: (c: Ch[]) => void; verses: string; setVerses: (v: string) => void }) {
-  const next = nextChapters(data, data.settings.bibleOrder, 4)
+function BiblePick({ data, commit, picked, setPicked, verses, setVerses }: { data: AppData; commit: Commit; picked: Ch[]; setPicked: (c: Ch[]) => void; verses: string; setVerses: (v: string) => void }) {
+  const [pos, setPos] = useState(posGuardada), next = siguen(data, pos, 4)
+  if (!empezada(data, pos)) return <BibliaInicio commit={commit} onListo={setPos} />
   const shown = [...next, ...picked.filter(p => !next.some(n => chId(n) === chId(p)))]
   const isOn = (c: Ch) => picked.some(p => chId(p) === chId(c))
   const toggle = (c: Ch) => setPicked(isOn(c) ? picked.filter(p => chId(p) !== chId(c)) : [...picked, c])
@@ -33,15 +36,15 @@ function BiblePick({ data, picked, setPicked, verses, setVerses }: { data: AppDa
 }
 
 export function BibleProgressLine({ data }: { data: AppData }) {
-  const p = bibleProgress(data, data.settings.bibleOrder)
+  const p = bibleProgress(data, data.settings.bibleOrder), sigue = dondeVas(data, posGuardada())
   if (!p.read && !p.partial && !modulesOf(data.settings).bible) return null
-  const libro = p.next ? bookOf(p.next.book) : null
+  const libro = sigue ? bookOf(sigue.book) : null
   const enLibro = libro ? new Set(data.bible.filter(m => m.book === libro.id && !m.verses).map(m => m.chapter)).size : 0
   return <div className="d-bible-progress">
     <h3><DuoIcon name="libro" size={26} />Tu Biblia</h3>
     <div className="d-bible-num"><b>{p.percent}%</b><span>{p.read.toLocaleString('es-MX')} de {TOTAL_CHAPTERS.toLocaleString('es-MX')} capítulos</span></div>
     <div className="d-bible-bar" role="progressbar" aria-label="Avance de la Biblia" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p.percent}><i style={{ width: `${Math.max(p.percent, p.read ? 2 : 0)}%` }} /></div>
-    {libro && p.next && <div className="d-bible-sigue"><span>Sigue</span><b>{libro.name} {p.next.chapter}</b><small>{enLibro} de {libro.chapters} de {libro.name}</small></div>}
+    {libro && sigue && <div className="d-bible-sigue"><span>Vas en</span><b>{libro.name} {sigue.chapter}</b><small>{enLibro} de {libro.chapters} de {libro.name}</small></div>}
   </div>
 }
 
@@ -78,10 +81,10 @@ export function ReadSheet({ data, commit, onClose, onMessage, biblia = false, in
   }, [left])
 
   const isBible = book === BIBLIA
+  const ultimo = () => { const c = picked.at(-1); if (c) guardaPos(c) }
   function saveYes(el: HTMLElement) {
     const p = Number(page)
-    if (isBible) commit(d => markBible(logReading(d, today, { minutes, book: BIBLIA, mode: 'manual' }), today, picked, verses))
-    else commit(d => logReading(d, today, { minutes, book, pageTo: Number.isInteger(p) && p > 0 ? p : undefined, mode: 'manual' }))
+    if (isBible) { ultimo(); commit(d => markBible(logReading(d, today, { minutes, book: BIBLIA, mode: 'manual' }), today, picked, verses)) } else commit(d => logReading(d, today, { minutes, book, pageTo: Number.isInteger(p) && p > 0 ? p : undefined, mode: 'manual' }))
     setPicked([]); setVerses('')
     reward(el, `+${XP.read} XP`)
     onMessage(`Lectura guardada: ${minutes} min${book.trim() ? ` de ${book.trim()}` : ''}.`)
@@ -105,10 +108,10 @@ export function ReadSheet({ data, commit, onClose, onMessage, biblia = false, in
 
   const cierra = (conDatos: boolean) => { const p = Number(page); if (conDatos) { commit(d => cierraLectura(d, cerrada, today, Number.isInteger(p) && p > 0 && p <= 20000 ? p : undefined, idea)); onMessage('Guardado.') } if (inicio) onClose(); else setStep('done') }
 
-  if (active && !otroDia) return <Sheet title={active.title || 'Leyendo'} tall onClose={onClose}>
+  if (active && !otroDia) return <Sheet verde title={active.title || 'Leyendo'} tall onClose={onClose}>
     <div className="d-run-body in-sheet">
-      <p className="d-eyebrow blue">{timer ? `Timer de ${timer} min` : 'Cronómetro'}{active.pausedAt ? ' · en pausa' : ''}</p>
-      <div className={`d-dial blue ${running ? 'live' : ''}`}>
+      <p className="d-eyebrow">{timer ? `Timer de ${timer} min` : 'Cronómetro'}{active.pausedAt ? ' · en pausa' : ''}</p>
+      <div className={`d-dial green ${running ? 'live' : ''}`}>
         {timer && <svg className="d-dial-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" className="track" pathLength="100" />{left! < timer * 60 && <circle cx="50" cy="50" r="46" className="fill" pathLength="100" strokeDasharray="100" strokeDashoffset={100 - Math.max(0, left!) / (timer * 60) * 100} />}</svg>}
         <strong className="clock">{left !== null ? (left > 0 ? mmss(left) : '¡Listo!') : mmss(secs)}</strong>
         <small>{left !== null ? (left > 0 ? 'faltan' : `${Math.round(secs / 60)} min leídos`) : 'leyendo'}</small>
@@ -121,14 +124,14 @@ export function ReadSheet({ data, commit, onClose, onMessage, biblia = false, in
     <button type="button" className="d-link" onClick={() => { if (window.confirm('¿Cancelar esta lectura sin guardarla?')) commit(d => ({ ...d, activeReading: null })) }}>Cancelar sin guardar</button>
   </Sheet>
 
-  return <Sheet title={otroDia ? `Lectura del ${fmtDay(today)}` : biblia ? 'Tu Biblia hoy' : step === 'cierre' || step === 'marcar' ? 'Lectura guardada' : inicio === 'yes' ? 'Anotar lectura' : inicio === 'no' ? 'A leer' : '¿Leíste hoy?'} tall onClose={onClose}>
+  return <Sheet verde title={otroDia ? `Lectura del ${fmtDay(today)}` : biblia ? 'Tu Biblia hoy' : step === 'cierre' || step === 'marcar' ? 'Lectura guardada' : inicio === 'yes' ? 'Registrar lectura' : inicio === 'no' ? 'Empezar lectura' : '¿Leíste hoy?'} tall onClose={onClose}>
     {step === 'ask' && <div className="d-ask">
       <button type="button" className="d-big-choice green" onClick={() => setStep('yes')}><DuoIcon name="check" size={44} /><b>Sí, ya leí</b><small>Anota cuánto y qué libro</small></button>
-      <button type="button" className="d-big-choice blue" onClick={() => setStep('no')}><DuoIcon name="reloj" size={44} /><b>No, a leer</b><small>Cronómetro o timer</small></button>
+      <button type="button" className="d-big-choice suave" onClick={() => setStep('no')}><DuoIcon name="reloj" size={44} /><b>No, a leer</b><small>Cronómetro o timer</small></button>
     </div>}
     {step === 'yes' && <div className="d-form">
       {!biblia && <BookPick data={data} value={book} onChange={setBook} />}
-      {isBible && <BiblePick data={data} picked={picked} setPicked={setPicked} verses={verses} setVerses={setVerses} />}
+      {isBible && <BiblePick data={data} commit={commit} picked={picked} setPicked={setPicked} verses={verses} setVerses={setVerses} />}
       <div className="d-field">¿Cuánto tiempo?
         <div className="d-seg wrap6">{MINUTES.map(m => <button key={m} type="button" className={minutes === m ? 'on' : ''} onClick={() => setMinutes(m)}>{m}</button>)}</div>
       </div>
@@ -143,11 +146,11 @@ export function ReadSheet({ data, commit, onClose, onMessage, biblia = false, in
         <button type="button" className={mode === 'timer' ? 'on' : ''} onClick={() => setMode('timer')}><b>Timer</b><small>Suena al terminar</small></button>
       </div>
       {mode === 'timer' && <div className="d-seg">{TIMERS.map(m => <button key={m} type="button" className={timerMin === m ? 'on' : ''} onClick={() => setTimerMin(m)}>{m} min</button>)}</div>}
-      <div className={inicio ? 'd-row1' : 'd-row2'}>{!inicio && <button type="button" className="d-btn white" onClick={() => setStep('ask')}>Atrás</button>}<button type="button" className="d-btn blue wide" onClick={start}>Empezar a leer</button></div>
+      <div className={inicio ? 'd-row1' : 'd-row2'}>{!inicio && <button type="button" className="d-btn white" onClick={() => setStep('ask')}>Atrás</button>}<button type="button" className="d-btn green wide" onClick={start}>Empezar a leer</button></div>
     </div>}
     {step === 'marcar' && <div className="d-form">
-      <BiblePick data={data} picked={picked} setPicked={setPicked} verses={verses} setVerses={setVerses} />
-      <div className="d-row2"><button type="button" className="d-btn white" onClick={() => setStep('done')}>Luego</button><button type="button" className="d-btn green wide" disabled={!picked.length} onClick={() => { commit(d => markBible(d, today, picked, verses)); onMessage('Capítulos marcados.'); setPicked([]); setVerses(''); setStep('done') }}>Marcar capítulos</button></div>
+      <BiblePick data={data} commit={commit} picked={picked} setPicked={setPicked} verses={verses} setVerses={setVerses} />
+      <div className="d-row2"><button type="button" className="d-btn white" onClick={() => setStep('done')}>Luego</button><button type="button" className="d-btn green wide" disabled={!picked.length} onClick={() => { ultimo(); commit(d => markBible(d, today, picked, verses)); onMessage('Capítulos marcados.'); setPicked([]); setVerses(''); setStep('done') }}>Marcar capítulos</button></div>
     </div>}
     {step === 'cierre' && <div className="d-form">
       <label className="d-field">¿En qué página quedaste? <small>opcional</small><input className="d-input num" type="number" inputMode="numeric" min={1} max={20000} value={page} onChange={e => setPage(e.target.value)} /></label>

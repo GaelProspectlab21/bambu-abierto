@@ -32,7 +32,7 @@ function AntesDespues({ antes, despues }: { antes: string; despues: string }) {
 
 export function PhotoLab({ data, commit, onMessage, bascula = false }: { data: AppData; commit: Commit; bascula?: boolean; onMessage: (t: string, undo?: () => void) => void }) {
   const [photos, setPhotos] = useState<Photo[] | null>(null), [busy, setBusy] = useState<Pose | null>(null), [error, setError] = useState('')
-  const [open, setOpen] = useState<string | null>(null), [archivo, setArchivo] = useState(false), [filtro, setFiltro] = useState<Pose | 'todas'>('todas')
+  const [open, setOpen] = useState<string | null>(null), [archivo, setArchivo] = useState(false), [mes, setMes] = useState<string | null>(null), [como, setComo] = useState(false)
   const [pose, setPose] = useState<Pose>('frente'), [desdeId, setDesde] = useState<string | null>(null)
   const urls = useRef(new Map<string, string>()), input = useRef<HTMLInputElement>(null), para = useRef<Pose>('frente')
   const today = dateKey()
@@ -77,23 +77,28 @@ export function PhotoLab({ data, commit, onMessage, bascula = false }: { data: A
 
   const todas = useMemo(() => photos ?? [], [photos]), lugares = turno(todas, today), prox = siguiente(todas, today), faltan = lugares.filter(l => l.toca).length
   const dePose = todas.filter(p => p.pose === pose), ahora = dePose[0], antes = dePose.find(p => p.id === desdeId && p.id !== ahora?.id) ?? dePose[dePose.length - 1]
-  const comparables = POSES.filter(([p]) => todas.filter(f => f.pose === p).length > 1), filtradas = filtro === 'todas' ? todas : todas.filter(p => p.pose === filtro)
-  const sel = todas.find(p => p.id === open) ?? null, fila = archivo ? filtradas : todas, i = sel ? fila.findIndex(p => p.id === sel.id) : -1
+  const comparables = POSES.filter(([p]) => todas.filter(f => f.pose === p).length > 1)
+  const sel = todas.find(p => p.id === open) ?? null, i = sel ? todas.findIndex(p => p.id === sel.id) : -1
   useEffect(() => { if (comparables.length && !comparables.some(([p]) => p === pose)) setPose(comparables[0][0]) }, [comparables, pose])
+  const meses = useMemo(() => porMes(todas), [todas]), k = meses.findIndex(m => m.mes === mes), actual = k < 0 ? null : meses[k]
+  const otroMes = (m: string | undefined, t: string, s: string) => <button type="button" className="d-sn-ir" disabled={!m} aria-label={t} onClick={() => { if (m) { haptic(8); setMes(m) } }}>{s}</button>
   const ir = (p: Photo | undefined, t: string, s: string) => <button type="button" className="d-sn-ir" disabled={!p} aria-label={t} onClick={() => { if (p) { haptic(8); setOpen(p.id) } }}>{s}</button>
 
   return <>
     <input ref={input} className="visually-hidden" type="file" accept="image/*" aria-label="Elegir o tomar foto" tabIndex={-1} onChange={e => void add(e.target.files?.[0])} />
     <div className="d-card d-ft">
-      <h2>Tus fotos</h2>
+      <div className="d-ft-cabeza"><h2>Tus fotos</h2><button type="button" className="d-ft-como" aria-expanded={como} onClick={() => { haptic(8); setComo(!como) }}>¿Cómo tomarlas?</button></div>
+      {como && <div className="d-ft-burbuja">
+        <b>Cómo tomarlas</b><ol><li>Recarga el teléfono a la altura del pecho.</li><li>Pon el temporizador y da 3 pasos atrás.</li><li>Cuerpo completo, parado normal.</li></ol>
+        <b>Consejos</b><ul><li>Siempre el mismo lugar y la misma luz.</li><li>En la mañana, antes de desayunar.</li><li>La misma ropa deportiva.</li></ul>
+      </div>}
       <p className="d-ft-que">{prox ? <>Ya tienes las de este mes. Las siguientes, <b>{fmtDay(prox)}</b>.</> : faltan === 3 ? 'Una foto por ángulo, una vez al mes. Toca un cuadro para tomarla.' : <>Te {faltan === 1 ? 'falta 1 ángulo' : `faltan ${faltan} ángulos`} de este mes.</>}</p>
       <div className="d-ft-poses">{lugares.map(({ pose: p, ultima, toca }) => <button key={p} type="button" className={toca ? 'toca' : 'lista'} disabled={busy !== null || photos === null} onClick={() => toca ? toma(p) : setOpen(ultima!.id)} aria-label={toca ? `Tomar foto de ${nombrePose(p).toLowerCase()}` : `Ver tu foto de ${nombrePose(p).toLowerCase()}`}>
         <span className="d-ft-cuadro">{ultima && <img src={url(ultima)} alt="" />}{!ultima && <Silueta pose={p} />}<i aria-hidden="true">{busy === p ? '·' : toca ? '+' : '✓'}</i></span>
         <b>{nombrePose(p)}</b><small>{ultima ? fmtDay(ultima.day) : 'Sin foto'}</small>
       </button>)}</div>
-      <details className="d-ft-tips"><summary>Cómo salen bien</summary><ul><li>El mismo lugar y la misma luz.</li><li>El teléfono a la altura del pecho, recargado en algo fijo.</li><li>Con ropa deportiva, de cuerpo completo.</li></ul></details>
       {error && <p role="alert" className="d-hint red">{error}</p>}
-      {todas.length > 0 && <button type="button" className="d-btn blue wide" onClick={() => { setFiltro('todas'); setArchivo(true) }}>Ver mi archivo, {todas.length} {todas.length === 1 ? 'foto' : 'fotos'}</button>}
+      {todas.length > 0 && <button type="button" className="d-btn green wide" onClick={() => { setMes(null); setArchivo(true) }}>Abrir fotos</button>}
       <p className="d-ft-privado"><DuoIcon name="candado" size={26} />Solo se guardan en este aparato. No se suben a internet ni las ven tus amigos.</p>
     </div>
 
@@ -106,19 +111,30 @@ export function PhotoLab({ data, commit, onMessage, bascula = false }: { data: A
       <div className="d-ft-datos">{photoSummary(data, antes.day, ahora.day).lines.filter(l => bascula || !/peso/i.test(l)).map(l => <p key={l}>{l}</p>)}</div>
     </div>}
 
-    {archivo && !sel && <Sheet title="Tu archivo" tall onClose={() => setArchivo(false)}><div className="d-ft-archivo">
-      <div className="d-chips scroll" role="group" aria-label="Qué fotos ver">{([['todas', 'Todas'], ...POSES] as const).map(([p, t]) => <button key={p} type="button" className={p === filtro ? 'on' : ''} aria-pressed={p === filtro} onClick={() => { haptic(8); setFiltro(p) }}>{t}</button>)}</div>
-      {!filtradas.length && <p className="d-hint">Todavía no hay fotos aquí.</p>}
-      {porMes(filtradas).map(m => <section key={m.mes}><h3>{m.titulo}</h3><div className="d-ft-reja">{m.fotos.map(p => <button key={p.id} type="button" onClick={() => setOpen(p.id)} aria-label={`${nombrePose(p.pose)}, ${fecha(p.day)}`}><img src={url(p)} alt="" loading="lazy" /><small>{nombrePose(p.pose)}, {Number(p.day.slice(8))}</small></button>)}</div></section>)}
+    {archivo && !sel && !actual && <Sheet verde title="Tus fotos por mes" tall onClose={() => setArchivo(false)}>
+      {!meses.length && <p className="d-hint">Todavía no hay fotos aquí.</p>}
+      <ul className="d-ft-meses">{meses.map(m => <li key={m.mes}><button type="button" onClick={() => { haptic(8); setMes(m.mes) }}>
+        <span className="d-ft-mini">{POSES.map(([p]) => { const x = m.fotos.find(y => y.pose === p); return x ? <img key={p} src={url(x)} alt="" loading="lazy" /> : <i key={p} aria-hidden="true"><Silueta pose={p} /></i> })}</span>
+        <b>{m.titulo}</b><small>{m.fotos.length} {m.fotos.length === 1 ? 'foto' : 'fotos'}</small>
+      </button></li>)}</ul>
+    </Sheet>}
+
+    {archivo && !sel && actual && <Sheet verde title="Tus fotos" tall onClose={() => { setMes(null); setArchivo(false) }}><div className="d-ft-archivo d-ft">
+      <button type="button" className="d-link d-ft-volver" onClick={() => setMes(null)}>‹ Todos los meses</button>
+      <nav className="d-ft-nav">{otroMes(meses[k + 1]?.mes, 'Mes anterior', '‹')}<b>{actual.titulo}</b>{otroMes(meses[k - 1]?.mes, 'Mes siguiente', '›')}</nav>
+      <div className="d-ft-poses">{POSES.map(([p, t]) => { const x = actual.fotos.find(y => y.pose === p); return <button key={p} type="button" className={x ? 'lista' : ''} disabled={!x} onClick={() => x && setOpen(x.id)} aria-label={x ? `${t}, ${fecha(x.day)}` : `${t}, sin foto`}>
+        <span className="d-ft-cuadro">{x ? <img src={url(x)} alt="" /> : <Silueta pose={p} />}</span><b>{t}</b><small>{x ? fmtDay(x.day) : 'Sin foto'}</small>
+      </button> })}</div>
+      {actual.fotos.length > new Set(actual.fotos.map(x => x.pose)).size && <section><h3>Más de este mes</h3><div className="d-ft-reja">{actual.fotos.filter((x, n) => actual.fotos.findIndex(y => y.pose === x.pose) !== n).map(p => <button key={p.id} type="button" onClick={() => setOpen(p.id)} aria-label={`${nombrePose(p.pose)}, ${fecha(p.day)}`}><img src={url(p)} alt="" loading="lazy" /><small>{nombrePose(p.pose)}, {Number(p.day.slice(8))}</small></button>)}</div></section>}
     </div></Sheet>}
 
-    {sel && <Sheet title={nombrePose(sel.pose)} tall onClose={() => setOpen(null)}><div className="d-ft-una" key={sel.id}>
-      <nav>{ir(fila[i + 1], 'Foto anterior', '‹')}<b>{fecha(sel.day)}</b>{ir(i > 0 ? fila[i - 1] : undefined, 'Foto siguiente', '›')}</nav>
+    {sel && <Sheet verde title={nombrePose(sel.pose)} tall onClose={() => setOpen(null)}><div className="d-ft-una" key={sel.id}>
+      <nav>{ir(todas[i + 1], 'Foto anterior', '‹')}<b>{fecha(sel.day)}</b>{ir(i > 0 ? todas[i - 1] : undefined, 'Foto siguiente', '›')}</nav>
       <img src={url(sel)} alt={`Foto de ${nombrePose(sel.pose).toLowerCase()} del ${fecha(sel.day)}`} />
       <label className="d-field">Nota<textarea className="d-input" rows={2} maxLength={500} placeholder="Cómo te sentías, qué estabas entrenando" defaultValue={sel.note ?? ''} onBlur={e => { const n = e.target.value.trim() || undefined; if (n !== sel.note) void cambia({ ...sel, note: n }) }} /></label>
       <label className="d-field row">Día<input className="d-input" type="date" max={today} value={sel.day} onChange={e => { const day = e.target.value; if (/^20\d{2}-\d{2}-\d{2}$/.test(day) && day <= today) void cambia({ ...sel, day }) }} /></label>
       <div className="d-field"><span>Ángulo</span><div className="d-chips">{POSES.map(([p, t]) => <button key={p} type="button" className={p === sel.pose ? 'on' : ''} aria-pressed={p === sel.pose} onClick={() => void cambia({ ...sel, pose: p })}>{t}</button>)}</div></div>
-      <button type="button" className="d-btn blue wide" onClick={() => void comparte(sel)}>Guardar una copia</button>
+      <button type="button" className="d-btn green wide" onClick={() => void comparte(sel)}>Guardar una copia</button>
       <button type="button" className="d-btn white wide" onClick={() => { const p = sel.pose; setOpen(null); setArchivo(false); toma(p) }}>Tomar otra</button>
       <button type="button" className="d-link rojo" onClick={() => void borra(sel)}>Borrar esta foto</button>
     </div></Sheet>}

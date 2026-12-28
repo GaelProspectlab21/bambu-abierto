@@ -173,16 +173,10 @@ export const habitoDormir = (h: HabitDef) => /a mi hora|dormir/i.test(h.label) &
 export const habitoDespertar = (h: HabitDef) => /despert|levant/i.test(h.label) && !/tel[eé]fono|celular|pantalla/i.test(h.label)
 export const habitosSueno = (data: AppData) => data.settings.habits.filter(h => vivo(h) && (habitoDormir(h) || habitoDespertar(h)))
 
-export function suenoActivo(data: AppData): boolean {
-  const aj = data.activities.find(a => a.id === AJUSTE_ID)
-  if (aj) return !/apagado/.test(aj.note ?? '')
-  return noches(data).size > 0 || habitosSueno(data).length > 0
-}
+export const mideGarmin = (data: AppData, day: string) => { const desde = shiftDay(day, -14), todas = noches(data); return [...todas.values()].some(n => n.garmin && n.day >= desde && n.day <= day) }
 export const comparteSueno = (data: AppData) => /comparte/.test(data.activities.find(a => a.id === AJUSTE_ID)?.note ?? '')
-export const ponSueno = (data: AppData, on: boolean, day: string): AppData => ponAjuste(data, on, comparteSueno(data), day)
-export const ponCompartir = (data: AppData, si: boolean, day: string): AppData => ponAjuste(data, si || suenoActivo(data), si, day)
-function ponAjuste(data: AppData, on: boolean, comparte: boolean, day: string): AppData {
-  const fila: Activity = { id: AJUSTE_ID, day: data.activities.find(a => a.id === AJUSTE_ID)?.day ?? day, kind: 'other', note: `Ajuste de sueño: ${on ? 'prendido' : 'apagado'}${comparte ? ', comparte' : ''}` }
+export function ponCompartir(data: AppData, si: boolean, day: string): AppData {
+  const fila: Activity = { id: AJUSTE_ID, day: data.activities.find(a => a.id === AJUSTE_ID)?.day ?? day, kind: 'other', note: `Ajuste de sueño: ${si ? 'comparte' : 'solo para ti'}` }
   return { ...data, activities: [...data.activities.filter(a => a.id !== AJUSTE_ID), fila] }
 }
 
@@ -201,17 +195,14 @@ export function guardaNoche(data: AppData, n: Noche): AppData {
   return { ...data, activities: [...data.activities.filter(a => !tocadas.has(a.id)), ...falladas, fila], habits: igual ? data.habits : { ...data.habits, [n.day]: dia } }
 }
 
-export function respuesta(day: string, m: Metas, durmio: boolean, desperto: boolean): Noche {
-  return conHoras({ day, durmio, desperto }, durmio ? m.cama : undefined, desperto ? m.despertar : undefined)
-}
 export function conHoras(n: Noche, inicio: string | undefined, fin: string | undefined): Noche {
   const { inicio: _a, fin: _b, minutos: _m, ...resto } = n
   const minutos = inicio && fin ? duracion(inicio, fin) : 0
   return { ...resto, ...(inicio ? { inicio } : {}), ...(fin ? { fin } : {}), ...(minutos > 0 && minutos <= 1200 ? { minutos } : {}) }
 }
 
-export function corrige(n: Noche, durmio: boolean, desperto: boolean): Noche {
-  return { ...n, durmio, desperto, ...(n.garmin ? { corregida: true } : {}) }
+export function ponHoras(n: Noche, inicio: string, fin: string, m: Metas): Noche {
+  return { ...conHoras(n, inicio, fin), durmio: aTiempo(inicio, m.cama), desperto: aTiempo(fin, m.despertar), ...(n.garmin ? { corregida: true } : {}) }
 }
 
 export const esSueno = (r: RegReloj) => r.tipo === 'deporte' && /^sueno(~|$)/.test(r.nota)
@@ -230,7 +221,7 @@ export function nocheReloj(r: RegReloj): Noche | null {
 export function ponGarmin(data: AppData, g: Noche): AppData {
   const ya = nocheDe(data, g.day), m = metasSueno(data)
   const nueva: Noche = { ...g, garmin: true, ...(ya?.corregida
-    ? { durmio: ya.durmio, desperto: ya.desperto, corregida: true }
+    ? { inicio: ya.inicio, fin: ya.fin, minutos: ya.minutos, durmio: ya.durmio, desperto: ya.desperto, corregida: true }
     : { durmio: aTiempo(g.inicio!, m.cama), desperto: aTiempo(g.fin!, m.despertar) }) }
   if (ya?.garmin && ya.inicio === g.inicio && ya.fin === g.fin) { nueva.durmio = ya.durmio; nueva.desperto = ya.desperto }
   return ya && escribeNoche(ya) === escribeNoche(nueva) ? data : guardaNoche(data, nueva)
@@ -341,20 +332,24 @@ export function masConsejos(data: AppData, today: string): Extra[] {
 export const cumplio = (n: Noche | null | undefined) => !!n?.durmio && !!n.desperto
 export const medida = (n: Noche | null | undefined) => !!n?.garmin && !n.corregida
 
+export function preguntasDe(data: AppData, day: string): HabitDef[] {
+  const list = morningHabits(data)
+  return day < DESDE_SUENO || !mideGarmin(data, day) ? list : list.filter(h => !habitoDormir(h) && !habitoDespertar(h))
+}
 export function mananaDe(data: AppData, day: string): { logradas: number; contestadas: number; total: number } {
-  if (day < DESDE_SUENO || !suenoActivo(data)) return morningDone(data, day)
-  const deSueno = new Set(habitosSueno(data).map(h => h.id)), list = morningHabits(data).filter(h => !deSueno.has(h.id)), n = nocheDe(data, day)
+  if (day < DESDE_SUENO || !mideGarmin(data, day)) return morningDone(data, day)
+  const list = preguntasDe(data, day), n = nocheDe(data, day), medidas = contestada(n) ? 2 : 0
+  if (!list.length) return { logradas: 0, contestadas: 0, total: 0 }
   return {
     logradas: list.filter(h => lograda(data, day, h.id)).length + +!!n?.durmio + +!!n?.desperto,
-    contestadas: list.filter(h => respondida(data, day, h.id)).length + (contestada(n) ? 2 : 0),
-    total: list.length + 2,
+    contestadas: list.filter(h => respondida(data, day, h.id)).length + medidas,
+    total: list.length + medidas,
   }
 }
 
 export function puntoSueno(data: AppData, day: string): { total: number; done: number } {
-  if (day < DESDE_SUENO) return { total: 0, done: 0 }
-  const n = nocheDe(data, day)
-  return contestada(n) ? { total: 1, done: +cumplio(n) } : { total: +suenoActivo(data), done: 0 }
+  const n = day < DESDE_SUENO ? null : nocheDe(data, day)
+  return contestada(n) ? { total: 1, done: +cumplio(n) } : { total: 0, done: 0 }
 }
 
 export type RachaSueno = { racha: number; mejor: number; logradas: number; noches: number; medidas: number; dia: string }
