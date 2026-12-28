@@ -7,7 +7,7 @@ import { morningDone, morningHabits, lograda, contestada as respondida } from '.
 export const SUENO_PREFIX = 'Sueño:'
 export const AJUSTE_ID = 'sueno:ajuste'
 export const TOLERANCIA = 20
-export const DESDE_SUENO = '2026-12-29'
+export const DESDE_SUENO = '2026-12-28'
 
 export type Fases = { profundo: number; ligero: number; rem: number; despierto: number }
 export type Detalle = {

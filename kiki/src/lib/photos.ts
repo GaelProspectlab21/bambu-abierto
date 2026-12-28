@@ -17,24 +17,24 @@ export async function setPhotoOwner(owner: string): Promise<void> {
   }
   photoOwner = owner
 }
-function databaseName(): string {
-  return localStorage.getItem('bambu.photos.legacy-owner') === photoOwner ? 'bambu-photos' : `bambu-photos-${photoOwner}`
+function databaseName(owner = photoOwner): string {
+  return localStorage.getItem('bambu.photos.legacy-owner') === owner ? 'bambu-photos' : `bambu-photos-${owner}`
 }
 export async function clearOwnPhotos(): Promise<void> {
   await run('readwrite', s => s.clear())
 }
 
 
-function open(): Promise<IDBDatabase> {
+function open(owner?: string): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(databaseName(), 1)
+    const req = indexedDB.open(databaseName(owner), 1)
     req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: 'id' })
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error ?? new Error('No se pudo abrir el almacén de fotos'))
   })
 }
-async function run<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  const db = await open()
+async function run<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest<T>, owner?: string): Promise<T> {
+  const db = await open(owner)
   try {
     return await new Promise<T>((resolve, reject) => {
       const req = fn(db.transaction(STORE, mode).objectStore(STORE))
@@ -50,6 +50,15 @@ export async function listPhotos(): Promise<Photo[]> {
 }
 export async function savePhoto(photo: Photo): Promise<void> { await run('readwrite', s => s.put(photo)) }
 export async function deletePhoto(id: string): Promise<void> { await run('readwrite', s => s.delete(id)) }
+export async function traerFotos(de: string, id?: string): Promise<void> {
+  const a = photoOwner
+  if (de === a) return
+  for (const f of await run<Photo[]>('readonly', s => s.getAll(), de)) {
+    if (id && f.id !== id) continue
+    await run('readwrite', s => s.put(f), a)
+    await run('readwrite', s => s.delete(f.id), de)
+  }
+}
 
 /** Reduce y endereza la foto. El lado largo queda en `max` px, JPEG calidad 0.82. */
 export async function compress(file: Blob, max = 1280): Promise<{ blob: Blob; w: number; h: number }> {

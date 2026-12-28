@@ -31,7 +31,7 @@ import { OCULTAS_EN_COMPETIR, esCompetir, inicioDe } from './lib/modo'
 import { Consentimiento, aceptar, legalAceptado, mostrarLegal } from './Legal'
 import { AMIGO_KEY, useAmigosNuevos } from './amigosNuevos'
 import { clearAccountStorage, getLocalOwnerId, setStorageScope, loadAppData, parseBackup, readScope, requestPersistence, saveAppData, setLocalOwnerId, syncStore, wipeDevice } from './lib/storage'
-import { clearOwnPhotos, setPhotoOwner } from './lib/photos'
+import { clearOwnPhotos, setPhotoOwner, traerFotos } from './lib/photos'
 import { clearNfcFromUrl, isRepeatScan, parseNfc, type NfcAction } from './lib/nfc'
 import { PauseQuick } from './PauseQuick'
 import { game, rankOf } from './lib/gamification'
@@ -304,6 +304,7 @@ export default function App() {
   useEffect(() => {
     if (!pendiente || !ready || (cloudConfigured && !cloudReady)) return
     if (!data.profile.onboardingComplete) { commit(d => aplicarInicio(d, pendiente, dateKey())); festejarInicio(pendiente) }
+    if (pendiente.foto) void traerFotos('local', pendiente.foto.id).catch(() => undefined)
     borrarInicio(); setPendiente(null)
   }, [pendiente, ready, cloudReady, data.profile.onboardingComplete, commit])
   usePublicarPerfil(data, cloudConfigured && cloudReady ? userId : undefined)
@@ -348,7 +349,7 @@ export default function App() {
             try { adopted = localStorage.getItem(ADOPTED_KEY) ?? '' } catch { adopted = '' }
             if (!base.profile.onboardingComplete && (!adopted || adopted === userId)) {
               const local = await readScope('local').catch(() => null)
-              if (local?.profile.onboardingComplete) { base = local; try { localStorage.setItem(ADOPTED_KEY, userId!) } catch { adopted = '' } }
+              if (local?.profile.onboardingComplete) { base = local; await traerFotos('local').catch(() => undefined); try { localStorage.setItem(ADOPTED_KEY, userId!) } catch { adopted = '' } }
             }
             const nombre = cuenta.guardada()?.nombre
             if (!base.profile.onboardingComplete && nombre) base = { ...base, profile: { ...base.profile, name: nombre } }

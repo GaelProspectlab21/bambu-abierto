@@ -37,13 +37,14 @@ export function diasTexto(dias: number[]): string {
 }
 
 export type Arma = 'bambu' | 'yo'
-export type Paso = 'wake' | 'metas' | 'rutina' | 'armar' | 'deporte' | 'reloj' | 'edad' | 'redes' | 'finanzas' | 'habitos' | 'amigos' | 'final'
+export type Paso = 'wake' | 'metas' | 'rutina' | 'armar' | 'deporte' | 'reloj' | 'foto' | 'edad' | 'redes' | 'finanzas' | 'habitos' | 'amigos' | 'final'
 export function pasosDe(metas: Meta[], competir: boolean, arma: Arma | null = null): Paso[] {
   const m = new Set(metas), mods = modulosDe(metas), rutina = !competir && m.has('fuerte')
   return ['wake', 'metas',
     ...(rutina ? ['rutina' as Paso] : []),
     ...(rutina && arma === 'bambu' ? ['armar' as Paso, 'deporte' as Paso] : []),
     ...(competir || m.has('fuerte') ? ['reloj' as Paso] : []),
+    ...(rutina ? ['foto' as Paso] : []),
     ...(mods.food ? ['edad' as Paso] : []),
     ...(!competir && m.has('cel') ? ['redes' as Paso] : []),
     ...(mods.money ? ['finanzas' as Paso] : []),

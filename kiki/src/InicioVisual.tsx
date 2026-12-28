@@ -3,6 +3,7 @@ import { DuoIcon, type DuoIconName } from './DuoIcons'
 import type { Paso } from './lib/bienvenida'
 import { EMERGENCIA_MIN } from './lib/minutos'
 import { XP } from './lib/xp'
+import { Silueta } from './Silueta'
 
 export const textoLibres = (m: number) => m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h`
 
@@ -13,6 +14,7 @@ export const AYUDA: Partial<Record<Paso, string>> = {
   armar: 'Tu rutina sale de tu equipo, tus días, tu tiempo y tu nivel. Si un ejercicio te queda muy difícil o muy fácil, en Entrenar lo cambias por otro del mismo movimiento con un toque.',
   deporte: 'Si haces otro deporte, ese día te pregunto si jugaste y ajusto tu rutina para que no se te junte el cansancio.',
   reloj: 'Primero bajas la app Bambú en tu reloj Garmin. Por ahora está en pruebas y todavía no sale en la tienda de Garmin. Desde el reloj ves tu rutina y marcas cada serie, palomeas hábitos y anotas gastos. Al terminar de correr, caminar o andar en bici, la actividad llega a Bambú con tiempo, distancia y ritmo, y te digo si ese día te conviene una rutina corta, media o normal. Pregúntame te deja confirmar cada una; Guárdala sola la anota sin preguntar.',
+  foto: 'Una foto al mes, con la misma luz y la misma ropa, enseña cambios que no ves día a día. Nadie más la ve y la borras cuando quieras. Vive en este aparato: si borras Bambú o los datos del navegador, se borra también. En Progreso puedes guardar una copia.',
   edad: 'Con tu edad calculo cuántas calorías y cuánta proteína te tocan al día. No se comparte con nadie.',
   redes: `Funciona en iPhone con la app Atajos. Cuando abres Instagram, TikTok o la que elijas, tu iPhone le pregunta a Bambú si te queda tiempo. Si no, se cierra y te manda a Bambú a ganar minutos con ejercicio que cuente la cámara. Tienes ${EMERGENCIA_MIN} min para algo importante, como contestar un mensaje. Se arma una sola vez desde Ajustes y necesita tu cuenta.`,
   finanzas: 'Anotas gastos e ingresos en segundos, ves tu mes, pones un tope y una meta de ahorro. Bambú no se conecta a tu banco ni pide tarjetas. La contraseña es solo para abrir Finanzas.',
@@ -77,9 +79,17 @@ export function VisualInicio(d: Datos) {
       <figcaption key={dice?.t}>{dice?.t ?? ''}</figcaption>
       <ol className="ob-escena-pasos">{dice && Array.from({ length: dice.n }, (_, i) => <li key={i} className={i === dice.i ? 'on' : i < dice.i ? 'ya' : ''} />)}</ol>
     </figure>
+    {d.paso === 'foto' && <FotosMes />}
     {d.paso === 'habitos' && <HabitosHoy habitos={d.habitos} />}
     {d.paso === 'final' && <Plantar raices={d.raices} firme={d.firme} />}
   </>
+}
+
+function FotosMes() {
+  return <figure className="ob-visual fm-figura" aria-hidden="true">
+    <div className="fm-fila">{['Hoy', 'En 1 mes', 'En 2 meses'].map((t, i) => <span key={t} style={vars({ i })}><i><Silueta pose="frente" />{i === 0 && <b><DuoIcon name="camara" size={30} /></b>}</i><strong>{t}</strong></span>)}</div>
+    <figcaption>Una foto al mes y ves tu cambio</figcaption>
+  </figure>
 }
 
 const LOMAS = ['M0 210C160 120 330 110 520 180S880 270 1060 170 1430 90 1600 160V420H0Z', 'M0 240C210 170 360 260 590 250S960 130 1180 190 1480 280 1600 230V420H0Z', 'M0 300C240 250 470 190 800 190S1370 250 1600 300V420H0Z']
@@ -118,7 +128,7 @@ const suave = (t: number) => t * t * (3 - 2 * t)
 const lim = (x: number) => Math.min(1, Math.max(0, x))
 
 export type Raiz = { i: DuoIconName; n: string }
-export const NOMBRE_RAIZ: Partial<Record<DuoIconName, string>> = { pesa: 'Ejercicio', trofeo: 'Tu deporte', reloj: 'Garmin', plato: 'Comida', candado: 'Redes', dinero: 'Dinero', check: 'Hábitos', amigos: 'Amigos', planta: 'Tus metas' }
+export const NOMBRE_RAIZ: Partial<Record<DuoIconName, string>> = { pesa: 'Ejercicio', trofeo: 'Tu deporte', reloj: 'Garmin', camara: 'Tu foto', plato: 'Comida', candado: 'Redes', dinero: 'Dinero', check: 'Hábitos', amigos: 'Amigos', planta: 'Tus metas' }
 
 function Plantar({ raices, firme }: { raices: Raiz[]; firme: number }) {
   const n = raices.length

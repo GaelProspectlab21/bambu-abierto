@@ -83,14 +83,14 @@ export function PhotoLab({ data, commit, onMessage, bascula = false }: { data: A
     <div className="d-card d-ft">
       <div className="d-ft-cabeza"><h2>Tus fotos</h2><button type="button" className="d-ft-como" aria-expanded={consejos} onClick={() => { haptic(8); setConsejos(!consejos) }}>Consejos</button></div>
       {consejos && <div className="d-ft-burbuja"><ul><li>Siempre el mismo lugar y la misma luz.</li><li>En la mañana, antes de desayunar.</li><li>La misma ropa deportiva.</li></ul></div>}
-      <p className="d-ft-que">{prox ? <>Ya tienes las de este mes. Las siguientes, <b>{fmtDay(prox)}</b>.</> : faltan === 3 ? 'Una foto por ángulo, una vez al mes. Toca un cuadro para tomarla.' : <>Te {faltan === 1 ? 'falta 1 ángulo' : `faltan ${faltan} ángulos`} de este mes.</>}</p>
+      <p className="d-ft-que">{prox ? <>Ya tienes las de este mes. Si quieres, las siguientes son el <b>{fmtDay(prox)}</b>.</> : faltan === 3 ? 'Es opcional, pero te la recomiendo: una foto al mes para ver tu cambio. Toca un cuadro si quieres tomarla.' : 'Con una basta para comparar. Los otros ángulos son opcionales.'}</p>
       <div className="d-ft-poses">{lugares.map(({ pose: p, ultima, toca }) => <button key={p} type="button" className={toca ? 'toca' : 'lista'} disabled={busy !== null || photos === null} onClick={() => toca ? toma(p) : setOpen(ultima!.id)} aria-label={toca ? `Tomar foto de ${nombrePose(p).toLowerCase()}` : `Ver tu foto de ${nombrePose(p).toLowerCase()}`}>
         <span className="d-ft-cuadro">{ultima && <img src={url(ultima)} alt="" />}{!ultima && <Silueta pose={p} />}<i aria-hidden="true">{busy === p ? '·' : toca ? '+' : '✓'}</i></span>
         <b>{nombrePose(p)}</b><small>{ultima ? fmtDay(ultima.day) : 'Sin foto'}</small>
       </button>)}</div>
       {error && <p role="alert" className="d-hint red">{error}</p>}
       {todas.length > 0 && <button type="button" className="d-btn green wide" onClick={() => { setMes(null); setArchivo(true) }}>Abrir fotos</button>}
-      <p className="d-ft-privado"><DuoIcon name="candado" size={26} />Se quedan solo en Bambú, en este aparato. Las que tomas aquí no van a tu galería, a internet ni a tus amigos.</p>
+      <p className="d-ft-privado"><DuoIcon name="candado" size={26} />Se quedan en tu cuenta de Bambú, solo en este aparato. Las que tomas aquí no van a tu galería, a internet ni a tus amigos.</p>
     </div>
 
     {camara && <CamaraFoto pose={camara} onFoto={f => void add(f)} onSubir={() => input.current?.click()} onCerrar={() => setCamara(null)} />}

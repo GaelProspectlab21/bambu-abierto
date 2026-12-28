@@ -17,6 +17,8 @@ import { XP } from './lib/xp'
 import { Ayuda, AYUDA, NOMBRE_RAIZ, VisualInicio, textoLibres } from './InicioVisual'
 import { DuoIcon, type DuoIconName } from './DuoIcons'
 import { BotonGoogle } from './BotonGoogle'
+import { FotoInicio } from './FotoInicio'
+import type { Photo } from './lib/photos'
 
 type Linea = [DuoIconName, string]
 
@@ -24,7 +26,7 @@ export type FinanzasInicio = { proteger: 'clave' | 'google' | 'nada'; clave?: Cl
 export type OnboardingResult = {
   name: string; modules: Modules; habits: HabitDef[]; firstVotes: string[]; competir: boolean; age?: number; finanzas?: FinanzasInicio
   wake?: string; deporteFijo?: { id: string; dias: number[] }; garmin?: boolean; garminModo?: 'solas' | 'no'; actividadPrivada?: boolean
-  entreno?: { deadline: string; lock: boolean }; minLibres?: number; sinAmigos?: boolean; rutina?: { quien: Arma; week: (Routine | null)[]; equipo?: string[]; armado?: Settings['armado'] }
+  entreno?: { deadline: string; lock: boolean }; minLibres?: number; sinAmigos?: boolean; foto?: { id: string; day: string }; rutina?: { quien: Arma; week: (Routine | null)[]; equipo?: string[]; armado?: Settings['armado'] }
 }
 type Props = { initialName: string; onComplete: (result: OnboardingResult) => void; nota?: string; onYaTengoCuenta?: () => void; conCuenta?: boolean; onCuenta?: (result: OnboardingResult, google: boolean) => void }
 
@@ -91,6 +93,7 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
   const [claveB, setClaveB] = useState('')
   const [claveFin, setClaveFin] = useState<ClaveFin | undefined>()
   const [aviso, setAviso] = useState('')
+  const [foto, setFoto] = useState<Photo | null>(null)
   const [firme, setFirme] = useState(0)
   const firmeT = useRef<ReturnType<typeof setInterval> | undefined>(undefined)
   const firmeN = useRef(0)
@@ -118,6 +121,7 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
   const conPesas = (lugar === 'casa' ? enCasa : lugar === 'gym' ? equipoGym : [...enCasa, ...equipoGym]).some(e => ['mancuernas', 'discos', 'maquinas', 'poleas'].includes(e))
   const conRutina = !competir && metas.includes('fuerte')
   const rutina = conRutina && arma ? { quien: arma, week: arma === 'bambu' ? semanaB : cuando === 'ahora' ? semanaMia(misDias, misEj) : [], ...(arma === 'bambu' ? { equipo: equipoB, armado: armadoDe(respB) } : {}) } : undefined
+  const conFoto = flow.includes('foto') ? foto : null
   const primero = name.trim().split(/\s+/)[0] || ''
 
   const sugeridos = habitosDe(metas)
@@ -159,7 +163,7 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
   function resultado(): OnboardingResult {
     return ({ name: name.trim(), modules, habits: competir ? [] : habits(), firstVotes: [], competir, age: modules.food && edadOk ? age : undefined,
       finanzas: modules.money ? { proteger, ...(proteger === 'clave' && claveFin ? { clave: claveFin } : {}) } : undefined,
-      deporteFijo: fijo, rutina,
+      deporteFijo: fijo, rutina, ...(conFoto ? { foto: { id: conFoto.id, day: conFoto.day } } : {}),
       entreno: !competir && modules.training ? { deadline: limite, lock: redes === 'si' && trasEntreno === 'si' } : undefined,
       ...(!competir && redes === 'si' ? { minLibres: libres } : {}), ...(sinAmigos ? { sinAmigos: true } : {}),
       ...(modules.training ? { garmin: garmin === 'si', actividadPrivada: quien === 'yo' || sinAmigos, ...(garmin === 'si' && modoG === 'solas' ? { garminModo: modoG } : {}) } : {}) })
@@ -187,6 +191,7 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
     !modules.training ? '' : ['pesa', arma === 'bambu' ? `Rutina de Bambú ${lugar === 'casa' ? 'en casa' : lugar === 'gym' ? 'en el gym' : 'mixta'}: ${diasB} días de ${minutos} min` : rutina?.week.some(Boolean) ? `Tu rutina: ${diasTexto(misDias)}, ${misEj.length} ${misEj.length === 1 ? 'ejercicio' : 'ejercicios'}` : 'Tu rutina la armas en Entrenar'],
     fijo && dep ? ['trofeo', `${dep.name} los ${diasTexto(fijo.dias)}`] : '',
     lineaGarmin,
+    conFoto ? ['camara', 'Tu primera foto guardada'] : '',
     modules.food && edadOk ? ['plato', `Comida a tu medida para ${age} años`] : '',
     redes !== 'si' ? '' : ['candado', `Redes: ${textoLibres(libres)} libre al día${trasEntreno === 'si' ? `, se cierran a las ${limite} si no entrenas` : ''}`],
     lineaFin,
@@ -370,6 +375,10 @@ export function Onboarding({ initialName, onComplete, nota = 'Gratis. Tus respue
             </div>
           </div>}
         </div>}
+      </>}
+      {step === 'foto' && <>
+        <span className="ob-mini"><BroteArt mood="feliz" size={84} /></span>
+        <FotoInicio foto={foto} onFoto={setFoto} onNo={() => yYa(() => undefined)} />
       </>}
       {step === 'deporte' && <>
         <span className="ob-mini"><BroteArt mood="animo" size={84} /></span>
