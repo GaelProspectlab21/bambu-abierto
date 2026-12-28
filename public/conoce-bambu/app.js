@@ -102,22 +102,23 @@
   const rueda = () => { if (scrollY > 40) amanece(); viste(); if (scrollY < H * .5) reinicia(); if (calmado) { y = scrollY; pinta() } else anda() }
   function amanece () { if (despierto) return; despierto = true; t0 = performance.now(); viste(); anda() }
   const remide = () => { mide(); viste(); pinta() }
-  let libreEn = 0, ultimaRueda = 0, fuerza = 0, junto = 0
+  let ido = 0, meta = -1, ultimaRueda = 0, fuerza = 0, junto = 0
   if (!calmado) addEventListener('wheel', e => {
     if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.deltaY) return
     const ahora = performance.now(), va1 = Math.sign(e.deltaY), d = Math.abs(e.deltaY) * (e.deltaMode ? 40 : 1), pausa = ahora - ultimaRueda > 160
+    const libre = ahora - ido > 1100 || ahora - ido > 420 && Math.abs(scrollY - meta) < 2
     let i = 0; tope.forEach((a, k) => { if (a <= scrollY + H * .5) i = k })
     const s = secciones[i], sobra = i && s.offsetHeight > H + 4 && (va1 > 0 ? scrollY + H < tope[i] + s.offsetHeight - 2 : scrollY > tope[i] + 2)
-    if (sobra && ahora > libreEn) { ultimaRueda = ahora; return }
+    if (sobra && libre) { ultimaRueda = ahora; return }
     e.preventDefault()
-    const empuja = pausa || d > fuerza * 1.35 + 4
+    const empuja = pausa || d > fuerza * 1.35 + 4 || d >= 40 && d === fuerza && ahora - ido > 1300
     if (pausa) junto = 0
     ultimaRueda = ahora; fuerza = d
-    if (ahora < libreEn || !empuja && !junto) return
+    if (!libre || !empuja && !junto) return
     junto += d; if (junto < 24) return
     const n = Math.min(tope.length - 1, Math.max(0, i + va1)); junto = 0
     if (n === i && Math.abs(scrollY - tope[i]) < 2) return
-    libreEn = ahora + 820; scrollTo({ top: Math.min(tope[n], fin), behavior: 'smooth' })
+    ido = ahora; meta = Math.min(tope[n], fin); scrollTo({ top: meta, behavior: 'smooth' })
   }, { passive: false })
   addEventListener('scroll', rueda, { passive: true }); addEventListener('resize', remide, { passive: true })
 
