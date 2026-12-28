@@ -107,7 +107,7 @@ export function montar(host, avisa) {
   const entrena = p => {
     const k = p < FASES[1] ? 0 : p < FASES[2] ? 1 : p < FASES[3] ? 2 : 3, u = tramo(p, FASES[k], FASES[k + 1])
     ePasos.forEach((l, i) => { l.classList.toggle('on', i === k); l.classList.toggle('ya', i < k) }); cam.dataset.paso = k
-    const lejosC = innerWidth < 861 ? .86 : 1
+    const lejosC = 1
     let zoom = lejosC, d = 0, malo = false, hechas = k === 3 ? 4 : 0
     if (k === 0) {
       const x = u * 3.75, n = Math.min(3, Math.floor(x)), t = x - n, m = n ? suave(lim(t / .3)) : 1, [fig, g, lx, ly] = MUESTRA[n], antes = MUESTRA[Math.max(0, n - 1)]
@@ -244,6 +244,8 @@ export function montar(host, avisa) {
     comida: { tono: 'oro', s: tramos(comida, [[.332, 1.8], [.665, 2.2], [1, 2.4]], ['Elige lo que comiste', 'La cuenta se hace sola', 'Ve cuánto te falta en el día']) },
     finanzas: { tono: 'verde', s: tramos(finanzas, [[.249, 2.4], [.499, 2.1], [.749, 2.2], [1, 2.4]], ['Anota lo que gastas', 'Mira tu mes completo', 'Ponle un tope', 'Ahorra para algo']) },
     mente: { tono: 'azul', s: [{ f: mente, de: .667, a: .667, dura: .1, pausa: 1, dice: 'Tus hábitos del día' }, { f: mente, de: .667, a: 1, dura: 3.4, pausa: 3, dice: 'Un toque y listo' }] },
+    lectura: { v: 'mente', tono: 'oro', s: [{ f: mente, de: 0, a: .3, dura: 4.2, pausa: 2.4, dice: 'Pones el cronómetro y lees' }] },
+    tareas: { v: 'mente', tono: 'cielo', s: [{ f: mente, de: .334, a: .62, dura: 3.6, pausa: 2.4, dice: 'Las escribes, las haces y las tachas' }] },
     garmin: { tono: 'brasa', s: [
       { f: abre, de: 0, a: 1, dura: 3.6, pausa: 1, dice: 'Bajas la app Bambú en tu reloj y la abres' },
       { f: enReloj('inicio'), de: 0, a: 1, dura: 2.4, pausa: .8, dice: 'Ves tu racha, tu rutina y cómo va tu día' },
@@ -263,7 +265,7 @@ export function montar(host, avisa) {
       { f: pantallas, de: .72, a: .755, dura: .6, pausa: 1.8, dice: '¡Ganaste 5 minutos!' },
       { f: pantallas, de: .755, a: 1, dura: 3.4, pausa: 3.2, dice: 'Abres un rato y lo que sobra vuelve a tu saldo' }] }
   }
-  let actual = null, i = 0, t = 0, antes = 0, fuera = 0, antesL = 0
+  let quieto = false, actual = null, i = 0, t = 0, antes = 0, fuera = 0, antesL = 0
   const cuenta = () => avisa?.({ dice: actual.s[i].dice, paso: i, pasos: actual.s.length })
   const pinta = () => { const s = actual.s[i], u = calmado ? 1 : lim(t / s.dura), p = mez(s.de, s.a, suave(u) * .25 + u * .75); s.f(p); redesV.classList.toggle('ver-camara', !!s.camara) }
   const elige1 = h => {
@@ -273,12 +275,13 @@ export function montar(host, avisa) {
     if (actual === ESC[e] && LIBRES === antesL) return
     antesL = LIBRES
     if (cam.parentElement !== camCasa) camCasa.append(cam)
-    actual = ESC[e]; i = 0; t = 0; R.dataset.tono = actual.tono; vistas.forEach(v => v.classList.toggle('on', v.dataset.e === e)); R.classList.remove('fuera')
+    actual = ESC[e]; i = 0; t = 0; R.dataset.tono = actual.tono; vistas.forEach(v => v.classList.toggle('on', v.dataset.e === (actual.v ?? e))); R.classList.remove('fuera')
     entrena(0); pinta(); cuenta()
   }
   const late = ms => {
     if (!vivo) return
     const dt = Math.min(.05, (ms - antes) / 1000 || .016); antes = ms
+    if (quieto) return void requestAnimationFrame(late)
     if (actual && listo && !document.hidden) {
       const s = actual.s[i]; t += dt
       if (t <= s.dura || !calmado) pinta()
@@ -292,5 +295,5 @@ export function montar(host, avisa) {
   const ro = new ResizeObserver(() => { const r = host.getBoundingClientRect(); R.style.setProperty('--k', Math.min(r.width / 880, r.height / 1000).toFixed(4)) })
   ro.observe(host)
   requestAnimationFrame(late)
-  return { elige: h => elige1(h), quita: () => { vivo = false; ro.disconnect() } }
+  return { elige: h => elige1(h), para: v => { quieto = v }, quita: () => { vivo = false; ro.disconnect() } }
 }
