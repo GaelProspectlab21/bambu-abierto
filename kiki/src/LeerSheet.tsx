@@ -114,7 +114,7 @@ export function ReadSheet({ data, commit, onClose, onMessage, biblia = false, in
         <small>{left !== null ? (left > 0 ? 'faltan' : `${Math.round(secs / 60)} min leídos`) : 'leyendo'}</small>
       </div>
     </div>
-    <div className="d-row2">
+    <div className="d-lec-fin">
       <button type="button" className="d-btn white" onClick={() => commit(d => d.activeReading ? { ...d, activeReading: pauseReading(d.activeReading) } : d)}>{active.pausedAt ? 'Seguir' : 'Pausar'}</button>
       <button type="button" className="d-btn green wide" onClick={e => finish(e.currentTarget)}>Terminar y guardar</button>
     </div>
