@@ -1873,6 +1873,7 @@ ok('dónde entrenas: casa, gym o mixto, con pesas, máquinas, remo y calentamien
   assert.equal(fin.reading[0].id, leyendo.activeReading.id); assert.equal(L.stopReading({ ...fin, activeReading: leyendo.activeReading }, t0 + 600000).reading.length, 2, 'nunca se pierde una lectura')
   const c = L.cierraLectura(fin, fin.reading[0].id, dia, 55, ' Una idea '); assert.deepEqual([c.works[0].currentPage, c.reading[0].pageTo, c.reading[0].takeaway], [55, 55, 'Una idea']); assert.equal(L.cierraLectura(fin, 'nada', dia, 5, ''), fin)
   assert.equal(L.cierraLectura(fin, fin.reading[0].id, dia, 10, '').works[0].currentPage, 40, 'no regresa tu página')
+  assert.equal(L.logReading(base, dia, { minutes: 5, book: 'Hábitos', pageTo: 10, mode: 'manual' }).works[0].currentPage, 40, 'anotar a mano una página menor tampoco la regresa')
   const app = fs.readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8'), pg = fs.readFileSync(path.join(__dirname, '../src/ReadingPage.tsx'), 'utf8')
   assert.match(app, /NAV\.filter\(n => allowed\(n\.id\)\)/, 'Lectura sale en la barra'); assert.doesNotMatch(pg, /rincón|Crónica/); assert.match(fs.readFileSync(path.join(__dirname, '../src/HoyLista.tsx'), 'utf8'), /onVer=\{\(\) => \{ setSheet\(null\); go\('Lectura'\) \}\}/)
   ok('lectura: en la barra, una sola página, sin preguntas obligatorias y con tu página al día')
@@ -1882,6 +1883,10 @@ ok('dónde entrenas: casa, gym o mixto, con pesas, máquinas, remo y calentamien
   const l = [f('a', '2026-10-05', 'frente'), f('b', '2026-12-20', 'frente'), f('c', '2026-12-20', 'lado', 2), f('d', '2026-11-27', 'espalda')]
   assert.deepEqual(F.porMes(l).map(m => [m.titulo, m.fotos.map(x => x.id).join('')]), [['Diciembre 2026', 'cb'], ['Noviembre 2026', 'd'], ['Octubre 2026', 'a']])
   assert.deepEqual(F.turno(l, hoy).map(t => [t.pose, t.ultima?.id, t.toca]), [['frente', 'b', false], ['lado', 'c', false], ['espalda', 'd', true]], 'a los 30 días vuelve a tocar')
+  assert.equal(F.turno([f('g', '2026-11-28', 'lado')], hoy)[1].toca, false, 'a los 29 días todavía no toca')
+  const B = moduleOf('bascula'), antes = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'), caja = new Map()
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => caja.get(k) ?? null, setItem: (k, v) => caja.set(k, v), removeItem: k => caja.delete(k) } })
+  try { assert.equal(B.conBascula(), false, 'el peso empieza apagado'); B.ponBascula(true); assert.equal(B.conBascula(), true); B.ponBascula(false); assert.equal(B.conBascula(), false) } finally { if (antes) Object.defineProperty(globalThis, 'localStorage', antes); else delete globalThis.localStorage }
   assert.equal(F.siguiente(l, hoy), null); assert.equal(F.siguiente([...l, f('e', '2026-12-25', 'espalda')], hoy), '2027-01-19'); assert.deepEqual(F.turno([], hoy).map(t => t.toca), [true, true, true])
   const pg = fs.readFileSync(path.join(__dirname, '../src/Progreso.tsx'), 'utf8'), pe = fs.readFileSync(path.join(__dirname, '../src/Peso.tsx'), 'utf8')
   assert.ok(pg.indexOf('<PhotoLab') < pg.indexOf('<Peso')); assert.match(pe, /useState\(conBascula\)/); assert.match(pe, /\{prendido && <>/)
@@ -1912,6 +1917,8 @@ ok('dónde entrenas: casa, gym o mixto, con pesas, máquinas, remo y calentamien
   assert.equal(S.comparteSueno(d), false, 'nadie comparte sin prenderlo'); const c = S.ponCompartir(d, true, hoy); assert.equal(S.comparteSueno(normalizeData(c)), true); assert.equal(S.comparteSueno(S.ponSueno(c, false, hoy)), true); assert.equal(S.comparteSueno(S.ponCompartir(c, false, hoy)), false)
   assert.deepEqual(Object.keys(S.rachaSueno(d, hoy)).sort(), ['dia', 'logradas', 'medidas', 'mejor', 'noches', 'racha'], 'solo se comparte la racha, nunca horas')
   assert.match(fs.readFileSync(path.join(__dirname, '../src/lib/tablaAmigos.ts'), 'utf8'), /sueno: comparteSueno\(data\) \? rachaSueno\(data, hoy\) : null/)
+  const g0 = { day: hoy, durmio: true, desperto: true, garmin: true }
+  assert.deepEqual([S.medida(g0), S.medida({ ...g0, corregida: true }), S.medida({ ...g0, garmin: false }), S.medida(null)], [true, false, false, false], 'corregir una noche a mano le quita el sello de medida')
   const s = (racha, logradas, x = {}) => ({ racha, mejor: racha, logradas, noches: 30, medidas: 0, dia: hoy, ...x })
   assert.deepEqual(T.ordenarSueno([{ uid: 'a', apodo: 'A', s: s(2, 20) }, { uid: 'b', apodo: 'B', s: s(5, 5) }, { uid: 'c', apodo: 'C', s: s(2, 25) }, { uid: 'd', apodo: 'D', s: s(2, 20) }]).map(f => [f.uid, f.lugar]), [['b', 1], ['c', 2], ['a', 3], ['d', 3]])
   assert.equal(T.leerSueno(s(9, 9, { dia: dia(3) }), hoy).racha, 0, 'una racha vieja no presume'); assert.equal(T.leerSueno({ racha: 'x', dia: hoy }, hoy).racha, 0)
