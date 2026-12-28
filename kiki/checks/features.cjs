@@ -1802,7 +1802,7 @@ ok('dónde entrenas: casa, gym o mixto, con pesas, máquinas, remo y calentamien
   ok('Carril a Bambú: carreras y desafíos llegan con su resultado y no se duplican con lo de Garmin')
 }
 {
-  const S = moduleOf('sueno'), Rl = moduleOf('reloj'), J = moduleOf('jardin'), P = moduleOf('perfil'), T = moduleOf('tablaAmigos')
+  const S = moduleOf('sueno'), N = moduleOf('consejosSueno'), Rl = moduleOf('reloj'), J = moduleOf('jardin'), P = moduleOf('perfil'), T = moduleOf('tablaAmigos')
   const hoy = '2027-01-12'
   const casa = normalizeData({ ...EMPTY_DATA, profile: { name: 'K', onboardingComplete: true }, settings: { ...EMPTY_DATA.settings, sleepTarget: 8, reminders: { on: false, checkin: '07:00', read: '20:00', train: '17:30', wake: '05:00', photos: false }, habits: [{ id: 'd1', label: 'Dormir a mi hora', mark: 'D', when: 'manana' }, { id: 'p1', label: 'Sin pantallas antes de dormir', mark: 'P', when: 'manana' }] } })
   const m = S.metasSueno(casa)
@@ -1830,9 +1830,9 @@ ok('dónde entrenas: casa, gym o mixto, con pesas, máquinas, remo y calentamien
   assert.equal(S.escribeNoche({ day: hoy, durmio: false, desperto: false, inicio: '22:22', fin: '05:05', minutos: 1200, puntos: 100, fases: { profundo: 1200, ligero: 1200, rem: 1200, despierto: 1200 }, necesita: 900, garmin: true, corregida: true }).length < 300, true)
   let serie = casa
   for (const [i, h] of ['22:40', '22:50', '22:45'].entries()) { const day = J.shiftDay(hoy, i - 2); serie = S.guardaNoche(serie, mano(day, h, '05:00')) }
-  assert.equal(S.consejoSueno(serie, hoy).titulo, 'Llevas 3 noches tarde'); assert.match(S.consejoSueno(serie, hoy).texto, /22:15, media hora antes/)
-  assert.equal(S.consejoSueno(S.guardaNoche(casa, mano(hoy, '01:00', '05:00')), hoy).corta, true, 'dormir muy poco sugiere la rutina corta')
-  assert.equal(S.consejoSueno(casa, hoy), null)
+  assert.equal(N.consejoSueno(serie, hoy).titulo, '3 noches tarde'); assert.equal(N.horaSugerida(serie, hoy), '22:30', '15 minutos antes que estos días')
+  assert.equal(N.consejoSueno(S.guardaNoche(casa, mano(hoy, '01:00', '05:00')), hoy).corta, true, 'dormir muy poco sugiere la rutina corta')
+  assert.equal(N.consejoSueno(casa, hoy), null)
   const r = S.resumenSueno(serie, hoy, 7)
   assert.deepEqual([r.dias.length, r.con.length, r.bien, r.medidas], [7, 3, 0, 3]); assert.equal(Math.round(r.promedio), 375); assert.equal(r.varia, 3)
   const largo = 'h54,47.v61,58,4,54,74.r14,11,17.o95,90.s18.w2.y34,88.m480.i25.b1.k1290.q343213.j12.P' + 'c'.repeat(20) + '.H' + 'b'.repeat(20)
@@ -1850,13 +1850,25 @@ ok('dónde entrenas: casa, gym o mixto, con pesas, máquinas, remo y calentamien
   assert.deepEqual([90, 89, 80, 79, 60, 59].map(x => S.calidad(x).id), ['excelente', 'buena', 'buena', 'regular', 'regular', 'mala'])
   assert.equal(S.porcentaje({ profundo: 60, ligero: 240, rem: 100, despierto: 20 }, 'profundo'), 15)
   const nocheG = (i, tarde, mas = {}) => { const day = J.shiftDay(hoy, -i); return { day, garmin: true, durmio: !tarde, desperto: true, inicio: tarde ? '22:10' : '21:05', fin: '05:00', minutos: tarde ? 400 : 465, puntos: tarde ? 66 : 88, detalle: { pulso: [52, 46], hrv: [62, 60, 4, 54, 74] }, ...mas } }
-  const arma = l => l.reduce((x, n) => S.guardaNoche(x, n), casa), ids = d => S.masConsejos(d, hoy).map(x => x.id)
+  const arma = l => l.reduce((x, n) => S.guardaNoche(x, n), casa), ids = d => N.masConsejos(d, hoy).map(x => x.id)
   const mes = Array.from({ length: 12 }, (_, i) => nocheG(i + 1, i % 2 === 1))
-  assert.deepEqual(ids(arma([...mes, nocheG(0, false)])), ['hora']); assert.match(S.masConsejos(arma(mes), hoy)[0].titulo, /22 puntos mejor/)
-  assert.deepEqual(ids(arma([...mes, nocheG(0, false, { detalle: { pulso: [57, 50], hrv: [53, 60, 2, 54, 74] } })])), ['hrv', 'pulso', 'hora'])
+  assert.deepEqual(ids(arma([...mes, nocheG(0, false)])), ['hora']); assert.match(N.masConsejos(arma(mes), hoy)[0].titulo, /22 puntos más/)
+  assert.deepEqual(ids(arma([...mes, nocheG(0, false, { detalle: { pulso: [57, 50], hrv: [53, 60, 2, 54, 74] } })])), ['hrv', 'pulso'])
   assert.deepEqual(ids(arma([...mes, nocheG(0, false, { detalle: { pulso: [56, 50], hrv: [54, 60, 4, 54, 74] } })])), ['hora'], 'justo en el límite no alarma')
   assert.ok(ids(arma(Array.from({ length: 5 }, (_, i) => nocheG(i, false, { fases: { profundo: 100, ligero: 330, rem: 70, despierto: 5 } })))).includes('rem'))
   assert.deepEqual(ids(casa), [], 'sin noches no inventa consejos')
+  assert.equal(N.horaSugerida(casa, hoy), '21:00', 'sin noches es tu meta'); assert.equal(N.horaSugerida(S.guardaNoche(casa, mano(hoy, '21:20', '05:00')), hoy), '21:00', 'dentro de la tolerancia va directo a la meta')
+  assert.equal(N.horaSugerida(S.guardaNoche(casa, mano(hoy, '21:25', '05:00')), hoy), '21:10')
+  const conPide = m => N.horaSugerida(arma([nocheG(0, false, { detalle: { manana: m } })]), hoy)
+  assert.deepEqual([540, 500, 490, 420, 900].map(conPide), ['20:30', '20:40', '21:00', '21:00', '20:30'], 'si Garmin pide más, hasta media hora antes; si pide menos no rompe tu racha')
+  const medianoche = S.guardaNoche({ ...casa, settings: { ...casa.settings, reminders: { ...casa.settings.reminders, wake: '08:00' } } }, S.ponHoras({ day: hoy }, '01:30', '08:00', { cama: '00:00', despertar: '08:00', horas: 8 }))
+  assert.equal(N.horaSugerida(medianoche, hoy), '01:15', 'cruza la medianoche')
+  assert.equal(N.esencialesSueno(serie, hoy), null, 'sin puntuación no hay esenciales')
+  const es = N.esencialesSueno(todo, hoy); assert.deepEqual(es.lista.map(x => [x.id, x.nivel]), [['duracion', 3], ['estres', 1], ['profundo', 4], ['rem', 2], ['ligero', 3], ['inquietud', 3]]); assert.equal(es.lista[1].dato, '18'); assert.equal(es.floja.id, 'estres', 'empieza por la más baja')
+  const conPartes = q => N.esencialesSueno(arma([nocheG(0, false, { detalle: { partes: q } })]), hoy).floja?.id ?? null
+  assert.deepEqual([conPartes([4, 3, 3, 3, 4, 3]), conPartes([0, 2, 0, 0, 0, 0])], [null, 'profundo'], 'si todo va bien no señala nada y sin dato no cuenta como malo')
+  for (const x of es.lista) assert.ok(x.que.length <= 75 && x.mejora.length <= 60 && !/[—…]| - /.test(x.que + x.mejora), x.id)
+  for (const d of [serie, arma(mes), arma([...mes, nocheG(0, true)])]) for (const c of [N.consejoSueno(d, hoy), ...N.masConsejos(d, hoy)]) if (c) assert.ok(c.titulo.length <= 34 && c.texto.length <= 46, `consejo corto: ${c.titulo} ${c.texto}`)
   assert.equal(P.soloPuntos({ nivel: 0, xp: 0, rango: '' }), true); assert.equal(P.soloPuntos({ nivel: 6, xp: 1212, rango: 'Raíces' }), false)
   assert.deepEqual(T.semanaDe({ uid: 'x', apodo: 'X', avatar: 0, racha: 2, semanaDe: '2027-01-11', puntos: 3, puntosPrev: 4, hoy: { dia: hoy, puntos: 2 } }, hoy), { puntos: 3, prev: 4, hoy: 2 })
   assert.deepEqual(T.semanaDe({ uid: 'x', apodo: 'X', avatar: 0, racha: 2, semanaDe: '2027-01-04', puntos: 9, hoy: { dia: '2027-01-10', puntos: 2 } }, hoy), { puntos: 0, prev: 9, hoy: 0 })

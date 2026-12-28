@@ -58,7 +58,7 @@ export function DetalleNoche({ data, today, noche, lista, ver, editar, corregir,
       <p className="d-sn-nota">Lo mejor es que baje durante la noche.{prom(x => x.detalle?.pulso?.[0]) !== null ? ` Tu promedio del mes es ${Math.round(prom(x => x.detalle?.pulso?.[0])!)}.` : ''}</p></Bloque>}
 
     {d.hrv && <Bloque titulo="Variabilidad del pulso" dato={`${d.hrv[0]} ms`}>{d.curvaHrv && n.inicio && n.fin && <Curva puntos={d.curvaHrv} inicio={n.inicio} fin={n.fin} unidad="ms" nombre="Variabilidad del pulso" clase="c-hrv" banda={d.hrv[3] ? [d.hrv[3], d.hrv[4]] : undefined} />}
-      <p className="d-sn-nota"><b>{ESTADO_HRV[d.hrv[2]] ?? ESTADO_HRV[0]}.</b> {d.hrv[3] ? `Tu rango normal va de ${d.hrv[3]} a ${d.hrv[4]}. ` : ''}Alta quiere decir que te recuperaste; baja, que tu cuerpo sigue cansado.</p></Bloque>}
+      <p className="d-sn-nota"><b>{d.hrv[2] ? ESTADO_HRV[d.hrv[2]] ?? ESTADO_HRV[0] : 'Tu Garmin todavía calcula tu rango normal'}.</b> {d.hrv[3] ? `Tu rango normal va de ${d.hrv[3]} a ${d.hrv[4]}. ` : ''}Alta quiere decir que te recuperaste; baja, que tu cuerpo sigue cansado.</p></Bloque>}
 
     {d.bateria && <Bloque titulo="Body Battery" dato={`${d.bateria[1] >= d.bateria[0] ? '+' : ''}${d.bateria[1] - d.bateria[0]}`}><div className="d-sn-carga"><i style={{ left: `${Math.min(...d.bateria)}%`, width: `${Math.abs(d.bateria[1] - d.bateria[0])}%` }} /></div><p className="d-sn-nota">Te acostaste con {d.bateria[0]} de energía y despertaste con {d.bateria[1]}.</p></Bloque>}
 

@@ -1,7 +1,7 @@
 import type { Activity, AppData, HabitDef } from './model'
 import type { RegReloj } from './nube'
 import { shiftDay } from './jardin'
-import { bedtime, hhmm, minutesOf } from './reminders'
+import { bedtime, minutesOf } from './reminders'
 import { morningDone, morningHabits, lograda, contestada as respondida } from './manana'
 
 export const SUENO_PREFIX = 'Sueño:'
@@ -271,62 +271,6 @@ export function seguidas(data: AppData, today: string, cumple: (n: Noche) => boo
   let d = todas.has(today) ? today : shiftDay(today, -1), k = 0
   for (let n = todas.get(d); n && contestada(n) && cumple(n); n = todas.get(d)) { k++; d = shiftDay(d, -1) }
   return k
-}
-
-export type Consejo = { titulo: string; texto: string; corta?: boolean }
-
-export function consejoSueno(data: AppData, today: string): Consejo | null {
-  const m = metasSueno(data), hoy = nocheDe(data, today), r = resumenSueno(data, today, 7)
-  if (!r.con.length) return null
-  const meta = m.horas * 60
-  if (hoy?.minutos && (hoy.minutos <= Math.max(300, meta - 150) || (hoy.puntos !== undefined && hoy.puntos < 60)))
-    return { titulo: `Dormiste ${textoMinutos(hoy.minutos)}`, texto: `Hoy conviene la rutina corta y acostarte a las ${m.cama}.`, corta: true }
-  const tarde = seguidas(data, today, n => n.durmio === false)
-  if (tarde >= 2) {
-    const prom = media(r.con.slice(-tarde).flatMap(n => n.inicio ? [desfase(n.inicio, m.cama)] : []))
-    const paso = prom !== null && prom > 60 ? hhmm(Math.round((minutesOf(m.cama) + prom - 30) / 5) * 5) : m.cama
-    return { titulo: `Llevas ${tarde} noches tarde`, texto: paso === m.cama ? `Hoy acuéstate a las ${paso}.` : `Hoy acuéstate a las ${paso}, media hora antes que tu promedio. Así llegas poco a poco a las ${m.cama}.` }
-  }
-  if (r.varia !== null && r.varia > 45) return { titulo: 'Tu horario cambia mucho', texto: `Te acuestas con ${textoMinutos(r.varia)} de diferencia. Escoge una hora y repítela, también en fin de semana.` }
-  if (r.promedio !== null && r.con.length >= 3 && r.promedio < meta - 45) return { titulo: `Te faltan ${textoMinutos(meta - r.promedio)} por noche`, texto: `Tu meta son ${m.horas} h. Acuéstate 15 minutos antes esta semana.` }
-  const bien = seguidas(data, today, n => !!n.durmio && !!n.desperto)
-  if (bien >= 2) return { titulo: `${bien} noches seguidas a tu hora`, texto: `Vas muy bien. Hoy toca a las ${m.cama}.` }
-  return { titulo: `Hoy, a dormir a las ${m.cama}`, texto: `Así completas tus ${m.horas} h antes de las ${m.despertar}.` }
-}
-
-export type Extra = { id: string; titulo: string; texto: string }
-
-export function masConsejos(data: AppData, today: string): Extra[] {
-  const m = metasSueno(data), mes = resumenSueno(data, today, 30).con, semana = resumenSueno(data, today, 7).con, hoy = nocheDe(data, today)
-  const out: Extra[] = [], prom = (l: Noche[], f: (n: Noche) => number | undefined) => media(l.flatMap(n => { const v = f(n); return v === undefined ? [] : [v] }))
-  const antes = mes.filter(n => n.day !== today)
-
-  const v = hoy?.detalle?.hrv
-  if (v && v[3] > 0 && v[0] < v[3]) out.push({ id: 'hrv', titulo: 'Hoy entrena más ligero', texto: `Tu variabilidad del pulso fue ${v[0]} y lo normal para ti es de ${v[3]} a ${v[4]}. Tu cuerpo sigue recuperándose.` })
-
-  const p = hoy?.detalle?.pulso?.[0], pm = prom(antes, n => n.detalle?.pulso?.[0])
-  if (p !== undefined && pm !== null && antes.length >= 7 && p >= pm + 5) out.push({ id: 'pulso', titulo: 'Tu pulso durmiendo subió', texto: `Anoche ${p}, tu promedio es ${Math.round(pm)}. Suele pasar por cenar tarde, desvelarte o entrenar muy noche.` })
-
-  const bien = mes.filter(n => n.durmio && n.minutos), tarde = mes.filter(n => n.durmio === false && n.minutos)
-  if (bien.length >= 4 && tarde.length >= 4) {
-    const a = prom(bien, n => n.puntos), b = prom(tarde, n => n.puntos), x = prom(bien, n => n.minutos)!, y = prom(tarde, n => n.minutos)!
-    if (a !== null && b !== null && a - b >= 4) out.push({ id: 'hora', titulo: `A tu hora duermes ${Math.round(a) - Math.round(b)} puntos mejor`, texto: `Cuando te acuestas a tiempo promedias ${Math.round(a)}. Cuando te pasas, ${Math.round(b)}.` })
-    else if (x - y >= 20) out.push({ id: 'hora', titulo: `A tu hora duermes ${textoMinutos(x - y)} más`, texto: `Cuando te acuestas a tiempo duermes ${textoMinutos(x)}. Cuando te pasas, ${textoMinutos(y)}.` })
-  }
-
-  const finde = (n: Noche) => [0, 6].includes(new Date(`${n.day}T12:00:00`).getDay()), hora = (n: Noche) => n.inicio ? desfase(n.inicio, m.cama) : undefined
-  const f = prom(mes.filter(finde), hora), l = prom(mes.filter(n => !finde(n)), hora)
-  if (f !== null && l !== null && mes.filter(finde).length >= 3 && f - l >= 45) out.push({ id: 'finde', titulo: 'El fin de semana te desacomoda', texto: `Viernes y sábado te duermes ${textoMinutos(f - l)} más tarde. Que no pase de media hora y el lunes cuesta menos.` })
-
-  const con = semana.filter(n => n.fases)
-  if (con.length >= 4) {
-    const rem = prom(con, n => porcentaje(n.fases!, 'rem'))!, pro = prom(con, n => porcentaje(n.fases!, 'profundo'))!
-    if (rem < IDEAL.rem[0]) out.push({ id: 'rem', titulo: 'Te falta sueño REM', texto: `Llevas ${Math.round(rem)}% y lo ideal empieza en ${IDEAL.rem[0]}%. Sale sobre todo al final de la noche: dormir media hora más es lo que más ayuda.` })
-    if (pro < IDEAL.profundo[0]) out.push({ id: 'profundo', titulo: 'Te falta sueño profundo', texto: `Llevas ${Math.round(pro)}% y lo ideal empieza en ${IDEAL.profundo[0]}%. Ayuda un cuarto fresco y oscuro, y no entrenar fuerte justo antes de dormir.` })
-  }
-  const w = prom(semana, n => n.detalle?.veces)
-  if (w !== null && semana.length >= 4 && w >= 3) out.push({ id: 'veces', titulo: `Despiertas unas ${Math.round(w)} veces por noche`, texto: 'Prueba tomar menos agua en la última hora y dejar el teléfono fuera de la cama.' })
-  return out.slice(0, 3)
 }
 
 export const cumplio = (n: Noche | null | undefined) => !!n?.durmio && !!n.desperto

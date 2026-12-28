@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { dateKey, type AppData } from './lib/model'
-import { anioSueno, calidad, consejoSueno, cumplio, guardaNoche, masConsejos, media, metasSueno, mideGarmin, nocheDe, noches, ponHoras, porcentaje, resumenSueno, textoMinutos, type Noche } from './lib/sueno'
+import { anioSueno, calidad, cumplio, guardaNoche, media, metasSueno, mideGarmin, nocheDe, noches, ponHoras, porcentaje, resumenSueno, textoMinutos, type Noche } from './lib/sueno'
+import { consejoSueno, horaSugerida, masConsejos } from './lib/consejosSueno'
 import { shiftDay } from './lib/jardin'
 import { haptic } from './lib/haptic'
 import type { Section } from './secciones'
@@ -10,6 +11,7 @@ import { Sheet } from './Sheet'
 import { Anillo, FASES, GraficaBateria, GraficaHoras, GraficaHorario, GraficaLinea, GraficaMeses, GraficaPuntos, nombreDia, TiraFases, type Vista } from './SuenoGraficas'
 import { Cumplio, DetalleNoche } from './SuenoDetalle'
 import { AnioSuenoCard, MesSuenoHoja, nombreMes } from './SuenoAnio'
+import { EsencialesCard } from './SuenoEsencial'
 import { RachaSuenoCard } from './SuenoRacha'
 
 type Commit = (update: (d: AppData) => AppData) => void
@@ -94,9 +96,12 @@ export function SuenoPage({ data, commit, onMessage, go }: { data: AppData; comm
     {consejo && <div className="d-card d-sn-consejo">
       <BroteArt mood="animo" size={72} />
       <div><p className="d-eyebrow blue">Consejo de hoy</p><h2>{consejo.titulo}</h2><p>{consejo.texto}</p></div>
+      <p className="d-sn-hora"><DuoIcon name="luna" size={34} /><span>Hora sugerida para dormir hoy</span><b>{horaSugerida(data, today)}</b></p>
       {consejo.corta && st.modules?.training !== false && <button type="button" className="d-btn blue wide" onClick={() => go('Entrenar')}>Ver rutina corta</button>}
       {mas.length > 0 && <ul className="d-sn-mas">{mas.map(x => <li key={x.id}><b>{x.titulo}</b><span>{x.texto}</span></li>)}</ul>}
     </div>}
+
+    <EsencialesCard data={data} today={today} />
 
     <RachaSuenoCard data={data} commit={commit} today={today} go={go} onMessage={onMessage} />
 
