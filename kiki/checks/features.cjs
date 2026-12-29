@@ -4216,3 +4216,21 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
   assert.ok(src('App.tsx').includes("id === 'Lectura' ? mods.reading || mods.bible") && src('AjustesSimple.tsx').includes('<span>Caminar</span>') && !src('AjustesSimple.tsx').includes('{ bible: false }'))
   ok('camino de Hoy recto y según lo que elegiste, sin tocar racha ni cofre')
 }
+{
+  const E = moduleOf('editarRutina'), R = moduleOf('rutina')
+  const it = (id, x = {}) => ({ id, name: id, kind: 'reps', target: 10, ...x })
+  const rt = { title: 'T', rounds: 3, items: [it('a', { when: 'before', rounds: 2 }), it('b'), it('c', { when: 'after' }), it('d', { kg: 20, sides: true }), it('e', { when: 'before' })] }
+  assert.equal(E.conRondas(rt, rt.items[1], 3).rounds, undefined, 'las rondas del día no se guardan aparte')
+  assert.equal(R.roundsOf(rt, E.conRondas(rt, rt.items[1], 2)), 2)
+  assert.equal(R.roundsOf(rt, E.conRondas(rt, rt.items[4], 1)), 1, 'antes de las rondas lo normal es una')
+  assert.equal(R.roundsOf(rt, E.conRondas(rt, rt.items[4], 3)), 3)
+  for (const s of ['before', '', 'after']) for (const x of rt.items) { const n = E.conSitio(rt, x, s); assert.ok((n.when ?? '') === s && R.roundsOf(rt, n) === R.roundsOf(rt, x) && n.kg === x.kg && n.sides === x.sides && n.id === x.id, 'cambiar de lugar conserva rondas, peso y lados') }
+  const ids = r => r.items.map(i => i.id).join('')
+  assert.equal(ids(E.mover(rt, 'b', 1)), 'adcbe', 'baja saltando los de otro grupo'); assert.equal(ids(E.mover(rt, 'a', 1)), 'ebcda'); assert.equal(ids(E.mover(rt, 'c', -1)), 'abcde', 'el único de su grupo no se mueve'); assert.equal(ids(rt), 'abcde')
+  assert.equal(E.mover(E.mover(rt, 'b', 1), 'b', -1).items.map(i => i.id).join(''), 'abcde')
+  const src = f => fs.readFileSync(path.join(__dirname, '../src/' + f), 'utf8'), ed = src('EditorRutina.tsx'), grupos = ed.match(/const GRUPOS = \[(.*?)\]/)[1], juntar = Object.fromEntries([...ed.match(/JUNTAR.*?= \{(.*?)\}/)[1].matchAll(/'?([^',:]+)'?: '([^']+)'/g)].map(m => [m[1].trim(), m[2]]))
+  assert.ok(R.CATALOG.every(c => grupos.includes(`'${juntar[c[3]] ?? c[3]}'`)), 'todos los ejercicios del catálogo salen en algún grupo')
+  const sil = src('Silueta.tsx'); assert.ok(sil.includes('<path d={MITAD} /><path d={MITAD} transform="matrix(-1 0 0 1 80 0)" />'), 'la silueta de frente es la misma mitad reflejada')
+  const guia = src('duo.css').match(/\.d-cf-guia \{[^}]*\} \.d-cf-guia svg \{[^}]*\}/)[0]; assert.ok(/position: absolute; inset: 6% 0;/.test(guia) && /inset: 0; display: block; width: 100%; height: 100%;/.test(guia) && sil.includes('preserveAspectRatio="xMidYMid meet"'), 'la guía ocupa todo el cuadro y se centra sola')
+  ok('editor de rutina ordenado y silueta de fotos derecha')
+}
