@@ -6,7 +6,7 @@ const BRAZO = 'M38.400 37.400c-2.600 1.800-3.300 6-2.900 11 .4 4.400.9 7.200 1.5
 const PERFIL = 'M40.400 6.600c5 0 7.600 3.400 7.600 7.400 0 1 .2 1.600.7 2.400l1 1.700c.3.600.1 1-.6 1.100l-.8.1v2.500c0 2.200-1 3.200-3.200 3.200h-1.700c-1 .8-2 1.200-3.200 1.200-5 0-8.200-4.200-8.200-9.800s3.400-9.800 8.400-9.800Z'
 
 export function Silueta({ pose }: { pose: Pose }) {
-  return <svg viewBox="0 1 80 143" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+  return <svg viewBox={pose === 'lado' ? '2.8 1 80 143' : '0 1 80 143'} preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
     {pose === 'lado'
       ? <><path d={PERFIL} /><g transform="matrix(1 0 0 .943 0 1.44)"><path d={LADO} /><path d={BRAZO} /></g></>
       : <><ellipse cx="40" cy="16" rx="7.8" ry="9.6" /><path d={MITAD} /><path d={MITAD} transform="matrix(-1 0 0 1 80 0)" />

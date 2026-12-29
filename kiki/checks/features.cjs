@@ -4231,5 +4231,6 @@ const LUNES_EMPUJE = () => ({ title: 'Hombros, pecho y tríceps', rounds: 3, ite
   const src = f => fs.readFileSync(path.join(__dirname, '../src/' + f), 'utf8'), ed = src('EditorRutina.tsx'), grupos = ed.match(/const GRUPOS = \[(.*?)\]/)[1], juntar = Object.fromEntries([...ed.match(/JUNTAR.*?= \{(.*?)\}/)[1].matchAll(/'?([^',:]+)'?: '([^']+)'/g)].map(m => [m[1].trim(), m[2]]))
   assert.ok(R.CATALOG.every(c => grupos.includes(`'${juntar[c[3]] ?? c[3]}'`)), 'todos los ejercicios del catálogo salen en algún grupo')
   const sil = src('Silueta.tsx'); assert.ok(sil.includes('<path d={MITAD} /><path d={MITAD} transform="matrix(-1 0 0 1 80 0)" />'), 'la silueta de frente es la misma mitad reflejada')
+  const guia = src('duo.css').match(/\.d-cf-guia \{[^}]*\} \.d-cf-guia svg \{[^}]*\}/)[0]; assert.ok(/position: absolute; inset: 6% 0;/.test(guia) && /inset: 0; display: block; width: 100%; height: 100%;/.test(guia) && sil.includes('preserveAspectRatio="xMidYMid meet"'), 'la guía ocupa todo el cuadro y se centra sola')
   ok('editor de rutina ordenado y silueta de fotos derecha')
 }

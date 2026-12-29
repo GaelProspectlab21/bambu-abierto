@@ -2367,7 +2367,7 @@ button.d-sn-dia { cursor: pointer; } .d-sn-dia small { color: var(--d-dim); font
 @media (max-aspect-ratio: 3 / 5) { .d-cf-marco { width: 100%; height: auto; max-height: 100%; } }
 .d-cf-marco :is(video, img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .d-cf-marco .espejo { transform: scaleX(-1); } .d-cf-marco [hidden] { display: none; }
 .d-cf-marco p { position: relative; margin: 0; padding: 0 26px; font-size: 20px; font-weight: 800; line-height: 1.4; text-align: center; }
-.d-cf-guia { position: relative; height: 88%; color: #fff; opacity: .5; pointer-events: none; } .d-cf-guia svg { height: 100%; } .d-cf-guia g { stroke-width: 1.6; }
+.d-cf-guia { position: absolute; inset: 6% 0; color: #fff; opacity: .5; pointer-events: none; } .d-cf-guia svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; } .d-cf-guia g { stroke-width: 1.6; }
 .d-cf-marco strong { position: relative; font-size: 46cqh; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 6px 24px rgba(0, 0, 0, .55); }
 .d-cf footer { display: grid; justify-items: center; gap: 14px; width: 100%; max-width: 420px; } .d-cf-fin small { font-size: 16px; font-weight: 700; color: #c8d3d8; text-align: center; }
 .d-cf-tiempo { display: flex; gap: 4px; padding: 4px; border-radius: 99px; background: #1c272d; } .d-cf-tiempo button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 99px; background: none; color: #dfe7ea; font: inherit; font-size: 16px; font-weight: 900; cursor: pointer; } .d-cf-tiempo .on { background: #fff; color: #10191f; }
