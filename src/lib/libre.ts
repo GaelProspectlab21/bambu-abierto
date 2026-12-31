@@ -1,6 +1,7 @@
 import type { AppData, RoutineKind, TrainingSet } from './model'
 import { CATALOG, planOf } from './rutina'
 import { esCamara } from './conteo'
+import { exercise } from './exercises'
 import { porDatos, seriesDeEjercicio, seriesDel } from './memo'
 
 export type Exercise = { name: string; kind: RoutineKind; group: string; target: number }
@@ -25,12 +26,15 @@ export const esNotaCamara = (note?: string) => note === CAMARA_SET || note === R
 export const conCamaraSet = (s: TrainingSet) => esNotaCamara(s.note) && counts(s)
 const valueOf = (s: TrainingSet) => s.seconds !== undefined ? s.seconds : s.reps ?? 0
 
+/** El coach guarda sus series con id; en pantalla siempre va el nombre. */
+export const nombreSerie = (s: string) => exercise(s)?.name ?? s
+
 export const exerciseList = (data: AppData): Exercise[] => listaEjercicios(data, '')
 const listaEjercicios = porDatos((data: AppData): Exercise[] => {
   const out = new Map<string, Exercise>()
   CATALOG.forEach(([name, kind, target, group]) => { if (kind !== 'free') out.set(name, { name, kind, group, target }) })
   planOf(data).week.forEach(rt => rt?.items.forEach(i => { if (i.kind !== 'free' && !out.has(i.name)) out.set(i.name, { name: i.name, kind: i.kind, group: 'Mi rutina', target: i.target }) }))
-  data.sets.filter(counts).forEach(s => { if (!out.has(s.exercise)) out.set(s.exercise, { name: s.exercise, kind: s.seconds !== undefined ? 'seconds' : 'reps', group: 'Míos', target: valueOf(s) }) })
+  data.sets.filter(counts).forEach(s => { if (!exercise(s.exercise) && !out.has(s.exercise)) out.set(s.exercise, { name: s.exercise, kind: s.seconds !== undefined ? 'seconds' : 'reps', group: 'Míos', target: valueOf(s) }) })
   return [...out.values()]
 })
 

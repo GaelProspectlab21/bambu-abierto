@@ -18,6 +18,7 @@ node checks/features.cjs   # pruebas de lógica pura: tienen que pasar
 pnpm dev                   # sin variables VITE_* corre en modo local
 node scripts/auditoria.mjs <carpeta>        # todas las secciones: consola, desborde, puntuación, a11y, zoom iPhone
 pnpm build && node scripts/sin_senal.mjs x.png   # obligatorio si tocas sw.js o el HTML: sin red no debe salir en blanco
+node scripts/celular_muesca.mjs             # iPhone con muesca simulada (env() vale 0 en Playwright): barra, Te toca, Finanzas, Noche, Libre
 node scripts/carga_pesada.mjs               # un año de datos; falla si una sección vuelve a trabarse
 node scripts/cambio_de_dia.mjs              # la app suspendida de noche abre en el día nuevo
 node checks/xp-equivalencia.cjs > a.json    # huella del XP: compárala antes y después de optimizar

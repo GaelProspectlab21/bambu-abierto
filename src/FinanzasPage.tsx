@@ -477,7 +477,7 @@ function FijosDeudas({ data, hoy, onNueva, onEditar, onAbonar }: { data: AppData
     <div className="d-card">
       <div className="d-card-head"><h2>Fijos</h2><button type="button" className="d-link" onClick={() => onNueva('fijo')}>Agregar</button></div>
       {fijos.length === 0 ? <p className="d-hint">Lo que pagas o te llega siempre igual: el celular, una suscripción, tu domingo. Se anota solo y te pregunta si ya pasó.</p>
-        : fijos.map(f => <button key={f.fijo.id} type="button" className="fin-fila fin-tocar" onClick={() => onEditar('fijo', f.fijo.id)} aria-label={`Cambiar ${f.fijo.nombre}`}><span><b>{f.fijo.nombre}</b><small>{cadaTexto(f.fijo)} · {f.anotado ? 'ya está' : f.saltado ? 'saltado' : fmtDay(f.day)}</small></span><span className={`fin-monto ${f.fijo.tipo === 'ingreso' ? 'ingreso' : ''}`}>{f.fijo.tipo === 'ingreso' ? '+' : ''}{pesos(f.fijo.monto)}</span></button>)}
+        : fijos.map(f => <button key={f.fijo.id} type="button" className="fin-fila fin-tocar" onClick={() => onEditar('fijo', f.fijo.id)} aria-label={`Cambiar ${f.fijo.nombre}`}><span><b>{f.fijo.nombre}</b><small>{cadaTexto(f.fijo)} · {f.porConfirmar ? 'falta que confirmes' : f.anotado ? 'ya está' : f.saltado ? 'saltado' : fmtDay(f.day)}</small></span><span className={`fin-monto ${f.fijo.tipo === 'ingreso' ? 'ingreso' : ''}`}>{f.fijo.tipo === 'ingreso' ? '+' : ''}{pesos(f.fijo.monto)}</span></button>)}
     </div>
     <div className="d-card">
       <div className="d-card-head"><h2>Me deben y debo</h2><button type="button" className="d-link" onClick={() => onNueva('deuda')}>Agregar</button></div>

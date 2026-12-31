@@ -16,7 +16,7 @@ import { HabilidadesCard } from './Habilidades'
 import { PhotoLab } from './PhotoLab'
 import { ADAPTATIONS, PRINCIPLES, SOURCES } from './lib/juanma'
 import { semanaEntreno } from './lib/portada'
-import { Card, Chips, Empty, Heading, Sparkline, Stepper, Tabs, mmss, useNow, useWakeLock } from './ui'
+import { Card, Chips, Empty, Heading, Sparkline, Stepper, Tabs, fmtDay, mmss, useNow, useWakeLock } from './ui'
 import { plural } from './lib/text'
 import { DiagnosticoCard, DiagnosticoSheet } from './Diagnostico'
 import { AgujetasAsk, DeporteCoach } from './DeporteCoach'
@@ -332,7 +332,7 @@ export function PesoCard({ data, commit, onMessage }: Props) {
     <button className="secondary-button" onClick={() => save({ weightKg: weight })}>{current?.weightKg ? 'Actualizar peso de hoy' : 'Guardar peso de hoy'}</button>
     <div className={mass.photosDue && !current?.photos ? 'photo-due' : 'photo-ok'}>
       <strong>{current?.photos ? 'Fotos de hoy listas.' : mass.photosDue ? 'Toca foto de progreso.' : 'Fotos al día.'}</strong>
-      <p className="hint">Una vez al mes: frente, lado y espalda, en ayunas, misma luz. Se quedan en tu teléfono; aquí solo marcas la fecha. {mass.lastPhotos ? `Últimas: ${mass.lastPhotos}${mass.photosDue ? '' : `, siguientes a partir del ${shift(mass.lastPhotos, 30)}`}.` : 'Aún no hay fotos marcadas.'}</p>
+      <p className="hint">Una vez al mes: frente, lado y espalda, en ayunas, misma luz. Se quedan en tu teléfono; aquí solo marcas la fecha. {mass.lastPhotos ? `Últimas: ${fmtDay(mass.lastPhotos)}${mass.photosDue ? '' : `, siguientes a partir del ${fmtDay(shift(mass.lastPhotos, 30))}`}.` : 'Aún no hay fotos marcadas.'}</p>
       <label className="checkbox-label"><input type="checkbox" checked={!!current?.photos} onChange={e => save({ photos: e.target.checked || undefined })} />Hoy me tomé las fotos</label>
     </div>
     <details><summary>Estatura</summary>

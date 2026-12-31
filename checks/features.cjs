@@ -3746,6 +3746,39 @@ async function registroChecks() {
   })
   ok('caza de bugs 24-dic: tareas, finanzas, lectura, etiquetas y enfoque dicen y guardan lo mismo')
 }
+
+{
+  // 31-dic: bugs del celular reportados por Gael y los que salieron al abrir la app con datos como los suyos.
+  const Ma = moduleOf('manana'), Mu = moduleOf('musculos'), X = moduleOf('xp'), F = moduleOf('finanzas'), L = moduleOf('libre'), { EXERCISES } = moduleOf('exercises')
+  const dia = '2027-03-10'
+  const con = (habits, extra = {}) => normalizeData({ ...EMPTY_DATA, ...extra, settings: { ...EMPTY_DATA.settings, morningSetup: true, habits } })
+  assert.doesNotMatch(Ma.morningTitle(1, 1), /perfecta/, 'una pregunta no hace una mañana perfecta')
+  assert.match(Ma.morningTitle(3, 3), /perfecta/)
+  assert.equal(Ma.morningTitle(2, 3), '2 de 3 listos')
+  const uno = con([{ id: 'p', label: 'Sin pantalla antes de dormir', mark: 'P', when: 'manana' }, { id: 's', label: 'Tender cama', mark: 'T', when: 'manana', archived: true }])
+  assert.deepEqual(Ma.morningOptions(uno).map(o => [o.habit.id, o.on]), [['p', true], ['s', false], ['tel-hora', false]], 'lo archivado se puede volver a prender y no se duplica la cama')
+  const dos = Ma.toggleMorning(uno, uno.settings.habits[1])
+  assert.deepEqual(Ma.morningHabits(dos).map(h => h.id), ['p', 's'])
+  assert.deepEqual(Ma.morningHabits(Ma.toggleMorning(dos, dos.settings.habits[1])).map(h => h.id), ['p'])
+  assert.equal(Ma.morningHabits(Ma.toggleMorning(uno, Ma.PHONE_MORNING)).length, 2, 'una sugerencia nueva se agrega')
+  // Archivar un hábito no te quita el XP que ya ganaste.
+  const h = [{ id: 'a', label: 'Agua', mark: 'A' }, { id: 'b', label: 'Bici', mark: 'B' }, { id: 'c', label: 'Cama', mark: 'C' }]
+  const marcas = { habits: { [dia]: ['a'] } }
+  assert.equal(X.xpOn(con(h, marcas), dia), X.xpOn(con([{ ...h[0], archived: true }, h[1], h[2]], marcas), dia))
+  // El coach guarda ids: cada uno cae en su músculo y se enseña con su nombre.
+  const serie = (exercise, i) => ({ id: 's' + i, day: dia, at: i + 1, exercise, reps: 10 })
+  const st = Mu.muscleStats(con([], { sets: ['row-backpack', 'row-backpack-1arm', 'single-bridge', 'calf-raise-single', 'neck-curl', 'pushup-diamond'].map(serie) }), dia, 'semana')
+  assert.deepEqual([st.Espalda.sets, st.Piernas.sets, st.Brazos.sets, st.Pecho.sets], [2, 2, 0, 1])
+  assert.ok(st.Espalda.top.every(x => !/^[a-z0-9-]+$/.test(x.name)), 'nombres, no ids')
+  EXERCISES.filter(e => !e.muscles.cuello).forEach(e => assert.ok(Mu.muscleOf(e.id, 'Míos'), `${e.id} sin músculo`))
+  assert.ok(!L.exerciseList(con([], { sets: [serie('row-backpack', 1)] })).some(e => e.name === 'row-backpack'), 'la lista de Libre no enseña ids')
+  // Un fijo que todavía te pregunta "¿ya pasó?" no puede decir "ya está".
+  const fijo = { id: 'f', nombre: 'Luz', monto: 100, dia: 5, categoria: 'Casa', cuenta: '', at: 1 }
+  const cobrado = F.cobrarFijos(con([], { fijos: [fijo] }), dia, 1)
+  assert.equal(F.fijosMes(cobrado, dia)[0].porConfirmar, true)
+  assert.equal(F.fijosMes(F.confirmar(cobrado, cobrado.movimientos.at(-1).id), dia)[0].porConfirmar, false)
+  ok('bugs del celular 31-dic: mañana honesta, XP que no se borra, músculos del coach y fijos por confirmar')
+}
 {
   // 22-dic-2026 · Gracias y Notas: dos colecciones nuevas que van y vuelven de la nube sin perder renglones.
   const M = moduleOf('model'), R = moduleOf('records'), G = moduleOf('gracias'), N = moduleOf('notas')

@@ -25,6 +25,29 @@ export function morningHabits(data: AppData): HabitDef[] {
   return data.settings.habits.filter(h => !h.archived && h.when === 'manana').sort((a, b) => rank(a) - rank(b))
 }
 
+/** Con una o dos preguntas no hay "mañana perfecta": se felicita desde tres. */
+export function morningTitle(yes: number, total: number): string {
+  if (total >= 3 && yes === total) return '¡Mañana perfecta!'
+  if (total < 3) return yes === total ? 'Listo, quedó anotado' : 'Anotado. Mañana se puede'
+  return `${yes} de ${total} listos`
+}
+
+/** Lo que puedes preguntarte al despertar: lo tuyo (activo o guardado) y las dos sugerencias que te falten. */
+export function morningOptions(data: AppData): { habit: HabitDef; on: boolean }[] {
+  const mine = data.settings.habits.filter(h => h.when === 'manana')
+  const has = (re: RegExp) => mine.some(h => re.test(h.label))
+  const extra = [...(has(BED) ? [] : [BED_MORNING]), ...(has(PHONE) ? [] : [PHONE_MORNING])]
+  return [...mine.map(habit => ({ habit, on: !habit.archived })), ...extra.map(habit => ({ habit, on: false }))].sort((a, b) => rank(a.habit) - rank(b.habit))
+}
+
+export function toggleMorning(data: AppData, habit: HabitDef): AppData {
+  const old = data.settings.habits.find(h => h.id === habit.id)
+  const { archived: _, ...alive } = old ?? habit
+  const active = !!old && !old.archived && old.when === 'manana'
+  const next: HabitDef = active ? { ...old, archived: true } : { ...alive, when: 'manana' }
+  return { ...data, settings: { ...data.settings, habits: old ? data.settings.habits.map(h => h.id === habit.id ? next : h) : [...data.settings.habits, next] } }
+}
+
 export function morningQuestion(h: HabitDef): string {
   if (/a mi hora/i.test(h.label)) return '¿Dormiste a tu hora?'
   if (/pantalla/i.test(h.label)) return '¿Dejaste las pantallas antes de dormir?'

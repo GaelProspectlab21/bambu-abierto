@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { siFaltaArchivo } from './lib/version'
 import { AVISOS, AVISOS_AGUANTE, calibrar, comoDe, esAguante, esSkill, nuevoConteo, paso, valorDe, type Aviso, type Conteo, type Cuadro, type Tipo } from './lib/conteo'
+import { nombreSerie } from './lib/libre'
 import { minutosDe, siguienteMinuto, tasa, tasaTexto } from './lib/minutos'
 import { useWakeLock } from './ui'
 import { pasoReloj, type Reloj } from './lib/duelos'
@@ -312,7 +313,7 @@ export default function CamaraReps({ ej, kind, onGuardar, onCerrar, limite: limi
   const min = Math.floor(minutosDe(ej, valor) + 1e-9)
   const gana = siguienteMinuto(ej, valor)
   const tasaMin = tasa(ej)?.min ?? 1
-  return <div className={`d-cam ${fase}`} role="dialog" aria-label={`Contar ${ej} con la cámara`}>
+  return <div className={`d-cam ${fase}`} role="dialog" aria-label={`Contar ${nombreSerie(ej)} con la cámara`}>
     <video ref={video} className={frente ? 'espejo' : ''} playsInline muted autoPlay />
     <canvas ref={lienzo} className={frente ? 'espejo' : ''} />
     <header className="d-cam-top">
@@ -321,7 +322,7 @@ export default function CamaraReps({ ej, kind, onGuardar, onCerrar, limite: limi
       {fase === 'corriendo' && (!limite || reloj === null) ? <button type="button" className="d-link" onClick={cambiar}>Voltear</button> : <span />}
     </header>
     {fase === 'intro' && <div className="d-cam-intro">
-      <h2>{wod ? wod.nombre : hastaFallar ? `${ej} · aguantar más` : limite ? `${ej} · ${limite} segundos` : ej}</h2>
+      <h2>{wod ? wod.nombre : hastaFallar ? `${nombreSerie(ej)} · aguantar más` : limite ? `${nombreSerie(ej)} · ${limite} segundos` : nombreSerie(ej)}</h2>
       <p>{wod ? wod.como : comoDe(ej, patron)}</p>
       {!wod && tasaTexto(ej) && <p className="d-cam-tasa">{tasaTexto(ej)} de redes</p>}
       {wod ? <ul>{wod.reglas.map(r => <li key={r}>{r}</li>)}</ul> : hastaFallar ? <ul>

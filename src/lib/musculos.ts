@@ -1,12 +1,19 @@
 import type { AppData, TrainingSet } from './model'
-import { exerciseList } from './libre'
+import { exerciseList, nombreSerie } from './libre'
 import { musculoDeNombre } from './musculoNombre'
+import { exercise, type Muscle as Fino } from './exercises'
 
 export type Muscle = 'Pecho' | 'Espalda' | 'Hombros' | 'Brazos' | 'Abdomen' | 'Piernas'
 export const MUSCLES: Muscle[] = ['Pecho', 'Espalda', 'Hombros', 'Brazos', 'Abdomen', 'Piernas']
 
 const BY_GROUP: Record<string, Muscle> = { Pecho: 'Pecho', Espalda: 'Espalda', Hombros: 'Hombros', Abdomen: 'Abdomen', Piernas: 'Piernas', 'Bíceps': 'Brazos', 'Tríceps': 'Brazos', Antebrazo: 'Brazos' }
+const DE_FINO: Partial<Record<Fino, Muscle>> = { pecho: 'Pecho', espalda: 'Espalda', hombros: 'Hombros', biceps: 'Brazos', triceps: 'Brazos', antebrazo: 'Brazos', core: 'Abdomen', cuadriceps: 'Piernas', gluteos: 'Piernas', isquios: 'Piernas', pantorrillas: 'Piernas', aductores: 'Piernas' }
 export function muscleOf(name: string, group: string): Muscle | null {
+  // 31-dic: el coach guarda la serie con su id ("row-backpack"). Se adivinaba por texto en español: el remo, el puente
+  // y la pantorrilla no contaban y el cuello caía en Brazos. Con id manda el catálogo (el cuello no tiene grupo aquí).
+  const ex = exercise(name)
+  if (ex?.slot === 'empuje' && ex.muscles.pecho) return 'Pecho'
+  if (ex) return DE_FINO[Object.entries(ex.muscles).find(([, w]) => w === 1)?.[0] as Fino] ?? null
   if (BY_GROUP[group]) return BY_GROUP[group]
   return musculoDeNombre(name)
 }
@@ -50,7 +57,7 @@ export function muscleStats(data: AppData, today: string, period: Period = 'mes'
     const st = out[m]
     st.days = days.get(m)?.size ?? 0
     st.level = st.sets === 0 ? 0 : st.sets / top >= 0.66 ? 3 : st.sets / top >= 0.33 ? 2 : 1
-    st.top = [...(best.get(m) ?? new Map()).entries()].map(([name, r]) => ({ name, ...r })).sort((a, b) => b.best - a.best).slice(0, 3)
+    st.top = [...(best.get(m) ?? new Map()).entries()].map(([name, r]) => ({ name: nombreSerie(name), ...r })).sort((a, b) => b.best - a.best).slice(0, 3)
   }
   return out
 }

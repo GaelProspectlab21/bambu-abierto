@@ -257,3 +257,47 @@ button.d-card.d-reto-aviso:active { box-shadow: none; }
 /* El tipo de reto elegido se marca como los chips (verde), no en azul: Caña viva no lleva azul. */
 .d-reto-tipo.on { background: var(--d-green-light); border-color: var(--d-green); box-shadow: 0 4px 0 var(--d-green-lip); }
 .d-reto-tipo.on b { color: var(--d-green-ink); }
+/* 31-dic-2026 · Bugs del celular, reproducidos con datos reales y la muesca simulada (scripts/celular_muesca.mjs). */
+/* Hoy baja solo hasta el día: la barra de arriba crece con la muesca y tapaba la fecha y "Buenos días". */
+.d-unit2 { scroll-margin-top: calc(66px + max(8px, env(safe-area-inset-top))); }
+/* "Te toca": la tarjeta medía 122 px fijos y "Buenos días" se partía por letras y se salía. Ahora crece con el texto. */
+:root .d-shell .d-unit2 .d-step2.now { height: auto; min-height: 122px; padding-bottom: 14px; }
+:root .d-shell .d-unit2 .d-step2.now .d-step2-label { position: relative; top: 0; left: 0; right: auto; width: auto; margin: 20px 88px 0 calc(var(--cana) + 56px); }
+:root .d-shell .d-unit2 .d-step2.now .d-step2-label b { font-size: 30px; overflow-wrap: break-word; }
+:root .d-shell .d-unit2 .d-step2.now .d-step2-label small { white-space: normal; overflow-wrap: break-word; }
+@media (max-width: 360px) { :root .d-shell .d-unit2 .d-step2.now .d-step2-label { margin-right: 72px; } :root .d-shell .d-unit2 .d-step2.now .d-step2-label b { font-size: 26px; } }
+/* Portadas: el recorte le comía la cola a la j, la g y la y; y tres renglones caben antes de cortar. */
+:root .d-shell .d-hero.cabecera .d-hero-text h1:not(.con-cifra) { -webkit-line-clamp: 3; line-clamp: 3; padding-bottom: .16em; margin-bottom: -.1em; }
+/* A 360 o menos el nombre del rango sacaba el engrane de la pantalla. */
+@media (max-width: 360px) { :root .d-shell .top .d-stat.lvl .d-rank-name { display: none; } }
+/* El botón apagado quedaba con letra negra sobre negro (Noche, Metas de Comida, Gracias). */
+:root :is(.d-shell, .d-scrim) :is(.d-btn, .primary-button):disabled { color: var(--d-dim) !important; background: var(--d-surface-hi); border-color: var(--d-line); box-shadow: none; }
+/* Finanzas: la cuenta heredaba tres columnas al revés (nombre encima del ícono) y "Suscripciones" pisaba su barra. */
+:root .d-shell .fin-fila.fin-cuenta { grid-template-columns: 28px minmax(0, 1fr) auto; text-align: left; }
+:root .d-shell .fin-barra-btn { grid-template-columns: minmax(112px, 34%) minmax(0, 1fr) auto; }
+.fin-dia-head h3 { text-transform: none; }
+.fin-dia-head h3::first-letter { text-transform: uppercase; }
+/* Lectura a 320: los 14 días se encimaban porque el botón no bajaba de su ancho mínimo. */
+.day-band .band-day { min-width: 0; width: 100%; padding-inline: 0; }
+@media (max-width: 360px) { .day-band { margin-inline: -10px; gap: 3px; } }
+/* Jardín: "Cumplido" no cabía en su mitad. */
+:root .d-shell .d-chart-controls .d-seg { grid-auto-columns: auto; }
+:root .d-shell .d-chart-controls .d-seg button { min-width: 0; padding-inline: 6px; }
+.d-quiz-sum li span { flex: none; }
+.d-statcard .d-lvl { color: var(--d-on-bright); }
+/* Los anillos giran 90 grados y su labio giraba con ellos: se veía un arco verde de lado. */
+.d-anillos { box-shadow: none; }
+/* Un plegable sin resumen dejaba su título pegado arriba. */
+details.plegable > summary:not(:has(small))::after { grid-row: 1; }
+/* Libre a 320: las tres pestañas y la tarjeta del jefe ensanchaban la página entera. */
+.d-page { grid-template-columns: minmax(0, 1fr); }
+.d-adv-mini-btns { flex-wrap: wrap; }
+/* La invitación al oro se encimaba en "2 de 6 hechos". */
+.d-oro-invite, .d-brote-invite { margin-top: 8px; }
+.d-oro-invite + .d-brote-invite { margin-top: -12px; }
+/* Botones de ancho completo con el texto pegado a la izquierda. */
+:root :is(.d-shell, .d-scrim) .primary-button { justify-content: center; gap: 10px; }
+/* Comida, Semana: sin rejilla salía "Bebidas100 %" y sin barra. */
+:root .d-shell .fin-barras li:has(> span) { display: grid; grid-template-columns: minmax(80px, 34%) minmax(0, 1fr) auto; }
+/* Biblia: la pista clara hacía ver llenos los libros en cero. */
+.trazo { background: linear-gradient(90deg, var(--gold) var(--pct), var(--d-line) var(--pct)); }

@@ -113,7 +113,7 @@ export function FoodLogger({ data, commit, slot: initial, growth, onClose, onMes
       {tab === 'repetir' && (recent.length ? <ul className="food-repeat">{recent.map(m => {
         const t = mealTotals(m)
         return <li key={m.id}><button type="button" onClick={e => repeat(m, e)}>
-          <span><strong>{m.items.map(i => `${qtyText(i.qty)} ${i.name.toLowerCase()}`).join(', ')}</strong><small>{growth ? `${Math.round(t.protein)} g de proteína` : `${mil(t.kcal)} kcal · ${Math.round(t.protein)} g proteína`}</small></span>
+          <span><strong>{m.items.map(i => i.qty === 1 ? i.name : `${i.name} x${qtyText(i.qty)}`).join(', ')}</strong><small>{growth ? `${Math.round(t.protein)} g de proteína` : `${mil(t.kcal)} kcal · ${Math.round(t.protein)} g proteína`}</small></span>
           <i aria-hidden="true"><Icon name="mas-grande" size={18} /></i></button></li>
       })}</ul> : <p className="food-empty">Aquí aparecerá lo que más comes. Registra una vez y la próxima es un toque.</p>)}
 
