@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { dateKey, type AppData } from './lib/model'
 import { habitOn } from './lib/jardin'
-import { morningHabits, morningQuestion } from './lib/manana'
+import { morningHabits, morningOptions, morningQuestion, morningTitle, toggleMorning } from './lib/manana'
 import { XP } from './lib/xp'
 import { haptic } from './lib/haptic'
 import { reward } from './juice'
@@ -29,6 +29,7 @@ export function MorningSheet({ data, commit, onClose }: { data: AppData; commit:
   const list = morningHabits(data)
   const [answered, setAnswered] = useState<string[]>(() => morningAnswered(today))
   const [step, setStep] = useState(() => { const i = list.findIndex(h => !morningAnswered(today).includes(h.id)); return i < 0 ? list.length : i })
+  const [elige, setElige] = useState(false)
   const h = list[step]
   const yes = list.filter(x => habitOn(data, x, today)).length
 
@@ -41,10 +42,19 @@ export function MorningSheet({ data, commit, onClose }: { data: AppData; commit:
     const next = [...new Set([...answered, h.id])]
     setAnswered(next)
     saveAnswered(today, next)
-    if (step + 1 >= list.length) rewardSound(true)
+    if (step + 1 >= list.length && list.length >= 3) rewardSound(true)
     setStep(step + 1)
   }
 
+  if (elige) return <Sheet title="Tus preguntas al despertar" tall onClose={onClose}>
+    <p className="d-hint left">Prende solo las que de verdad quieras contestar cada mañana. Las apagadas guardan su historial.</p>
+    <ul className="d-tasks">{morningOptions(data).map(({ habit, on }) => <li key={habit.id}>
+      <button type="button" className="d-task" aria-pressed={on} disabled={on && list.length < 2} onClick={() => { haptic(10); commit(d => toggleMorning(d, habit)) }}>
+        <span className={`d-box ${on ? 'on' : ''}`}>{on && <DuoIcon name="check" size={22} />}</span>
+        <span className="d-task-text"><b>{habit.label}</b><small>{!on ? 'Apagada' : list.length < 2 ? 'Te la pregunto. Deja al menos una' : 'Te la pregunto'}</small></span>
+      </button></li>)}</ul>
+    <button type="button" className="d-btn green wide" onClick={() => { const i = list.findIndex(x => !answered.includes(x.id)); setStep(i < 0 ? list.length : i); setElige(false) }}>Listo</button>
+  </Sheet>
   return <Sheet title={`Buenos días${data.profile.name ? `, ${data.profile.name}` : ''}`} tall onClose={onClose}>
     <div className="d-bar green"><span style={{ width: `${list.length ? Math.min(step, list.length) / list.length * 100 : 0}%` }} /></div>
     {h ? <div className="d-quiz">
@@ -58,10 +68,11 @@ export function MorningSheet({ data, commit, onClose }: { data: AppData; commit:
       {step > 0 && <button type="button" className="d-link" onClick={() => setStep(step - 1)}>Atrás</button>}
     </div> : <div className="d-quiz">
       <BroteArt mood={yes === list.length ? 'orgulloso' : 'feliz'} size={120} />
-      <h2 className="d-quiz-q">{yes === list.length ? '¡Mañana perfecta!' : `${yes} de ${list.length} listos`}</h2>
+      <h2 className="d-quiz-q">{morningTitle(yes, list.length)}</h2>
       <ul className="d-quiz-sum">{list.map(x => { const ok = habitOn(data, x, today); return <li key={x.id} className={ok ? 'ok' : ''}><span>{ok ? '✓' : '×'}</span>{x.label}</li> })}</ul>
       <button type="button" className="d-btn green wide" onClick={onClose}>Listo</button>
       <button type="button" className="d-link" onClick={() => { setStep(0) }}>Cambiar respuestas</button>
+      <button type="button" className="d-link" onClick={() => setElige(true)}>Elegir mis preguntas</button>
     </div>}
   </Sheet>
 }

@@ -25,7 +25,9 @@ export function routineDone(data: AppData, day: string): boolean {
 // Por día y por objeto de datos: totalXp la pide para cada día del historial en cada pantalla (auditoría 28-nov).
 export const xpOn = porDatos(xpDelDia)
 function xpDelDia(data: AppData, day: string): number {
-  const habits = activeHabits(data.settings).filter(h => habitOn(data, h, day)).length * XP.habit
+  // 31-dic: lo que marcaste vale aunque después archives el hábito; antes archivar te borraba XP y bajaba tu nivel.
+  const marcados = data.habits[day] ?? []
+  const habits = data.settings.habits.filter(h => h.archived ? marcados.includes(h.id) : habitOn(data, h, day)).length * XP.habit
   const hechas = data.tasks.filter(t => t.status === 'done' && t.completedOn === day)
   // El sapo vale doble más: comértelo el día que lo elegiste.
   const tasks = hechas.length * XP.task + (hechas.some(t => t.sapo === day) ? XP.sapo : 0)

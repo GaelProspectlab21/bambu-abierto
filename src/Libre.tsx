@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { dateKey, type AppData } from './lib/model'
 import { Sello } from './Sello'
 import { selloSerie } from './lib/sello'
-import { exerciseList, FAMOUS, ghostLine, ghostOf, norm, recordTable, records, weeklyChallenge, CHALLENGE_XP, type Exercise, type Level } from './lib/libre'
+import { exerciseList, FAMOUS, ghostLine, ghostOf, nombreSerie, norm, recordTable, records, weeklyChallenge, CHALLENGE_XP, type Exercise, type Level } from './lib/libre'
 import { logSet, undoLast } from './lib/rutina'
 import { XP } from './lib/xp'
 import { celebrate, countTick, fmtDay, goSignal, rewardSound, useNow, useWakeLock } from './ui'
@@ -77,8 +77,8 @@ function Logger({ data, commit, ex, onClose, camaraYa = false }: { data: AppData
     setTimer({ startedAt: null, before: 0 })
     passed.current = false
     const unit = ex.kind === 'seconds' ? ' s' : ''
-    if (challenge) { rewardSound(true); celebrate({ kind: 'achievement', title: '¡Reto de la semana cumplido!', text: `${ex.name}: ${value}${unit}. +${CHALLENGE_XP} XP` }) }
-    else if (isRecord) { rewardSound(true); celebrate({ kind: 'record', title: '¡Nuevo récord!', text: `${ex.name}: ${value}${unit}. Antes ${before!.best}${unit}.` }) }
+    if (challenge) { rewardSound(true); celebrate({ kind: 'achievement', title: '¡Reto de la semana cumplido!', text: `${nombreSerie(ex.name)}: ${value}${unit}. +${CHALLENGE_XP} XP` }) }
+    else if (isRecord) { rewardSound(true); celebrate({ kind: 'record', title: '¡Nuevo récord!', text: `${nombreSerie(ex.name)}: ${value}${unit}. Antes ${before!.best}${unit}.` }) }
     else haptic([15, 30, 15])
     setFlash({ title: isRecord ? '¡Nuevo récord!' : camara && !before ? '¡Primer récord oficial!' : 'Serie guardada', text: `${wodDe(ex.name) ? `${wodTexto(wodDe(ex.name)!, value)} (${value} reps)` : `${value}${unit}`} · +${XP.set} XP${challenge ? ` · +${CHALLENGE_XP} XP del reto` : ''} · ${ghostLine(value, ghost, unit)}${!camara && esCamara(ex.name, ex.kind) ? ' · Récords y retos solo cuentan con la cámara' : ''}`, record: isRecord || challenge })
   }
@@ -87,7 +87,7 @@ function Logger({ data, commit, ex, onClose, camaraYa = false }: { data: AppData
     setFlash(null)
   }
 
-  return <div className="d-runner" role="dialog" aria-label={`Entreno libre: ${ex.name}`}>
+  return <div className="d-runner" role="dialog" aria-label={`Entreno libre: ${nombreSerie(ex.name)}`}>
     <header className="d-run-top">
       <button type="button" className="d-x" onClick={onClose} aria-label="Cerrar">×</button>
       <span className="d-libre-tag">Entreno libre</span>
@@ -95,7 +95,7 @@ function Logger({ data, commit, ex, onClose, camaraYa = false }: { data: AppData
     </header>
     <div className="d-run-body">
       <p className="d-eyebrow">{ex.group}</p>
-      <h2 className="d-run-title">{ex.name}</h2>
+      <h2 className="d-run-title">{nombreSerie(ex.name)}</h2>
       <span className="d-rec-chip"><DuoIcon name="estrella" size={20} />{rec ? `Récord: ${rec.best}${rec.kind === 'seconds' ? ' s' : ''}` : 'Sin récord todavía'}</span>
       {ghost && <div className="d-race">
         <div className={mine >= ghost.value ? 'win' : ''}><span>Tú hoy</span><i><em style={{ width: `${mine / top * 100}%` }} /></i><b>{mine}</b></div>
@@ -178,10 +178,10 @@ export function LibrePage({ data, commit, onAmigos }: { data: AppData; commit: C
     <div className={`d-card d-challenge ${ch?.doneDay ? 'done' : ''}`}>
       <div className="d-card-head"><h2>Reto de la semana</h2><DuoIcon name={ch?.doneDay ? 'check' : 'estrella'} size={34} /></div>
       {ch ? <>
-        <p className="d-challenge-goal">{ch.name}: <b>{ch.target}{ch.kind === 'seconds' ? ' s' : ' reps'}</b> en una serie</p>
+        <p className="d-challenge-goal">{nombreSerie(ch.name)}: <b>{ch.target}{ch.kind === 'seconds' ? ' s' : ' reps'}</b> en una serie</p>
         <div className="d-bar gold"><span style={{ width: `${Math.min(100, ch.best / ch.target * 100)}%` }} /></div>
         <p className="d-hint left">{ch.doneDay ? `¡Cumplido ${['hoy', 'ayer'].includes(fmtDay(ch.doneDay)) ? fmtDay(ch.doneDay) : `el ${fmtDay(ch.doneDay)}`}! +${CHALLENGE_XP} XP` : `Esta semana llevas ${ch.best}${ch.kind === 'seconds' ? ' s' : ''} con cámara. Lógralo con la cámara y ganas +${CHALLENGE_XP} XP.`}</p>
-        {!ch.doneDay && <button type="button" className="d-btn gold wide" onClick={() => abrir(porNombre(ch.name), true)}>Intentarlo con cámara</button>}
+        {!ch.doneDay && <button type="button" className="d-btn gold wide" onClick={() => abrir({ ...porNombre(ch.name), kind: ch.kind }, true)}>Intentarlo con cámara</button>}
       </> : <p className="d-hint left">Entrena esta semana y el lunes te pongo un reto a tu medida.</p>}
     </div>
 
@@ -208,7 +208,7 @@ export function LibrePage({ data, commit, onAmigos }: { data: AppData; commit: C
     {romper && <Sheet title="Romper tu récord" tall onClose={() => setRomper(false)}>
       <p className="d-hint left">Récords oficiales: solo cuentan las series hechas con la cámara. Toca uno para superarlo.</p>
       {table.length ? <div className="d-rec-list">{(all ? table : table.slice(0, 12)).map(r => <div className="d-rec-row" key={r.name}>
-        <span><b>{r.name}</b><small>{r.sets} {r.sets === 1 ? 'serie' : 'series'} · última {fmtDay(r.last)}</small></span>
+        <span><b>{nombreSerie(r.name)}</b><small>{r.sets} {r.sets === 1 ? 'serie' : 'series'} · última {fmtDay(r.last)}</small></span>
         <em>{r.best}{r.kind === 'seconds' ? ' s' : ''}</em>
         <button type="button" className="d-btn gold small" onClick={() => { setRomper(false); abrir(porNombre(r.name), true) }}>Superar</button>
       </div>)}</div> : <>

@@ -90,9 +90,9 @@ export function BodyCard({ data, onTrain }: { data: AppData; onTrain?: (m: Muscl
         <div className="d-tile blue"><span>Reps</span><b>{s.reps}</b></div>
         <div className="d-tile gold"><span>Días</span><b>{s.days}</b></div>
       </div>
-      {s.seconds > 0 && <p className="d-hint left">Holds: {s.seconds >= 120 ? `${Math.round(s.seconds / 6) / 10} min` : `${s.seconds} s`} en total.</p>}
+      {s.seconds > 0 && <p className="d-hint left">Aguantes: {s.seconds >= 120 ? `${Math.round(s.seconds / 6) / 10} min` : `${s.seconds} s`} en total.</p>}
       <h3 className="d-sheet-h3">Tus mejores</h3>
-      {s.top.length ? <ul className="d-read-list">{s.top.map(t => <li key={t.name}><b>{t.name}</b><em>{t.best}{t.kind === 'seconds' ? ' s' : ' reps'}</em></li>)}</ul> : <p className="d-hint left">No hay series de {s.muscle.toLowerCase()} en este periodo.</p>}
+      {s.top.length ? <ul className="d-read-list">{s.top.map(t => <li key={`${t.name}-${t.kind}`}><b>{t.name}</b><em>{t.best}{t.kind === 'seconds' ? ' s' : ' reps'}</em></li>)}</ul> : <p className="d-hint left">No hay series de {s.muscle.toLowerCase()} en este periodo.</p>}
       {s.lastDay && <p className="d-hint left">Última vez: {fmtDay(s.lastDay)}.</p>}
       {onTrain && <button type="button" className="d-btn green wide" onClick={() => { onTrain(s.muscle); setSel(null) }}>Ver ejercicios de {s.muscle.toLowerCase()}</button>}
     </Sheet>}

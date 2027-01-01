@@ -191,7 +191,7 @@ export function HoyLista({ data, commit, go, onMessage }: { data: AppData; commi
   useEffect(() => {
     // Dos intentos: el segundo cubre fuentes o datos que llegan tarde y empujan el día de hoy hacia abajo.
     const ir = () => document.querySelector('.d-unit2.today')?.scrollIntoView({ block: 'start', behavior: 'auto' })
-    const a = window.setTimeout(ir, 60), b = window.setTimeout(() => { const t = document.querySelector('.d-unit2.today'); if (t && Math.abs(t.getBoundingClientRect().top) > 120) ir() }, 450)
+    const a = window.setTimeout(ir, 60), b = window.setTimeout(() => { const t = document.querySelector('.d-unit2.today'); if (t && Math.abs(t.getBoundingClientRect().top - parseFloat(getComputedStyle(t).scrollMarginTop)) > 60) ir() }, 450)
     return () => { window.clearTimeout(a); window.clearTimeout(b) }
   }, [])
 

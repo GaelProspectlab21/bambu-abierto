@@ -8,7 +8,7 @@ import { rankOf } from './lib/rangos'
 import { BodyCard } from './Musculos'
 import { resumenSemana, tiempoTexto } from './lib/semana'
 import { semanaCard, shareBlob } from './ShareCard'
-import { mondayOf } from './lib/libre'
+import { mondayOf, nombreSerie } from './lib/libre'
 import { marcador } from './lib/retos'
 import { cargarRetos } from './Duelos'
 import { cuenta, cuentaActiva } from './lib/nube'
@@ -32,7 +32,7 @@ function SemanaCard({ data, today }: { data: AppData; today: string }) {
     <div className="d-card-head"><h2>Tu semana</h2><DuoIcon name="rayo" size={32} /></div>
     <div className="d-semana-hero"><strong>{s.reps.toLocaleString('es-MX')}</strong><span>repeticiones con cámara{s.segundos > 0 ? ` y ${tiempoTexto(s.segundos)} de aguante` : ''}</span></div>
     <div className="d-twin"><span>Días <b>{s.dias}</b></span><span>XP <b>{s.xp.toLocaleString('es-MX')}</b></span><span>Redes <b>+{s.ganados} / −{s.usados} min</b></span></div>
-    {s.nuevos.length > 0 && <p className="d-hint left"><DuoIcon name="estrella" size={18} /> {s.nuevos.length === 1 ? 'Récord nuevo' : 'Récords nuevos'}: {s.nuevos.map(r => `${r.name} ${r.seg ? tiempoTexto(r.best) : r.best}`).join(' · ')}</p>}
+    {s.nuevos.length > 0 && <p className="d-hint left"><DuoIcon name="estrella" size={18} /> {s.nuevos.length === 1 ? 'Récord nuevo' : 'Récords nuevos'}: {s.nuevos.map(r => `${nombreSerie(r.name)} ${r.seg ? tiempoTexto(r.best) : r.best}`).join(' · ')}</p>}
     <button type="button" className="d-btn green wide" onClick={() => void compartir()}>Compartir mi semana</button>
     {estado && <p className="d-hint">{estado}</p>}
   </div>

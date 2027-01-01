@@ -159,7 +159,7 @@ export function claveMov(f: GastoFijo, m: Movimiento): string {
   return m.id.startsWith(pre) ? m.id.slice(pre.length) : claveDe(f, m.day)
 }
 
-export type FijoMes = { fijo: GastoFijo; day: string; anotado: boolean; saltado: boolean }
+export type FijoMes = { fijo: GastoFijo; day: string; anotado: boolean; saltado: boolean; porConfirmar: boolean }
 export function fijosMes(data: AppData, hoy: string): FijoMes[] {
   return data.fijos.map(fijo => {
     const ultima = ocurrencias(fijo, '0000-00-00', hoy).at(-1)
@@ -167,7 +167,7 @@ export function fijosMes(data: AppData, hoy: string): FijoMes[] {
     const clave = enCurso ? claveDe(fijo, enCurso) : ''
     const anotado = !!clave && data.movimientos.some(m => m.fijo === fijo.id && claveMov(fijo, m) === clave)
     const saltado = !!clave && !!fijo.saltar?.includes(clave)
-    return { fijo, day: anotado || saltado ? enCurso : proximaVez(fijo, hoy), anotado, saltado }
+    return { fijo, day: anotado || saltado ? enCurso : proximaVez(fijo, hoy), anotado, saltado, porConfirmar: anotado && data.movimientos.some(m => m.fijo === fijo.id && m.porConfirmar && claveMov(fijo, m) === clave) }
   }).sort((a, b) => a.day.localeCompare(b.day) || a.fijo.nombre.localeCompare(b.fijo.nombre))
 }
 

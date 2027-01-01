@@ -41,7 +41,7 @@ try {
     })
     console.log(`== ${nombre}: plegables abiertos ${n} + ${botones.length} botones, documento ${malos.doc} de ${malos.W}`)
     malos.res.forEach(x => console.log('  ', x))
-    await page.screenshot({ path: `${out}/ajustes-webkit-${nombre}.png`, fullPage: true })
+    await page.screenshot({ path: `${out}/ajustes-webkit-${nombre}.png`, fullPage: true, scale: 'css' }) // a 3x pasa del tope de 32767 px
     if (nombre === "se-320") { const l = page.locator(".d-nfc").first(); await l.scrollIntoViewIfNeeded(); await l.screenshot({ path: `${out}/nfc-320.png` }) }
     await ctx.close()
   }
