@@ -1,8 +1,10 @@
 import { ajustar, ajusteDe } from './deportes'
+import { hoyNoDe, ponerHoyNo } from './hoyNo'
 import { cargaDe, kgTexto } from './pesas'
 import { libreDesde, masDias, origenDe, recorridoDe } from './recorrer'
 import { makeId, type AppData, type Routine, type RoutineItem, type RoutineKind, type TrainPlan, type TrainingSet } from './model'
 
+export { hoyNoDe }
 export const WEEK_DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 export const WEEK_SHORT = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 
@@ -108,10 +110,6 @@ export function routineFor(data: AppData, day: string): Routine | null {
   const base = fuera.length ? { ...rt, items: rt.items.filter(i => !fuera.includes(i.name)) } : rt
   return base.items.length ? ajustar(base, ajusteDe(data, day)) : null
 }
-export function hoyNoDe(data: AppData, day: string): string[] {
-  const h = data.settings.hoyNo
-  return h && h.day === day ? h.names : []
-}
 const PIDE_PARED = /handstand|parado de (cabeza|manos)/i
 export function bloquesDe(rt: Routine | null): { bloque: string; nombres: string[] }[] {
   if (!rt) return []
@@ -124,12 +122,12 @@ export function bloqueEmpezado(data: AppData, day: string, nombres: string[]): b
 export function conHoyNoVarios(data: AppData, day: string, nombres: string[], fuera = true): AppData {
   const antes = hoyNoDe(data, day)
   const names = fuera ? [...new Set([...antes, ...nombres])] : antes.filter(n => !nombres.includes(n))
-  return { ...data, settings: { ...data.settings, hoyNo: names.length ? { day, names } : undefined } }
+  return ponerHoyNo(data, day, names)
 }
 export function conHoyNo(data: AppData, day: string, nombre: string, fuera = true): AppData {
   const antes = hoyNoDe(data, day)
   const names = fuera ? [...new Set([...antes, nombre])] : antes.filter(n => n !== nombre)
-  return { ...data, settings: { ...data.settings, hoyNo: names.length ? { day, names } : undefined } }
+  return ponerHoyNo(data, day, names)
 }
 
 export type Step = { item: RoutineItem; round: number; of: number; phase: 'before' | 'circuit' | 'after'; slot: number; side?: 1 | 2 }
